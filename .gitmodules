@@ -1,0 +1,3 @@
+[submodule "cwm4"]
+	path = cwm4
+	url = git@github.com:OChicken/cwm4.git
