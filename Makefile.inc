@@ -593,14 +593,6 @@ clean_all_mute :
 clean_list :
 	$(REMOVEDIR) .dep
 
-# Create object files directory
-#$(shell mkdir $(OBJDIR) 2>/dev/null)
-
-# Include the dependency files.
-#-include $(shell mkdir .dep 2>/dev/null) $(wildcard .dep/*)
-# -include $(wildcard .dep/*)
-
-
 # Listing of phony targets.
 .PHONY : all allquick begin finish end sizeafter gccversion \
 build elf hex bin eep lss sym coff extcoff \
