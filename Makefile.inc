@@ -157,35 +157,8 @@ CFLAGS += -Wno-discarded-qualifiers -Wno-unused-function -Wno-unused-variable -W
 CFLAGS += -Wno-pointer-sign -Wno-unused-value -Wno-implicit-function-declaration
 
 
-#---------------- Compiler Options C++ ----------------
-#  -g*:          generate debugging information
-#  -O*:          optimization level
-#  -f...:        tuning, see GCC manual and avr-libc documentation
-#  -Wall...:     warning level
-#  -Wa,...:      tell GCC to pass this to the assembler.
-#    -adhlns...: create assembler listing
-# CPPFLAGS += -g$(DEBUG)
-# CPPFLAGS += $(CPPDEFS)
-# CPPFLAGS += -O$(OPT)
-# CPPFLAGS += -funsigned-char
-# CPPFLAGS += -funsigned-bitfields
-# CPPFLAGS += -fpack-struct
-# CPPFLAGS += -fshort-enums
-# CPPFLAGS += -fno-exceptions
-# CPPFLAGS += -Wall
-# CPPFLAGS += -Wundef
-#CPPFLAGS += -mshort-calls
-#CPPFLAGS += -fno-unit-at-a-time
-#CPPFLAGS += -Wstrict-prototypes
-#CPPFLAGS += -Wunreachable-code
-#CPPFLAGS += -Wsign-compare
-# CPPFLAGS += -Wa,-adhlns=$(addprefix $(OBJDIR)/,$(notdir $(<:%.cpp=%.lst)))
-# CPPFLAGS += $(patsubst %,-I%,$(EXTRAINCDIRS))
-#CPPFLAGS += $(CSTANDARD)
-
 #Flags that must come at end of list can be specified with CFLAGS_LAST
 CFLAGS += $(CFLAGS_LAST)
-CPPFLAGS = CFLAGS
 
 # has to come after we hijack for CPP flags
 CFLAGS += -Wa,-adhlns=$(addprefix $(OBJDIR)/,$(notdir $(<:%.c=%.lst)))
@@ -342,7 +315,6 @@ GENDEPFLAGS = -MMD -MP -MF .dep/$(@F).d
 # Combine all necessary flags and optional flags.
 # Add target processor to flags.
 ALL_CFLAGS = $(MCU_FLAGS) -I. $(CFLAGS)
-ALL_CPPFLAGS = $(MCU_FLAGS) -I. -x c++ $(CPPFLAGS)
 ALL_ASFLAGS = $(MCU_FLAGS) -I. -x assembler-with-cpp $(ASFLAGS)
 
 
@@ -517,11 +489,6 @@ $(OBJDIR)/%.o : %.cpp $(OBJDIR)
 # Compile: create assembler files from C source files.
 %.s : %.c
 	$(CC) -S $(ALL_CFLAGS) $< -o $@
-
-
-# Compile: create assembler files from C++ source files.
-%.s : %.cpp
-	$(CC) -S $(ALL_CPPFLAGS) $< -o $@
 
 
 # Assemble: create object files from assembler source files.
