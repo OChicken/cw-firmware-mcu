@@ -606,9 +606,3 @@ clean_list :
 build elf hex bin eep lss sym coff extcoff \
 clean clean_list clean_print clean_objs program debug gdb-config \
 fastnote
-
-# saveplatform: Save the platform into the file Makefile.target
-saveplatform:
-	-@rm -f Makefile.platform
-	@echo "Saving Makefile.platform"
-	@echo >Makefile.platform "PLATFORM = $(PLATFORM)"
