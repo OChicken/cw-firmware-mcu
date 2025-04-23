@@ -526,22 +526,6 @@ clean_print :
 
 # Clean all object files related to any of the platforms
 clean_all_objs :
-	$(REMOVE) $(addsuffix .hex,$(TARGET-ALL))
-	$(REMOVE) $(addsuffix .eep,$(TARGET-ALL))
-	$(REMOVE) $(addsuffix .bin,$(TARGET-ALL))
-	$(REMOVE) $(addsuffix .cof,$(TARGET-ALL))
-	$(REMOVE) $(addsuffix .elf,$(TARGET-ALL))
-	$(REMOVE) $(addsuffix .map,$(TARGET-ALL))
-	$(REMOVE) $(addsuffix .sym,$(TARGET-ALL))
-	$(REMOVE) $(addsuffix .lss,$(TARGET-ALL))
-	$(REMOVE) $(OBJDIR)/*.o
-	$(REMOVE) $(OBJDIR)/*.lst
-	$(REMOVEDIR) $(OBJDIR)
-	$(REMOVE) $(SRC:.c=.s)
-	$(REMOVE) $(SRC:.c=.d)
-	$(REMOVE) $(SRC:.c=.i)
-
-clean_all_mute :
 	@$(REMOVE) $(addsuffix .hex,$(TARGET-ALL))
 	@$(REMOVE) $(addsuffix .eep,$(TARGET-ALL))
 	@$(REMOVE) $(addsuffix .bin,$(TARGET-ALL))
@@ -556,6 +540,8 @@ clean_all_mute :
 	@$(REMOVE) $(SRC:.c=.s)
 	@$(REMOVE) $(SRC:.c=.d)
 	@$(REMOVE) $(SRC:.c=.i)
+
+clean_all_mute : clean_all_objs
 
 clean_list :
 	$(REMOVEDIR) .dep
