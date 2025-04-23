@@ -12,6 +12,40 @@ PLATFORM_LIST = CW308_CC2538 CW301_AVR CW303 CW304 CW308_MEGARF CW308_SAM4L \
     CW308_PSOC62 CW308_IMXRT1062 CW308_FE310 CW308_EFR32MG21A CW308_EFM32GG11 CW308_STM32L5 CW308_NEORV32\
     CW312_SAM4S CW305_IBEX
 
+FAMILY_ARM =                    \
+	CWNANO                  \
+	CW308_STM32F0           \
+	CW308_STM32F1           \
+	CW308_STM32F2           \
+	CW308_STM32F3 CWLITEARM \
+	CW308_STM32F4           \
+	CW308_STM32L4           \
+	CW308_STM32L5           \
+	CW308_K24F              \
+	CW308_NRF52             \
+	CW308_CC2538            \
+	CW308_EFM32TG11B        \
+	CW308_K82F              \
+	CW308_PSOC62            \
+	CW308_IMXRT1062         \
+	CW308_FE310             \
+	CW308_EFR32MG21A        \
+	CW308_EFM32GG11         \
+	CW308_SAM4L             \
+	CW308_SAML11            \
+	CW312_SAM4S CWHUSKY
+
+FAMILY_RISCV =        \
+	CW308_FE310   \
+	CW308_NEORV32 \
+	CW305_IBEX
+
+FAMILY_XMEGA =            \
+	CW301_AVR         \
+	CW303 CWLITEXMEGA \
+	CW304             \
+	CW308_MEGARF
+
 define KNOWN_PLATFORMS
 
 +-------------------------------------------------------+
@@ -316,4 +350,17 @@ endif
   CDEFS += -DHAL_TYPE=HAL_$(HAL) -DPLATFORM=$(PLATFORM)
 #endif
 
-
+ifneq ($(filter $(PLATFORM), $(FAMILY_ARM)),)
+CFLAGS += -DPLATFORM_ARM
+LDFLAGS += \
+	-Wl,--wrap=_sbrk \
+	-Wl,--wrap=_open \
+	-Wl,--wrap=_close \
+	-Wl,--wrap=_isatty \
+	-Wl,--wrap=_kill \
+	-Wl,--wrap=_lseek \
+	-Wl,--wrap=_read \
+	-Wl,--wrap=_write \
+	-Wl,--wrap=_fstat \
+	-Wl,--wrap=_getpid
+endif
