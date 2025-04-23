@@ -3,10 +3,7 @@
 
 int main(void)
 {
-
-    platform_init();
-    init_uart();
-    trigger_setup();
+	hal_setup();
 	simpleserial_init();
 
     hal_send_str("hello world");

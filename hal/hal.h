@@ -200,4 +200,6 @@ void platform_init(void);
 void led_ok(unsigned int status);
 void led_error(unsigned int status);
 
+void hal_setup(void);
+void hal_send_str(const char* in);
 #endif //HAL_H_

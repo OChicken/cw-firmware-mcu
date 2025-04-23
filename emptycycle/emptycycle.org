@@ -19,6 +19,7 @@ if scope.latest_fw_str > scope.fw_version_str:
 #+begin_src python :session :results silent
 # Program the target ######################################################
 PLATFORM = 'CWHUSKY'
+scope_reset(scope, PLATFORM)
 SS_VER='SS_VER_1_1'
 target = target_set(scope, SS_VER)
 prog = prog_set(PLATFORM)
