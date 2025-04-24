@@ -7,6 +7,9 @@ import chipwhisperer as cw
 from setup_generic import target_set, prog_set, scope_reset
 
 scope = cw.scope()
+#+end_src
+
+#+begin_src python :session :results silent
 if not scope.connectStatus:
     scope.con()
 time.sleep(0.05)
@@ -14,7 +17,6 @@ scope.default_setup()
 if scope.latest_fw_str > scope.fw_version_str:
     scope.upgrade_firmware()
 #+end_src
-
 
 #+begin_src python :session :results silent
 # Program the target ######################################################
@@ -27,6 +29,7 @@ cw.program_target(scope, prog, "emptycycle-CWHUSKY.hex")
 #+end_src
 
 #+begin_src python :session :results silent
+scope_reset(scope, PLATFORM)
 data = ''
 # Wait for the first equal sign
 c = target.read()
@@ -37,7 +40,6 @@ print(data)
 #+end_src
 
 #+begin_src python :session :results silent
-scope_reset(scope, PLATFORM)
 scope.dis()
 target.dis()
 #+end_src
