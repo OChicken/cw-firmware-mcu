@@ -24,7 +24,7 @@
 # To rebuild project do "make clean" then "make all".
 #----------------------------------------------------------------------------
 # Default target.
-all: clean begin gccversion build sizeafter fastnote end
+all: clean begin build sizeafter fastnote end
 
 # Flag to enable verbose output.
 VERBOSE ?=
@@ -244,9 +244,6 @@ LDFLAGS += $(MATH_LIB)
 LDFLAGS += $(PRINTF_LIB) $(SCANF_LIB)
 #LDFLAGS += -T linker_script.x
 
-
-
-
 #============================================================================
 
 
@@ -307,7 +304,7 @@ ALL_ASFLAGS = $(MCU_FLAGS) -I. -x assembler-with-cpp $(ASFLAGS)
 
 
 
-allquick: .dep begin gccversion build sizeafter end
+allquick: .dep begin build sizeafter end
 
 # Change the build target to build a HEX file or a library.
 build: elf hex bin eep lss sym
@@ -326,6 +323,7 @@ lib: $(LIBNAME)
 
 begin:
 	@echo Welcome to another exciting ChipWhisperer target build!!
+	@$(CC) --version
 
 end: fastnote
 	@echo   +--------------------------------------------------------
@@ -360,11 +358,6 @@ $(OBJDIR): clean
 
 .dep:
 	$(MAKEDIR) .dep
-
-# Display compiler version information.
-gccversion :
-	@$(CC) --version
-
 
 
 # Program the device.
@@ -498,7 +491,7 @@ clean:
 	@$(REMOVEDIR) .dep
 
 # Listing of phony targets.
-.PHONY : all allquick begin finish end sizeafter gccversion \
+.PHONY : all allquick begin finish end sizeafter \
 build elf hex bin eep lss sym coff extcoff \
 clean program debug gdb-config \
 fastnote
