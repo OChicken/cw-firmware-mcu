@@ -526,14 +526,15 @@ clean_print :
 
 # Clean all object files related to any of the platforms
 clean_all_objs :
-	@$(REMOVE) $(addsuffix .hex,$(TARGET-ALL))
-	@$(REMOVE) $(addsuffix .eep,$(TARGET-ALL))
-	@$(REMOVE) $(addsuffix .bin,$(TARGET-ALL))
-	@$(REMOVE) $(addsuffix .cof,$(TARGET-ALL))
-	@$(REMOVE) $(addsuffix .elf,$(TARGET-ALL))
-	@$(REMOVE) $(addsuffix .map,$(TARGET-ALL))
-	@$(REMOVE) $(addsuffix .sym,$(TARGET-ALL))
-	@$(REMOVE) $(addsuffix .lss,$(TARGET-ALL))
+	$(info TARGET-ALLE $(TARGET-PLAT))
+	@$(REMOVE) $(addsuffix .hex,$(TARGET-PLAT))
+	@$(REMOVE) $(addsuffix .eep,$(TARGET-PLAT))
+	@$(REMOVE) $(addsuffix .bin,$(TARGET-PLAT))
+	@$(REMOVE) $(addsuffix .cof,$(TARGET-PLAT))
+	@$(REMOVE) $(addsuffix .elf,$(TARGET-PLAT))
+	@$(REMOVE) $(addsuffix .map,$(TARGET-PLAT))
+	@$(REMOVE) $(addsuffix .sym,$(TARGET-PLAT))
+	@$(REMOVE) $(addsuffix .lss,$(TARGET-PLAT))
 	@$(REMOVE) $(OBJDIR)/*.o
 	@$(REMOVE) $(OBJDIR)/*.lst
 	@$(REMOVEDIR) $(OBJDIR)
