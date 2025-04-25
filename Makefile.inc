@@ -26,6 +26,9 @@
 # Default target.
 all: clean begin gccversion build sizeafter fastnote end
 
+# Flag to enable verbose output.
+VERBOSE ?=
+
 ifeq ($(PLATFORM),)
   -include Makefile.platform
   ifeq ($(PLATFORM),)
@@ -178,21 +181,6 @@ CFLAGS += -Wa,-adhlns=$(addprefix $(OBJDIR)/,$(notdir $(<:%.c=%.lst)))
 
 ASFLAGS += $(ADEFS) -Wa,-gstabs,-adhlns=$(addprefix $(OBJDIR)/,$(notdir $(<:%.S=%.lst)))
 ASFLAGS += $(patsubst %,-I%,$(EXTRAINCDIRS))
-
-
-VERBOSE ?= false
-
-ifeq ($(VERBOSE), false)
-	COMPMSG = "    $< ..."
-	COMPCPPMSG = "    $< ..."
-	LINKMSG = "    $@ ..."
-	DONEMSG = "Done!"
-else
-	COMPMSG   = "    $(CC) -c $(ALL_CFLAGS) $< -o $@ ..."
-	COMPCPPMSG   = "    $(CXX) -c $(ALL_CFLAGS) $< -o $@ ..."
-	LINKMSG = "    $(LINK_COMPILER) $@ w/ opts $(ALL_CFLAGS) $(LDFLAGS) ... $^"
-	DONEMSG = "Done!\n"
-endif
 
 
 #---------------- Library Options ----------------
