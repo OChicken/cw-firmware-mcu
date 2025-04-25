@@ -293,10 +293,6 @@ OBJ = $(SRC:%.c=$(OBJDIR)/%.o) $(CPPSRC:%.cpp=$(OBJDIR)/%.o) $(ASRC:%.S=$(OBJDIR
 # Define all listing files.
 LST = $(SRC:%.c=$(OBJDIR)/%.lst) $(CPPSRC:%.cpp=$(OBJDIR)/%.lst) $(ASRC:%.S=$(OBJDIR)/%.lst)
 
-
-# Compiler flags to generate dependency files.
-GENDEPFLAGS = -MMD -MP -MF .dep/$(@F).d
-
 # Combine all necessary flags and optional flags.
 # Add target processor to flags.
 ALL_CFLAGS = $(MCU_FLAGS) -I. $(CFLAGS)
@@ -304,7 +300,7 @@ ALL_ASFLAGS = $(MCU_FLAGS) -I. -x assembler-with-cpp $(ASFLAGS)
 
 
 
-allquick: .dep begin build sizeafter end
+allquick: begin build sizeafter end
 
 # Change the build target to build a HEX file or a library.
 build: elf hex bin eep lss sym
@@ -355,9 +351,6 @@ $(OBJ): | $(OBJDIR)
 
 $(OBJDIR): clean
 	$(MAKEDIR) $(OBJDIR) $(call AdjustPath,$(OBJDIR),$(MKDIR_LIST) )
-
-.dep:
-	$(MAKEDIR) .dep
 
 
 # Program the device.
@@ -488,7 +481,6 @@ clean:
 	@$(REMOVE) $(SRC:.c=.s)
 	@$(REMOVE) $(SRC:.c=.d)
 	@$(REMOVE) $(SRC:.c=.i)
-	@$(REMOVEDIR) .dep
 
 # Listing of phony targets.
 .PHONY : all allquick begin finish end sizeafter \
