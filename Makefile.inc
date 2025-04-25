@@ -389,34 +389,29 @@ endif
 
 
 
-# Create final output files (.hex, .eep) from ELF output file.
+# Create load hex file for Flash from ELF output file.
 %.hex: %.elf
-	@$(ECHO_BLANK)
-	@echo $(MSG_FLASH) $@
-	$(OBJCOPY) -O ihex -R .eeprom -R .fuse -R .lock -R .signature $< $@
+	@echo "OBJCOPY  $@ $<"
+	@$(OBJCOPY) -O ihex -R .eeprom -R .fuse -R .lock -R .signature $< $@
 
 %.bin: %.elf
-	@$(ECHO_BLANK)
-	@echo $(MSG_FLASH) $@
-	$(OBJCOPY) -O binary -R .eeprom -R .fuse -R .lock -R .signature $< $@
+	@echo "OBJCOPY  $@ $<"
+	@$(OBJCOPY) -O binary -R .eeprom -R .fuse -R .lock -R .signature $< $@
 
-
+# Create load eep file for Flash from ELF output file.
 %.eep: %.elf
-	@$(ECHO_BLANK)
-	@echo $(MSG_EEPROM) $@
-	-$(OBJCOPY) -j .eeprom --set-section-flags=.eeprom="alloc,load" \
-	--change-section-lma .eeprom=0 --no-change-warnings -O ihex $< $@ || exit 0
+	@echo "OBJCOPY  $@ $<"
+	@$(OBJCOPY) -j .eeprom --set-section-flags=.eeprom="alloc,load" \
+	--change-section-lma .eeprom=0 --no-change-warnings -O ihex $< $@
 
 # Create extended listing file from ELF output file.
 %.lss: %.elf
-	@$(ECHO_BLANK)
-	@echo $(MSG_EXTENDED_LISTING) $@
-	$(OBJDUMP) -h -S -z $< > $@
+	@echo "OBJDUMP  $@ -h -S -z $<"
+	@$(OBJDUMP) -h -S -z $< > $@
 
 # Create a symbol table from ELF output file.
 %.sym: %.elf
-	@$(ECHO_BLANK)
-	@echo $(MSG_SYMBOL_TABLE) $@
+	@echo "   NM    $@ -n $<"
 	$(NM) -n $< > $@
 
 
