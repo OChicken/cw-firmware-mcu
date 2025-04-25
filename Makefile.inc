@@ -502,25 +502,10 @@ $(OBJDIR)/%.o : %.S $(OBJDIR)
 %.i : %.c
 	$(CC) -E $(MCU_FLAGS) -I. $(CFLAGS) $< -o $@
 
-# Clean all object files specific to this platform
-clean_objs :
-	$(foreach suffix, .hex .eep .bin .cof .elf .map .sym .lss, \
-		$(REMOVE) $(TARGET-PLAT)$(suffix);)
-	@$(REMOVE) $(OBJDIR)/*.o
-	@$(REMOVE) $(OBJDIR)/*.lst
-	@$(REMOVE) $(SRC:.c=.s)
-	@$(REMOVE) $(SRC:.c=.d)
-	@$(REMOVE) $(SRC:.c=.i)
-
 # Target: clean project.
-clean: begin clean_print clean_all_objs clean_list
-
-clean_print :
+clean:
 	@$(ECHO_BLANK)
 	@echo $(MSG_CLEANING)
-
-# Clean all object files related to any of the platforms
-clean_all_objs :
 	$(foreach suffix, .hex .eep .bin .cof .elf .map .sym .lss, \
 		$(REMOVE) $(TARGET-PLAT)$(suffix);)
 	@$(REMOVE) $(OBJDIR)/*.o
@@ -531,10 +516,8 @@ clean_all_objs :
 	@$(REMOVE) $(SRC:.c=.i)
 	@$(REMOVEDIR) .dep
 
-clean_all_mute : clean_all_objs
-
 # Listing of phony targets.
 .PHONY : all allquick begin finish end sizeafter gccversion \
 build elf hex bin eep lss sym coff extcoff \
-clean clean_print clean_objs program debug gdb-config \
+clean program debug gdb-config \
 fastnote
