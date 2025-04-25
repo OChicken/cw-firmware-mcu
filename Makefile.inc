@@ -504,13 +504,8 @@ $(OBJDIR)/%.o : %.S $(OBJDIR)
 
 # Clean all object files specific to this platform
 clean_objs :
-	@$(REMOVE) $(TARGET-PLAT).hex
-	@$(REMOVE) $(TARGET-PLAT).eep
-	@$(REMOVE) $(TARGET-PLAT).cof
-	@$(REMOVE) $(TARGET-PLAT).elf
-	@$(REMOVE) $(TARGET-PLAT).map
-	@$(REMOVE) $(TARGET-PLAT).sym
-	@$(REMOVE) $(TARGET-PLAT).lss
+	$(foreach suffix, .hex .eep .bin .cof .elf .map .sym .lss, \
+		$(REMOVE) $(TARGET-PLAT)$(suffix);)
 	@$(REMOVE) $(OBJDIR)/*.o
 	@$(REMOVE) $(OBJDIR)/*.lst
 	@$(REMOVE) $(SRC:.c=.s)
@@ -526,7 +521,6 @@ clean_print :
 
 # Clean all object files related to any of the platforms
 clean_all_objs :
-	$(info TARGET-ALLE $(TARGET-PLAT))
 	$(foreach suffix, .hex .eep .bin .cof .elf .map .sym .lss, \
 		$(REMOVE) $(TARGET-PLAT)$(suffix);)
 	@$(REMOVE) $(OBJDIR)/*.o
