@@ -527,14 +527,8 @@ clean_print :
 # Clean all object files related to any of the platforms
 clean_all_objs :
 	$(info TARGET-ALLE $(TARGET-PLAT))
-	@$(REMOVE) $(addsuffix .hex,$(TARGET-PLAT))
-	@$(REMOVE) $(addsuffix .eep,$(TARGET-PLAT))
-	@$(REMOVE) $(addsuffix .bin,$(TARGET-PLAT))
-	@$(REMOVE) $(addsuffix .cof,$(TARGET-PLAT))
-	@$(REMOVE) $(addsuffix .elf,$(TARGET-PLAT))
-	@$(REMOVE) $(addsuffix .map,$(TARGET-PLAT))
-	@$(REMOVE) $(addsuffix .sym,$(TARGET-PLAT))
-	@$(REMOVE) $(addsuffix .lss,$(TARGET-PLAT))
+	$(foreach suffix, .hex .eep .bin .cof .elf .map .sym .lss, \
+		$(REMOVE) $(TARGET-PLAT)$(suffix);)
 	@$(REMOVE) $(OBJDIR)/*.o
 	@$(REMOVE) $(OBJDIR)/*.lst
 	@$(REMOVEDIR) $(OBJDIR)
