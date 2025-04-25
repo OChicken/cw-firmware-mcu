@@ -24,7 +24,7 @@
 # To rebuild project do "make clean" then "make all".
 #----------------------------------------------------------------------------
 # Default target.
-all: clean_all_mute begin gccversion build sizeafter fastnote end
+all: clean begin gccversion build sizeafter fastnote end
 
 ifeq ($(PLATFORM),)
   -include Makefile.platform
@@ -336,8 +336,7 @@ LIBNAME=lib$(TARGET-PLAT).a
 lib: $(LIBNAME)
 
 
-begin: clean_all_mute
-	@$(ECHO_BLANK)
+begin:
 	@echo Welcome to another exciting ChipWhisperer target build!!
 
 end: fastnote
@@ -368,7 +367,7 @@ sizeafter: build
 
 $(OBJ): | $(OBJDIR)
 
-$(OBJDIR): clean_all_mute
+$(OBJDIR): clean
 	$(MAKEDIR) $(OBJDIR) $(call AdjustPath,$(OBJDIR),$(MKDIR_LIST) )
 
 .dep:
