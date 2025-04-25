@@ -270,16 +270,7 @@ endif
 
 # Define Messages
 # English
-MSG_ERRORS_NONE = Errors: none
-MSG_SIZE_BEFORE = Size before:
 MSG_SIZE_AFTER = Size after:
-MSG_FLASH = Creating load file for Flash:
-MSG_EEPROM = Creating load file for EEPROM:
-MSG_EXTENDED_LISTING = Creating Extended Listing:
-MSG_SYMBOL_TABLE = Creating Symbol Table:
-MSG_LINKING = Linking:
-MSG_COMPILING = Compiling C:
-MSG_COMPILING_CPP = Compiling C++:
 MSG_ASSEMBLING = Assembling:
 MSG_CLEANING = Cleaning project:
 MSG_CREATING_LIBRARY = Creating library:
@@ -394,11 +385,12 @@ endif
 	@echo "OBJCOPY  $@ $<"
 	@$(OBJCOPY) -O ihex -R .eeprom -R .fuse -R .lock -R .signature $< $@
 
+# Create load bin file for Flash from ELF output file.
 %.bin: %.elf
 	@echo "OBJCOPY  $@ $<"
 	@$(OBJCOPY) -O binary -R .eeprom -R .fuse -R .lock -R .signature $< $@
 
-# Create load eep file for Flash from ELF output file.
+# Create load file for EEPROM from ELF output file.
 %.eep: %.elf
 	@echo "OBJCOPY  $@ $<"
 	@$(OBJCOPY) -j .eeprom --set-section-flags=.eeprom="alloc,load" \
@@ -464,8 +456,7 @@ $(OBJDIR)/%.o : %.S $(OBJDIR)
 
 # Target: clean project.
 clean:
-	@$(ECHO_BLANK)
-	@echo $(MSG_CLEANING)
+	@echo Cleaning project:
 	$(foreach suffix, .hex .eep .bin .cof .elf .map .sym .lss, \
 		$(REMOVE) $(TARGET-PLAT)$(suffix);)
 	@$(REMOVE) $(OBJDIR)/*.o
