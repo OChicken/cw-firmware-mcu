@@ -434,9 +434,7 @@ endif
 .SECONDARY : $(TARGET-PLAT).elf
 .PRECIOUS : $(OBJ)
 %.elf: $(OBJ)
-	@$(ECHO_BLANK)
-	@echo LINKING:
-	@echo -en $(LINKMSG)
+	@echo "   LD    $@ $^ $(if $(VERBOSE), $(LDFLAGS),)"
 	@$(LINK_COMPILER) $(ALL_CFLAGS) $^ --output $@ $(LDFLAGS)
 
 # Compile: create object files from C source files.
