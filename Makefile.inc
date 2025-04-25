@@ -464,8 +464,6 @@ endif
 	@echo LINKING:
 	@echo -en $(LINKMSG)
 	@$(LINK_COMPILER) $(ALL_CFLAGS) $^ --output $@ $(LDFLAGS)
-	@echo -e $(DONEMSG)
-
 
 # Compile: create object files from C source files.
 $(OBJDIR)/%.o : %.c $(OBJDIR)
@@ -473,7 +471,6 @@ $(OBJDIR)/%.o : %.c $(OBJDIR)
 	@echo Compiling:
 	@echo -en $(COMPMSG)
 	@$(CC) -c $(ALL_CFLAGS) $< -o $@
-	@echo -e $(DONEMSG)
 
 
 # Compile: create object files from C++ source files.
@@ -482,7 +479,6 @@ $(OBJDIR)/%.o : %.cpp $(OBJDIR)
 	@echo Compiling C++:
 	@echo -en $(COMPCPPMSG)
 	@$(CXX) -c $(ALL_CFLAGS) $< -o $@
-	@echo -e $(DONEMSG)
 
 
 # Compile: create assembler files from C source files.
