@@ -535,14 +535,12 @@ clean_all_objs :
 	@$(REMOVE) $(SRC:.c=.s)
 	@$(REMOVE) $(SRC:.c=.d)
 	@$(REMOVE) $(SRC:.c=.i)
+	@$(REMOVEDIR) .dep
 
 clean_all_mute : clean_all_objs
-
-clean_list :
-	$(REMOVEDIR) .dep
 
 # Listing of phony targets.
 .PHONY : all allquick begin finish end sizeafter gccversion \
 build elf hex bin eep lss sym coff extcoff \
-clean clean_list clean_print clean_objs program debug gdb-config \
+clean clean_print clean_objs program debug gdb-config \
 fastnote
