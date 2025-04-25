@@ -467,9 +467,7 @@ endif
 
 # Compile: create object files from C source files.
 $(OBJDIR)/%.o : %.c $(OBJDIR)
-	@$(ECHO_BLANK)
-	@echo Compiling:
-	@echo -en $(COMPMSG)
+	@echo "   CC    $@ $<"
 	@$(CC) -c $(ALL_CFLAGS) $< -o $@
 
 
