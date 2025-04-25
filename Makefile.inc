@@ -272,7 +272,6 @@ endif
 # English
 MSG_SIZE_AFTER = Size after:
 MSG_ASSEMBLING = Assembling:
-MSG_CLEANING = Cleaning project:
 MSG_CREATING_LIBRARY = Creating library:
 
 
