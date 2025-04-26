@@ -73,15 +73,11 @@ sizeafter:
 	@$(SIZE) --target=ihex $(TARGET-PLAT).hex
 
 # Create library from object files.
-.SECONDARY : $(TARGET-PLAT).a
-.PRECIOUS : $(OBJ)
 %.a: $(OBJ)
 	@echo "   AR    $@ $(OBJDIR)/*.o"
 	$(AR) $@ $(OBJ)
 
 # Link: create ELF output file from object files.
-.SECONDARY : $(TARGET-PLAT).elf
-.PRECIOUS : $(OBJ)
 %.elf: $(OBJ)
 	@echo "   LD    $@ $(OBJDIR)/*.o $(if $(VERBOSE), $(LDFLAGS),)"
 	@$(LD) $(ALL_CFLAGS) $^ --output $@ $(LDFLAGS)
