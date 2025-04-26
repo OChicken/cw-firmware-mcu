@@ -29,16 +29,6 @@ all: begin build sizeafter end
 # Flag to enable verbose output.
 VERBOSE ?=
 
-ifeq ($(PLATFORM),)
-  -include Makefile.platform
-  ifeq ($(PLATFORM),)
-    PLATFORM=NONE
-  else
-    ${info using saved PLATFORM '$(PLATFORM)'}
-  endif
-endif
-
-
 include $(FIRMWAREPATH)/hal/Makefile.hal
 # ifneq ($(MAKECMDGOALS),clean)
 include $(FIRMWAREPATH)/simpleserial/Makefile.simpleserial
