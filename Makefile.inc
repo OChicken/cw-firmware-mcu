@@ -111,8 +111,6 @@ clean:
 	@echo Cleaning project:
 	$(foreach suffix, .hex .eep .bin .cof .elf .map .sym .lss, \
 		$(REMOVE) $(TARGET-PLAT)$(suffix);)
-	@$(REMOVE) $(OBJDIR)/*.o
-	@$(REMOVE) $(OBJDIR)/*.lst
 	@rm -rf $(OBJDIR)
 	@$(REMOVE) $(SRC:.c=.s)
 	@$(REMOVE) $(SRC:.c=.d)
