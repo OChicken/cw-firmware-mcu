@@ -69,24 +69,9 @@ LDFLAGS += $(PRINTF_LIB) $(SCANF_LIB)
 #============================================================================
 
 
-# Define programs and commands.
-SHELL = sh
-
-
 REMOVE = rm -f --
 REMOVEDIR = rm -rf
-COPY = cp
 WINSHELL = cmd
-#Depending on if echo is unix or windows, they respond differently to no arguments. Windows will annoyingly
-#print "echo OFF", so instead we're forced to give it something to echo. The windows one will also print
-#passed ' or " symbols, so we use a . as it's pretty small...
-ifeq ($(OS),Windows_NT)
-	AdjustPath = $(addprefix $1\, $(subst /,\,$2 ) )
-	MAKEDIR = mkdir
-else
-	AdjustPath = $(addprefix $1/, $2)
-	MAKEDIR = mkdir -p
-endif
 
 
 # Define all object files.
@@ -179,41 +164,8 @@ sizeafter: build
 $(OBJ): | $(OBJDIR)
 
 $(OBJDIR): clean
-	$(MAKEDIR) $(OBJDIR) $(call AdjustPath,$(OBJDIR),$(MKDIR_LIST) )
+	mkdir -p $(OBJDIR)
 
-
-# Program the device.
-program: $(TARGET-PLAT).hex $(TARGET-PLAT).eep
-	$(AVRDUDE) $(AVRDUDE_FLAGS) $(AVRDUDE_WRITE_FLASH) $(AVRDUDE_WRITE_EEPROM)
-
-
-# Generate avr-gdb config/init file which does the following:
-#     define the reset signal, load the target file, connect to target, and set
-#     a breakpoint at main().
-gdb-config:
-	@$(REMOVE) $(GDBINIT_FILE)
-	@echo define reset >> $(GDBINIT_FILE)
-	@echo SIGNAL SIGHUP >> $(GDBINIT_FILE)
-	@echo end >> $(GDBINIT_FILE)
-	@echo file $(TARGET-PLAT).elf >> $(GDBINIT_FILE)
-	@echo target remote $(DEBUG_HOST):$(DEBUG_PORT)  >> $(GDBINIT_FILE)
-ifeq ($(DEBUG_BACKEND),simulavr)
-	@echo load  >> $(GDBINIT_FILE)
-endif
-	@echo break main >> $(GDBINIT_FILE)
-
-debug: gdb-config $(TARGET-PLAT).elf
-ifeq ($(DEBUG_BACKEND), avarice)
-	@echo Starting AVaRICE - Press enter when "waiting to connect" message displays.
-	@$(WINSHELL) /c start avarice --jtag $(JTAG_DEV) --erase --program --file \
-	$(TARGET-PLAT).elf $(DEBUG_HOST):$(DEBUG_PORT)
-	@$(WINSHELL) /c pause
-
-else
-	@$(WINSHELL) /c start simulavr --gdbserver --device $(MCU) --clock-freq \
-	$(DEBUG_MFREQ) --port $(DEBUG_PORT)
-endif
-	@$(WINSHELL) /c start avr-$(DEBUG_UI) --command=$(GDBINIT_FILE)
 
 # Create library from object files.
 .SECONDARY : $(TARGET-PLAT).a
