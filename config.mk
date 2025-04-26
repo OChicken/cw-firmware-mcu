@@ -180,6 +180,11 @@ EXTRALIBDIRS =
 
 EXTMEMOPTS =
 
+# Combine all necessary flags and optional flags.
+# Add target processor to flags.
+ALL_CFLAGS = $(MCU_FLAGS) -I. $(CFLAGS)
+ALL_ASFLAGS = $(MCU_FLAGS) -I. -x assembler-with-cpp $(ASFLAGS)
+
 ###############################################################################
 #                                    Rules                                    #
 ###############################################################################

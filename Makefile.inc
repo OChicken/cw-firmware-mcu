@@ -70,12 +70,6 @@ LDFLAGS += $(PRINTF_LIB) $(SCANF_LIB)
 
 REMOVE = rm -f --
 
-# Combine all necessary flags and optional flags.
-# Add target processor to flags.
-ALL_CFLAGS = $(MCU_FLAGS) -I. $(CFLAGS)
-ALL_ASFLAGS = $(MCU_FLAGS) -I. -x assembler-with-cpp $(ASFLAGS)
-
-
 LIBNAME=lib$(TARGET-PLAT).a
 lib: $(LIBNAME)
 
