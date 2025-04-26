@@ -74,9 +74,9 @@ CPPSRC +=
 ASRC +=
 
 ifeq ($(CPPSRC),)
-  LINK_COMPILER=$(CC)
+  LD=$(CC)
 else
-  LINK_COMPILER=$(CXX)
+  LD=$(CXX)
 endif
 
 # Optimization level, can be [0, 1, 2, 3, s].
@@ -407,7 +407,7 @@ endif
 .PRECIOUS : $(OBJ)
 %.elf: $(OBJ)
 	@echo "   LD    $@ $(OBJDIR)/*.o $(if $(VERBOSE), $(LDFLAGS),)"
-	@$(LINK_COMPILER) $(ALL_CFLAGS) $^ --output $@ $(LDFLAGS)
+	@$(LD) $(ALL_CFLAGS) $^ --output $@ $(LDFLAGS)
 
 # Compile: create object files from C source files.
 $(OBJDIR)/%.o : %.c $(OBJDIR)
