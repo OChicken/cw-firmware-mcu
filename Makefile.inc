@@ -85,12 +85,6 @@ LST = $(SRC:%.c=$(OBJDIR)/%.lst) $(CPPSRC:%.cpp=$(OBJDIR)/%.lst) $(ASRC:%.S=$(OB
 ALL_CFLAGS = $(MCU_FLAGS) -I. $(CFLAGS)
 ALL_ASFLAGS = $(MCU_FLAGS) -I. -x assembler-with-cpp $(ASFLAGS)
 
-
-# Change the build target to build a HEX file or a library.
-build: elf hex bin eep lss sym
-#build: lib
-
-
 elf: $(TARGET-PLAT).elf
 
 # Create load hex file for Flash from ELF output file.
@@ -132,18 +126,27 @@ begin:
 	@echo Welcome to another exciting ChipWhisperer target build!!
 	@$(CC) --version
 
-end: fastnote
+# Change the build target to build a HEX file or a library.
+build: elf hex bin eep lss sym
+#build: lib
+
+sizeafter:
+	@echo Size after:
+	@$(ELFSIZE)
+
+fastnote:
+	@echo   +--------------------------------------------------------
+	@echo   + Default target does full rebuild each time.
+	@echo   + Specify buildtarget == allquick == to avoid full rebuild
+	@echo   +--------------------------------------------------------
+
+end:
 	@echo   +--------------------------------------------------------
 	@echo   + Built for platform "$(PLTNAME)" with:
 	@echo   +      CRYPTO_TARGET  = "$(CRYPTO_TARGET)"
 	@echo   +      CRYPTO_OPTIONS = "$(CRYPTO_OPTIONS)"
 	@echo   +--------------------------------------------------------
 
-fastnote: sizeafter
-	@echo   +--------------------------------------------------------
-	@echo   + Default target does full rebuild each time.
-	@echo   + Specify buildtarget == allquick == to avoid full rebuild
-	@echo   +--------------------------------------------------------
 
 # Display size of file.
 HEXSIZE = $(SIZE) --target=ihex $(TARGET-PLAT).hex
@@ -154,9 +157,6 @@ ifeq ($(ELFSIZE),)
   ELFSIZE = $(SIZE) $(TARGET-PLAT).elf
 endif
 
-sizeafter: build
-	@echo Size after:
-	@$(ELFSIZE)
 
 $(OBJ): | $(OBJDIR)
 
