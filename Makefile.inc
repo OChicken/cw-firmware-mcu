@@ -250,7 +250,6 @@ WINSHELL = cmd
 #Depending on if echo is unix or windows, they respond differently to no arguments. Windows will annoyingly
 #print "echo OFF", so instead we're forced to give it something to echo. The windows one will also print
 #passed ' or " symbols, so we use a . as it's pretty small...
-ECHO_BLANK = echo .
 ifeq ($(OS),Windows_NT)
 	AdjustPath = $(addprefix $1\, $(subst /,\,$2 ) )
 	MAKEDIR = mkdir
@@ -258,13 +257,6 @@ else
 	AdjustPath = $(addprefix $1/, $2)
 	MAKEDIR = mkdir -p
 endif
-
-
-# Define Messages
-# English
-MSG_SIZE_AFTER = Size after:
-MSG_ASSEMBLING = Assembling:
-MSG_CREATING_LIBRARY = Creating library:
 
 
 # Define all object files.
@@ -351,7 +343,7 @@ ifeq ($(ELFSIZE),)
 endif
 
 sizeafter: build
-	@echo $(MSG_SIZE_AFTER)
+	@echo Size after:
 	@$(ELFSIZE)
 
 $(OBJ): | $(OBJDIR)
@@ -397,8 +389,7 @@ endif
 .SECONDARY : $(TARGET-PLAT).a
 .PRECIOUS : $(OBJ)
 %.a: $(OBJ)
-	@$(ECHO_BLANK)
-	@echo $(MSG_CREATING_LIBRARY) $@
+	@echo "   AR    $@ $(OBJDIR)/*.o"
 	$(AR) $@ $(OBJ)
 
 
@@ -417,9 +408,7 @@ $(OBJDIR)/%.o : %.c $(OBJDIR)
 
 # Compile: create object files from C++ source files.
 $(OBJDIR)/%.o : %.cpp $(OBJDIR)
-	@$(ECHO_BLANK)
-	@echo Compiling C++:
-	@echo -en $(COMPCPPMSG)
+	@echo "   CPP   $@ $<"
 	@$(CXX) -c $(ALL_CFLAGS) $< -o $@
 
 
@@ -430,8 +419,7 @@ $(OBJDIR)/%.o : %.cpp $(OBJDIR)
 
 # Assemble: create object files from assembler source files.
 $(OBJDIR)/%.o : %.S $(OBJDIR)
-	@$(ECHO_BLANK)
-	@echo $(MSG_ASSEMBLING) $<
+	@echo "   AS    $@ $<"
 	$(CC) -c $(ALL_ASFLAGS) $< -o $@
 
 
