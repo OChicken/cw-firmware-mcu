@@ -74,9 +74,6 @@ REMOVE = rm -f --
 # Define all object files.
 OBJ = $(SRC:%.c=$(OBJDIR)/%.o) $(CPPSRC:%.cpp=$(OBJDIR)/%.o) $(ASRC:%.S=$(OBJDIR)/%.o)
 
-# Define all listing files.
-LST = $(SRC:%.c=$(OBJDIR)/%.lst) $(CPPSRC:%.cpp=$(OBJDIR)/%.lst) $(ASRC:%.S=$(OBJDIR)/%.lst)
-
 # Combine all necessary flags and optional flags.
 # Add target processor to flags.
 ALL_CFLAGS = $(MCU_FLAGS) -I. $(CFLAGS)
