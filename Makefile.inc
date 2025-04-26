@@ -54,7 +54,6 @@ include $(FIRMWAREPATH)/crypto/Makefile.crypto
 TARGET-PLAT = $(TARGET)-$(PLATFORM)
 
 
-
 #---------------- Linker Options ----------------
 #  -Wl,...:     tell GCC to pass this to linker.
 #    -Map:      create map file
@@ -93,7 +92,6 @@ bin: $(TARGET-PLAT).bin
 eep: $(TARGET-PLAT).eep
 lss: $(TARGET-PLAT).lss
 sym: $(TARGET-PLAT).sym
-
 #build: lib
 
 sizeafter:
@@ -107,8 +105,6 @@ end:
 	@echo   +      CRYPTO_TARGET  = "$(CRYPTO_TARGET)"
 	@echo   +      CRYPTO_OPTIONS = "$(CRYPTO_OPTIONS)"
 	@echo   +--------------------------------------------------------
-
-
 
 # Create library from object files.
 .SECONDARY : $(TARGET-PLAT).a
@@ -124,33 +120,6 @@ end:
 %.elf: $(OBJ)
 	@echo "   LD    $@ $(OBJDIR)/*.o $(if $(VERBOSE), $(LDFLAGS),)"
 	@$(LD) $(ALL_CFLAGS) $^ --output $@ $(LDFLAGS)
-
-# Compile: create object files from C source files.
-$(OBJDIR)/%.o : %.c $(OBJDIR)
-	@echo "   CC    $@ $<"
-	@$(CC) -c $(ALL_CFLAGS) $< -o $@
-
-
-# Compile: create object files from C++ source files.
-$(OBJDIR)/%.o : %.cpp $(OBJDIR)
-	@echo "   CPP   $@ $<"
-	@$(CXX) -c $(ALL_CFLAGS) $< -o $@
-
-
-# Compile: create assembler files from C source files.
-%.s : %.c
-	$(CC) -S $(ALL_CFLAGS) $< -o $@
-
-
-# Assemble: create object files from assembler source files.
-$(OBJDIR)/%.o : %.S $(OBJDIR)
-	@echo "   AS    $@ $<"
-	$(CC) -c $(ALL_ASFLAGS) $< -o $@
-
-
-# Create preprocessed source for use in sending a bug report.
-%.i : %.c
-	$(CC) -E $(MCU_FLAGS) -I. $(CFLAGS) $< -o $@
 
 # Target: clean project.
 clean: TARGET-PLAT = $(TARGET)-$(PLATFORM)

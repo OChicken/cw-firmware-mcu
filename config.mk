@@ -184,6 +184,31 @@ EXTMEMOPTS =
 #                                    Rules                                    #
 ###############################################################################
 
+# Create preprocessed source for use in sending a bug report.
+%.i : %.c
+	@echo "   CC    $@ $<"
+	$(CC) -E $(MCU_FLAGS) -I. $(CFLAGS) $< -o $@
+
+# Compile: create assembler files from C source files.
+%.s : %.c
+	@echo "   CC    $@ $<"
+	$(CC) -S $(ALL_CFLAGS) $< -o $@
+
+# Compile: create object files from C source files.
+$(OBJDIR)/%.o : %.c $(OBJDIR)
+	@echo "   CC    $@ $<"
+	@$(CC) -c $(ALL_CFLAGS) $< -o $@
+
+# Compile: create object files from C++ source files.
+$(OBJDIR)/%.o : %.cpp $(OBJDIR)
+	@echo "   CPP   $@ $<"
+	@$(CXX) -c $(ALL_CFLAGS) $< -o $@
+
+# Assemble: create object files from assembler source files.
+$(OBJDIR)/%.o : %.S $(OBJDIR)
+	@echo "   AS    $@ $<"
+	$(CC) -c $(ALL_ASFLAGS) $< -o $@
+
 # Create load hex file for Flash from ELF output file.
 %.hex: %.elf
 	@echo "OBJCOPY  $@ $<"
