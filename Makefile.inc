@@ -55,14 +55,10 @@ LDFLAGS += $(MATH_LIB)
 LDFLAGS += $(PRINTF_LIB) $(SCANF_LIB)
 #LDFLAGS += -T linker_script.x
 
-#============================================================================
-
-
-REMOVE = rm -f --
 
 LIBNAME=lib$(TARGET-PLAT).a
 lib: $(LIBNAME)
-
+#============================================================================
 
 begin:
 	@echo Welcome to another exciting ChipWhisperer target build!!
