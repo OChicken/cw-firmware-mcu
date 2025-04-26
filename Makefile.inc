@@ -420,7 +420,7 @@ endif
 .SECONDARY : $(TARGET-PLAT).elf
 .PRECIOUS : $(OBJ)
 %.elf: $(OBJ)
-	@echo "   LD    $@ $^ $(if $(VERBOSE), $(LDFLAGS),)"
+	@echo "   LD    $@ $(OBJDIR)/*.o $(if $(VERBOSE), $(LDFLAGS),)"
 	@$(LINK_COMPILER) $(ALL_CFLAGS) $^ --output $@ $(LDFLAGS)
 
 # Compile: create object files from C source files.
