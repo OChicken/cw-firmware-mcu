@@ -5,6 +5,14 @@
 #     this an empty or blank macro!
 OBJDIR = objdir-$(PLATFORM)
 
+$(OBJDIR):
+	mkdir -p $(OBJDIR)
+
+# Define all object files.
+OBJ = $(SRC:%.c=$(OBJDIR)/%.o) $(CPPSRC:%.cpp=$(OBJDIR)/%.o) $(ASRC:%.S=$(OBJDIR)/%.o)
+
+$(OBJ): | $(OBJDIR)
+
 # List C source files here. (C dependencies are automatically generated.)
 SRC +=
 

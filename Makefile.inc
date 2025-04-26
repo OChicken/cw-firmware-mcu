@@ -71,9 +71,6 @@ LDFLAGS += $(PRINTF_LIB) $(SCANF_LIB)
 
 REMOVE = rm -f --
 
-# Define all object files.
-OBJ = $(SRC:%.c=$(OBJDIR)/%.o) $(CPPSRC:%.cpp=$(OBJDIR)/%.o) $(ASRC:%.S=$(OBJDIR)/%.o)
-
 # Combine all necessary flags and optional flags.
 # Add target processor to flags.
 ALL_CFLAGS = $(MCU_FLAGS) -I. $(CFLAGS)
@@ -145,11 +142,6 @@ ifeq ($(ELFSIZE),)
   ELFSIZE = $(SIZE) $(TARGET-PLAT).elf
 endif
 
-
-$(OBJ): | $(OBJDIR)
-
-$(OBJDIR): clean
-	mkdir -p $(OBJDIR)
 
 
 # Create library from object files.
