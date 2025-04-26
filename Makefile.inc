@@ -52,9 +52,6 @@ include $(FIRMWAREPATH)/crypto/Makefile.crypto
 # Add the platform to the output filenames
 TARGET-PLAT = $(TARGET)-$(PLATFORM)
 
-# Also get target names for all platforms (for make clean)
-TARGET-ALL = $(foreach PLAT,$(PLATFORM_LIST), $(TARGET)-$(PLAT))
-
 # Object files directory
 #     To put object files in current directory, use a dot (.), do NOT make
 #     this an empty or blank macro!
