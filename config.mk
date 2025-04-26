@@ -166,6 +166,18 @@ MATH_LIB = -lm
 #     For a directory that has spaces, enclose it in quotes.
 EXTRALIBDIRS =
 
+#---------------- Linker Options ----------------
+#  -Wl,...:     tell GCC to pass this to linker.
+#    -Map:      create map file
+#    --cref:    add cross reference to  map file
+LDFLAGS += -Wl,-Map=$(TARGET-PLAT).map,--cref
+LDFLAGS += $(EXTMEMOPTS)
+LDFLAGS += $(patsubst %,-L%,$(EXTRALIBDIRS))
+LDFLAGS += $(MATH_LIB)
+LDFLAGS += $(PRINTF_LIB) $(SCANF_LIB)
+#LDFLAGS += -T linker_script.x
+
+lib: lib$(TARGET-PLAT).a
 
 
 #---------------- External Memory Options ----------------
