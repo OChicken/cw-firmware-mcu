@@ -24,7 +24,7 @@
 # To rebuild project do "make clean" then "make all".
 #----------------------------------------------------------------------------
 # Default target.
-all: clean begin build sizeafter fastnote end
+all: begin build sizeafter end
 
 # Flag to enable verbose output.
 VERBOSE ?=
@@ -70,9 +70,6 @@ LDFLAGS += $(PRINTF_LIB) $(SCANF_LIB)
 
 
 REMOVE = rm -f --
-REMOVEDIR = rm -rf
-WINSHELL = cmd
-
 
 # Define all object files.
 OBJ = $(SRC:%.c=$(OBJDIR)/%.o) $(CPPSRC:%.cpp=$(OBJDIR)/%.o) $(ASRC:%.S=$(OBJDIR)/%.o)
@@ -133,12 +130,6 @@ build: elf hex bin eep lss sym
 sizeafter:
 	@echo Size after:
 	@$(ELFSIZE)
-
-fastnote:
-	@echo   +--------------------------------------------------------
-	@echo   + Default target does full rebuild each time.
-	@echo   + Specify buildtarget == allquick == to avoid full rebuild
-	@echo   +--------------------------------------------------------
 
 end:
 	@echo   +--------------------------------------------------------
@@ -213,7 +204,7 @@ clean:
 		$(REMOVE) $(TARGET-PLAT)$(suffix);)
 	@$(REMOVE) $(OBJDIR)/*.o
 	@$(REMOVE) $(OBJDIR)/*.lst
-	@$(REMOVEDIR) $(OBJDIR)
+	@rm -rf $(OBJDIR)
 	@$(REMOVE) $(SRC:.c=.s)
 	@$(REMOVE) $(SRC:.c=.d)
 	@$(REMOVE) $(SRC:.c=.i)
