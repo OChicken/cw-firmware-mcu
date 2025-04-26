@@ -55,9 +55,8 @@ LDFLAGS += $(MATH_LIB)
 LDFLAGS += $(PRINTF_LIB) $(SCANF_LIB)
 #LDFLAGS += -T linker_script.x
 
+lib: lib$(TARGET-PLAT).a
 
-LIBNAME=lib$(TARGET-PLAT).a
-lib: $(LIBNAME)
 #============================================================================
 
 begin:
