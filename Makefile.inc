@@ -123,7 +123,8 @@ build: elf hex bin eep lss sym
 
 sizeafter:
 	@echo Size after:
-	@$(ELFSIZE)
+	@$(SIZE) $(TARGET-PLAT).elf
+	@$(SIZE) --target=ihex $(TARGET-PLAT).hex
 
 end:
 	@echo   +--------------------------------------------------------
@@ -131,16 +132,6 @@ end:
 	@echo   +      CRYPTO_TARGET  = "$(CRYPTO_TARGET)"
 	@echo   +      CRYPTO_OPTIONS = "$(CRYPTO_OPTIONS)"
 	@echo   +--------------------------------------------------------
-
-
-# Display size of file.
-HEXSIZE = $(SIZE) --target=ihex $(TARGET-PLAT).hex
-
-# Note: custom ELFSIZE command can be specified in Makefile.platform
-# See avr/Makefile.avr for example
-ifeq ($(ELFSIZE),)
-  ELFSIZE = $(SIZE) $(TARGET-PLAT).elf
-endif
 
 
 
