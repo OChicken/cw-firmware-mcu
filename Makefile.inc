@@ -211,4 +211,4 @@ clean:
 
 # Listing of phony targets.
 .PHONY : all allquick begin finish end sizeafter \
-build elf hex bin eep lss sym coff extcoff clean fastnote
+build elf hex bin eep lss sym clean
