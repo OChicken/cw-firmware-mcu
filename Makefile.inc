@@ -76,38 +76,6 @@ REMOVE = rm -f --
 ALL_CFLAGS = $(MCU_FLAGS) -I. $(CFLAGS)
 ALL_ASFLAGS = $(MCU_FLAGS) -I. -x assembler-with-cpp $(ASFLAGS)
 
-elf: $(TARGET-PLAT).elf
-
-# Create load hex file for Flash from ELF output file.
-hex: $(TARGET-PLAT).hex
-%.hex: %.elf
-	@echo "OBJCOPY  $@ $<"
-	@$(OBJCOPY) -O ihex -R .eeprom -R .fuse -R .lock -R .signature $< $@
-
-# Create load bin file for Flash from ELF output file.
-bin: $(TARGET-PLAT).bin
-%.bin: %.elf
-	@echo "OBJCOPY  $@ $<"
-	@$(OBJCOPY) -O binary -R .eeprom -R .fuse -R .lock -R .signature $< $@
-
-# Create load file for EEPROM from ELF output file.
-eep: $(TARGET-PLAT).eep
-%.eep: %.elf
-	@echo "OBJCOPY  $@ $<"
-	@$(OBJCOPY) -j .eeprom --set-section-flags=.eeprom="alloc,load" \
-	--change-section-lma .eeprom=0 --no-change-warnings -O ihex $< $@
-
-# Create extended listing file from ELF output file.
-lss: $(TARGET-PLAT).lss
-%.lss: %.elf
-	@echo "OBJDUMP  $@ -h -S -z $<"
-	@$(OBJDUMP) -h -S -z $< > $@
-
-# Create a symbol table from ELF output file.
-sym: $(TARGET-PLAT).sym
-%.sym: %.elf
-	@echo "   NM    $@ -n $<"
-	$(NM) -n $< > $@
 
 LIBNAME=lib$(TARGET-PLAT).a
 lib: $(LIBNAME)
@@ -119,6 +87,13 @@ begin:
 
 # Change the build target to build a HEX file or a library.
 build: elf hex bin eep lss sym
+elf: $(TARGET-PLAT).elf
+hex: $(TARGET-PLAT).hex
+bin: $(TARGET-PLAT).bin
+eep: $(TARGET-PLAT).eep
+lss: $(TARGET-PLAT).lss
+sym: $(TARGET-PLAT).sym
+
 #build: lib
 
 sizeafter:

@@ -179,3 +179,33 @@ EXTRALIBDIRS =
 #EXTMEMOPTS = -Wl,--section-start,.data=0x801100,--defsym=__heap_end=0x80ffff
 
 EXTMEMOPTS =
+
+###############################################################################
+#                                    Rules                                    #
+###############################################################################
+
+# Create load hex file for Flash from ELF output file.
+%.hex: %.elf
+	@echo "OBJCOPY  $@ $<"
+	@$(OBJCOPY) -O ihex -R .eeprom -R .fuse -R .lock -R .signature $< $@
+
+# Create load bin file for Flash from ELF output file.
+%.bin: %.elf
+	@echo "OBJCOPY  $@ $<"
+	@$(OBJCOPY) -O binary -R .eeprom -R .fuse -R .lock -R .signature $< $@
+
+# Create load file for EEPROM from ELF output file.
+%.eep: %.elf
+	@echo "OBJCOPY  $@ $<"
+	@$(OBJCOPY) -j .eeprom --set-section-flags=.eeprom="alloc,load" \
+	--change-section-lma .eeprom=0 --no-change-warnings -O ihex $< $@
+
+# Create extended listing file from ELF output file.
+%.lss: %.elf
+	@echo "OBJDUMP  $@ -h -S -z $<"
+	@$(OBJDUMP) -h -S -z $< > $@
+
+# Create a symbol table from ELF output file.
+%.sym: %.elf
+	@echo "   NM    $@ -n $<"
+	$(NM) -n $< > $@
