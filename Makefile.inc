@@ -24,7 +24,7 @@
 # To rebuild project do "make clean" then "make all".
 #----------------------------------------------------------------------------
 # Default target.
-all: begin build sizeafter end
+all: begin build sizeafter
 
 # Flag to enable verbose output.
 VERBOSE ?=
@@ -66,6 +66,11 @@ lib: $(LIBNAME)
 
 begin:
 	@echo Welcome to another exciting ChipWhisperer target build!!
+	@echo   +--------------------------------------------------------
+	@echo   + Built for platform "$(PLTNAME)" with:
+	@echo   +      CRYPTO_TARGET  = "$(CRYPTO_TARGET)"
+	@echo   +      CRYPTO_OPTIONS = "$(CRYPTO_OPTIONS)"
+	@echo   +--------------------------------------------------------
 	@$(CC) --version
 
 # Change the build target to build a HEX file or a library.
@@ -82,13 +87,6 @@ sizeafter:
 	@echo Size after:
 	@$(SIZE) $(TARGET-PLAT).elf
 	@$(SIZE) --target=ihex $(TARGET-PLAT).hex
-
-end:
-	@echo   +--------------------------------------------------------
-	@echo   + Built for platform "$(PLTNAME)" with:
-	@echo   +      CRYPTO_TARGET  = "$(CRYPTO_TARGET)"
-	@echo   +      CRYPTO_OPTIONS = "$(CRYPTO_OPTIONS)"
-	@echo   +--------------------------------------------------------
 
 # Create library from object files.
 .SECONDARY : $(TARGET-PLAT).a
@@ -117,5 +115,4 @@ clean:
 	@$(REMOVE) $(SRC:.c=.i)
 
 # Listing of phony targets.
-.PHONY : all allquick begin finish end sizeafter \
-build elf hex bin eep lss sym clean
+.PHONY : all begin sizeafter build elf hex bin eep lss sym clean
