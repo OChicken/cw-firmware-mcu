@@ -6,11 +6,13 @@ CRYPTO_TARGET=TINYAES128C
 FIRMWAREPATH = ../.
 include $(FIRMWAREPATH)/Makefile.inc
 
-# test-hal: TARGET = test-hal
-# test-hal: SRC += test-hal.c
-# test-hal: all
-
-# test-hal-clean: clean
+test-hal: SCHEME=test-hal
+test-hal: TARGET-PLAT = $(SCHEME)-$(PLATFORM)
+test-hal: SRC += test-hal.c
+test-hal: all
+test-hal-clean: SCHEME=test-hal
+test-hal-clean: TARGET-PLAT = $(SCHEME)-$(PLATFORM)
+test-hal-clean: clean
 
 $(foreach filename, test-hal test-aes test-keccak,\
 	$(eval $(filename): TARGET = $(filename)) \
