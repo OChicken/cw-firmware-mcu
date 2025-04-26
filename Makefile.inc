@@ -86,9 +86,6 @@ ALL_CFLAGS = $(MCU_FLAGS) -I. $(CFLAGS)
 ALL_ASFLAGS = $(MCU_FLAGS) -I. -x assembler-with-cpp $(ASFLAGS)
 
 
-
-allquick: begin build sizeafter end
-
 # Change the build target to build a HEX file or a library.
 build: elf hex bin eep lss sym
 #build: lib
