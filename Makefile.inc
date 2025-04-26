@@ -198,6 +198,7 @@ $(OBJDIR)/%.o : %.S $(OBJDIR)
 	$(CC) -E $(MCU_FLAGS) -I. $(CFLAGS) $< -o $@
 
 # Target: clean project.
+clean: TARGET-PLAT = $(TARGET)-$(PLATFORM)
 clean:
 	@echo Cleaning project:
 	$(foreach suffix, .hex .eep .bin .cof .elf .map .sym .lss, \
