@@ -82,11 +82,6 @@ else
   LINK_COMPILER=$(CXX)
 endif
 
-##########################################################################
-##########################################################################
-
-#VPATH +=
-
 # Optimization level, can be [0, 1, 2, 3, s].
 #     0 = turn off optimization. s = optimize for size.
 #     (Note: 3 is not always the best optimization level. See avr-libc FAQ.)
@@ -275,8 +270,6 @@ MSG_ASSEMBLING = Assembling:
 MSG_CREATING_LIBRARY = Creating library:
 
 
-
-
 # Define all object files.
 OBJ = $(SRC:%.c=$(OBJDIR)/%.o) $(CPPSRC:%.cpp=$(OBJDIR)/%.o) $(ASRC:%.S=$(OBJDIR)/%.o)
 
@@ -298,11 +291,38 @@ build: elf hex bin eep lss sym
 
 
 elf: $(TARGET-PLAT).elf
+
+# Create load hex file for Flash from ELF output file.
 hex: $(TARGET-PLAT).hex
+%.hex: %.elf
+	@echo "OBJCOPY  $@ $<"
+	@$(OBJCOPY) -O ihex -R .eeprom -R .fuse -R .lock -R .signature $< $@
+
+# Create load bin file for Flash from ELF output file.
 bin: $(TARGET-PLAT).bin
+%.bin: %.elf
+	@echo "OBJCOPY  $@ $<"
+	@$(OBJCOPY) -O binary -R .eeprom -R .fuse -R .lock -R .signature $< $@
+
+# Create load file for EEPROM from ELF output file.
 eep: $(TARGET-PLAT).eep
+%.eep: %.elf
+	@echo "OBJCOPY  $@ $<"
+	@$(OBJCOPY) -j .eeprom --set-section-flags=.eeprom="alloc,load" \
+	--change-section-lma .eeprom=0 --no-change-warnings -O ihex $< $@
+
+# Create extended listing file from ELF output file.
 lss: $(TARGET-PLAT).lss
+%.lss: %.elf
+	@echo "OBJDUMP  $@ -h -S -z $<"
+	@$(OBJDUMP) -h -S -z $< > $@
+
+# Create a symbol table from ELF output file.
 sym: $(TARGET-PLAT).sym
+%.sym: %.elf
+	@echo "   NM    $@ -n $<"
+	$(NM) -n $< > $@
+
 LIBNAME=lib$(TARGET-PLAT).a
 lib: $(LIBNAME)
 
@@ -375,37 +395,6 @@ else
 	$(DEBUG_MFREQ) --port $(DEBUG_PORT)
 endif
 	@$(WINSHELL) /c start avr-$(DEBUG_UI) --command=$(GDBINIT_FILE)
-
-
-
-
-# Create load hex file for Flash from ELF output file.
-%.hex: %.elf
-	@echo "OBJCOPY  $@ $<"
-	@$(OBJCOPY) -O ihex -R .eeprom -R .fuse -R .lock -R .signature $< $@
-
-# Create load bin file for Flash from ELF output file.
-%.bin: %.elf
-	@echo "OBJCOPY  $@ $<"
-	@$(OBJCOPY) -O binary -R .eeprom -R .fuse -R .lock -R .signature $< $@
-
-# Create load file for EEPROM from ELF output file.
-%.eep: %.elf
-	@echo "OBJCOPY  $@ $<"
-	@$(OBJCOPY) -j .eeprom --set-section-flags=.eeprom="alloc,load" \
-	--change-section-lma .eeprom=0 --no-change-warnings -O ihex $< $@
-
-# Create extended listing file from ELF output file.
-%.lss: %.elf
-	@echo "OBJDUMP  $@ -h -S -z $<"
-	@$(OBJDUMP) -h -S -z $< > $@
-
-# Create a symbol table from ELF output file.
-%.sym: %.elf
-	@echo "   NM    $@ -n $<"
-	$(NM) -n $< > $@
-
-
 
 # Create library from object files.
 .SECONDARY : $(TARGET-PLAT).a
