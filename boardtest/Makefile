@@ -1,8 +1,8 @@
 PLATFORM=CWHUSKY
 CRYPTO_TARGET=TINYAES128C
 
-# TARGET = test-hal
-# SRC += test-hal.c
+TARGET = test-emptycycle
+SRC += $(TARGET).c
 FIRMWAREPATH = ../.
 include $(FIRMWAREPATH)/Makefile.inc
 
