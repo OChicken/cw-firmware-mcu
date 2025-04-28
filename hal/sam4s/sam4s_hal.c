@@ -72,6 +72,11 @@ char getch(void)
     return c;
 }
 
+uint64_t get_time(void)
+{
+    return 0;
+}
+
 void trigger_setup(void)
 {
     sysclk_enable_peripheral_clock(ID_PIOA);

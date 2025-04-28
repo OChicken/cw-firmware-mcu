@@ -178,6 +178,11 @@ void putch(char c)
 	HAL_UART_Transmit(&UartHandle,  &d, 1, 5000);
 }
 
+uint64_t get_time(void)
+{
+    return 0;
+}
+
 uint32_t get_rand(void)
 {
 	uint32_t prev_rand = RngHandle.RandomNumber;

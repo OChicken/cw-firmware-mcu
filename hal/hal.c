@@ -49,8 +49,11 @@ void hal_send_str(const char *in)
 }
 
 
-/* uint64_t hal_get_time() */
-/* { */
+uint64_t hal_get_time()
+{
+	return get_time();
+	/* unsigned long long before = SysTick->VAL; */
+	/* return FDSA; */
 /*     while (1) { */
 /*         unsigned long long before = overflowcnt; */
 /*         unsigned long long result = (before + 1) * 16777216llu - SysTick->VAL; */
@@ -58,7 +61,7 @@ void hal_send_str(const char *in)
 /*             return result; */
 /*         } */
 /*     } */
-/* } */
+}
 
 /* End of BSS is where the heap starts (defined in the linker script) */
 extern char end;
