@@ -31,7 +31,6 @@ cw.program_target(scope, prog, "test-hal-CWHUSKY.hex")
 #+begin_src python :session :results silent
 scope_reset(scope, PLATFORM)
 data = ''
-# Wait for the first equal sign
 c = target.read()
 while c:
     data += c

@@ -104,10 +104,14 @@ static void memory_timing_test(void)
   test_unalignedload(ram ## BLK ## _block);  \
   test_store(ram ## BLK ## _block); \
   test_loadstore(ram ## BLK ## _block); \
-  send_unsigned("ram" #BLK " load", test_load(ram ## BLK ## _block)); \
-  send_unsigned("ram" #BLK " unalignedload", test_unalignedload(ram ## BLK ## _block));   \
-  send_unsigned("ram" #BLK " store", test_store(ram ## BLK ## _block)); \
-  send_unsigned("ram" #BLK " loadstore", test_loadstore(ram ## BLK ## _block));
+  send_unsigned("ram" #BLK " load ", test_load(ram ## BLK ## _block)); \
+  hal_send_str("\n"); \
+  send_unsigned("ram" #BLK " unalignedload ", test_unalignedload(ram ## BLK ## _block));   \
+  hal_send_str("\n"); \
+  send_unsigned("ram" #BLK " store ", test_store(ram ## BLK ## _block)); \
+  hal_send_str("\n"); \
+  send_unsigned("ram" #BLK " loadstore ", test_loadstore(ram ## BLK ## _block)); \
+  hal_send_str("\n");
 
   static volatile unsigned ram1_block[TEST_BLOCK_SIZE / sizeof(unsigned) + 1];
   TEST(1);
@@ -143,19 +147,23 @@ int main(void)
   hal_setup();
   hal_send_str("==========================\n");
   hal_send_str("Hello world\n");
-  send_unsigned("Stack Size", hal_get_stack_size());
-  unsigned rnd;
+  send_unsigned("Stack Size: ", hal_get_stack_size());
+  hal_send_str("\n");
+  unsigned rnd = 0;
   /* randombytes((unsigned char*) &rnd, sizeof(unsigned)); */
-  send_unsigned("Random number", rnd);
+  send_unsigned("Random number: ", rnd);
+  hal_send_str("\n");
   size_t stack;
   hal_spraystack();
   stacktest(100);
   stack = hal_checkstack();
-  send_unsigned("stackusage1", stack);
+  send_unsigned("stack usage1: ", stack);
+  hal_send_str("\n");
   hal_spraystack();
   stacktest(200);
   stack = hal_checkstack();
-  send_unsigned("stackusage2", stack);
+  send_unsigned("stack usage2: ", stack);
+  hal_send_str("\n");
 #if defined(SRAM_TIMING_TEST)
   memory_timing_test();
 #endif
