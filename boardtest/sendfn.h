@@ -19,7 +19,6 @@ static void send_unsigned(const char *s, unsigned int c) {
   }
   hal_send_str(s);
   hal_send_str(outs + i);
-  hal_send_str("\n");
 }
 
 __attribute__((unused))
@@ -56,7 +55,6 @@ static void send_unsignedll(const char *s, unsigned long long c) {
   }
   hal_send_str(s);
   hal_send_str(outs + i);
-  hal_send_str("\n");
 }
 
 

@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0 or CC0-1.0
 #include <hal.h>
 /* #include <randombytes.h> */
-#include <sendfn.h>
+#include "sendfn.h"
 #include <stdint.h>
 
 #define SRAM_TIMING_TEST
