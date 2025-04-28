@@ -72,9 +72,26 @@ char getch(void)
     return c;
 }
 
+static volatile unsigned long long overflowcnt = 0;
+/* SysTick Interrupt */
+void SysTick_Handler(void)
+{
+  ++overflowcnt;
+}
+
 uint64_t get_time(void)
 {
-    return 0;
+  /* return SysTick->VAL; */
+  ///*
+  while (1) {
+    unsigned long long before = overflowcnt;
+    unsigned long long result = (before + 1) * 16777216llu - SysTick->VAL;
+    if (overflowcnt == before) {
+      return result;
+    }
+  }
+  //*/
+  /* return sysclk_get_cpu_hz(); */
 }
 
 void trigger_setup(void)

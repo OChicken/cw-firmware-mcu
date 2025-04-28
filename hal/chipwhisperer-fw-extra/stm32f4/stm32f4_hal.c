@@ -178,9 +178,22 @@ void putch(char c)
 	HAL_UART_Transmit(&UartHandle,  &d, 1, 5000);
 }
 
+static volatile unsigned long long overflowcnt = 0;
+/* SysTick Interrupt */
+void SysTick_Handler(void)
+{
+  ++overflowcnt;
+}
+
 uint64_t get_time(void)
 {
-    return 0;
+  while (1) {
+    unsigned long long before = overflowcnt;
+    unsigned long long result = (before + 1) * 16777216llu - SysTick->VAL;
+    if (overflowcnt == before) {
+      return result;
+    }
+  }
 }
 
 uint32_t get_rand(void)
