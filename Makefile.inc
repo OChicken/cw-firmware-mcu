@@ -29,14 +29,10 @@ all: begin build sizeafter
 # Flag to enable verbose output.
 VERBOSE ?=
 
-include $(FIRMWAREPATH)/hal/Makefile.hal
-# ifneq ($(MAKECMDGOALS),clean)
-include $(FIRMWAREPATH)/simpleserial/Makefile.simpleserial
-include $(FIRMWAREPATH)/config.mk
-# endif
+include $(MCUPATH)/hal/Makefile.hal
+include $(MCUPATH)/simpleserial/Makefile.simpleserial
+include $(MCUPATH)/config.mk
 
-#Debug - can be useful to see variables
-#${info '$(.VARIABLES)'}
 
 # Add the platform to the output filenames
 TARGET-PLAT = $(TARGET)-$(PLATFORM)
