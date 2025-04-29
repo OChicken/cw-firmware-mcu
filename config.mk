@@ -256,4 +256,4 @@ $(OBJDIR)/%.o : %.S $(OBJDIR)
 # Create a symbol table from ELF output file.
 %.sym: %.elf
 	@echo "   NM    $@ -n $<"
-	$(NM) -n $< > $@
+	@$(NM) -n $< > $@
