@@ -64,16 +64,6 @@ sizeafter:
 	@$(SIZE) $(TARGET-PLAT).elf
 	@$(SIZE) --target=ihex $(TARGET-PLAT).hex
 
-# Create library from object files.
-%.a: $(OBJ)
-	@echo "   AR    $@ $(OBJDIR)/*.o"
-	$(AR) $@ $(OBJ)
-
-# Link: create ELF output file from object files.
-%.elf: $(OBJ)
-	@echo "   LD    $@ $(OBJDIR)/*.o $(if $(VERBOSE), $(LDFLAGS),)"
-	@$(LD) $(ALL_CFLAGS) $^ --output $@ $(LDFLAGS)
-
 # Target: clean project.
 clean:
 	@echo Cleaning project:

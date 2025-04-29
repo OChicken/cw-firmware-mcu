@@ -232,6 +232,16 @@ $(OBJDIR)/%.o : %.S $(OBJDIR)
 	@echo "   AS    $@ $<"
 	$(CC) -c $(ALL_ASFLAGS) $< -o $@
 
+# Create library from object files.
+%.a: $(OBJ)
+	@echo "   AR    $@ $(OBJDIR)/*.o"
+	@$(AR) $@ $<
+
+# Link: create ELF output file from object files.
+%.elf: $(OBJ)
+	@echo "   LD    $@ $(OBJDIR)/*.o $(if $(VERBOSE), $(LDFLAGS),)"
+	@$(LD) $(ALL_CFLAGS) $< --output $@ $(LDFLAGS)
+
 # Create load hex file for Flash from ELF output file.
 %.hex: %.elf
 	@echo "OBJCOPY  $@ $<"
