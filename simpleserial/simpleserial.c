@@ -33,11 +33,6 @@ uint8_t ss_crc(uint8_t *buf, uint8_t len)
 
 // [B_STUFF, CMD, SCMD, LEN, B_STUFF, DATA..., CRC, TERM]
 
-//#define SS_VER SS_VER_2_0
-#if SS_VER == SS_VER_2_0
-#error "SS_VER_2_0 is deprecated! Use SS_VER_2_1 instead."
-#elif SS_VER == SS_VER_2_1
-
 int hex_decode(int len, char* ascii_buf, uint8_t* data_buf)
 {
 	for(int i = 0; i < len; i++)
@@ -66,6 +61,11 @@ int hex_decode(int len, char* ascii_buf, uint8_t* data_buf)
 
 	return 0;
 }
+
+//#define SS_VER SS_VER_2_0
+#if SS_VER == SS_VER_2_0
+#error "SS_VER_2_0 is deprecated! Use SS_VER_2_1 instead."
+#elif SS_VER == SS_VER_2_1
 
 typedef struct ss_cmd
 {
@@ -135,7 +135,7 @@ uint8_t unstuff_data(uint8_t *buf, uint8_t len)
 void simpleserial_init()
 {
 	simpleserial_addcmd('v', 0, check_version);
-    simpleserial_addcmd('w', 0, ss_get_commands);
+	simpleserial_addcmd('w', 0, ss_get_commands);
 }
 
 int simpleserial_addcmd(char c, unsigned int len, uint8_t (*fp)(uint8_t, uint8_t, uint8_t, uint8_t*))
@@ -296,44 +296,13 @@ static char hex_lookup[16] =
 	'8', '9', 'A', 'B', 'C', 'D', 'E', 'F'
 };
 
-int hex_decode(int len, char* ascii_buf, uint8_t* data_buf)
-{
-	for(int i = 0; i < len; i++)
-	{
-		char n_hi = ascii_buf[2*i];
-		char n_lo = ascii_buf[2*i+1];
-
-		if(n_lo >= '0' && n_lo <= '9')
-			data_buf[i] = n_lo - '0';
-		else if(n_lo >= 'A' && n_lo <= 'F')
-			data_buf[i] = n_lo - 'A' + 10;
-		else if(n_lo >= 'a' && n_lo <= 'f')
-			data_buf[i] = n_lo - 'a' + 10;
-		else
-			return 1;
-
-		if(n_hi >= '0' && n_hi <= '9')
-			data_buf[i] |= (n_hi - '0') << 4;
-		else if(n_hi >= 'A' && n_hi <= 'F')
-			data_buf[i] |= (n_hi - 'A' + 10) << 4;
-		else if(n_hi >= 'a' && n_hi <= 'f')
-			data_buf[i] |= (n_hi - 'a' + 10) << 4;
-		else
-			return 1;
-	}
-
-	return 0;
-}
-
-
-
 // Set up the SimpleSerial module by preparing internal commands
 // This just adds the "v" command for now...
 void simpleserial_init()
 {
 	simpleserial_addcmd('v', 0, check_version);
-    simpleserial_addcmd('w', 0, ss_get_commands);
-    simpleserial_addcmd('y', 0, ss_num_commands);
+	simpleserial_addcmd('w', 0, ss_get_commands);
+	simpleserial_addcmd('y', 0, ss_num_commands);
 }
 
 int simpleserial_addcmd(char c, unsigned int len, uint8_t (*fp)(uint8_t*, uint8_t))
