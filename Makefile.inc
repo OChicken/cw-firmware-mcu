@@ -33,8 +33,6 @@ include $(FIRMWAREPATH)/hal/Makefile.hal
 # ifneq ($(MAKECMDGOALS),clean)
 include $(FIRMWAREPATH)/simpleserial/Makefile.simpleserial
 include $(FIRMWAREPATH)/config.mk
-
-include $(FIRMWAREPATH)/crypto/Makefile.crypto
 # endif
 
 #Debug - can be useful to see variables
@@ -42,8 +40,6 @@ include $(FIRMWAREPATH)/crypto/Makefile.crypto
 
 # Add the platform to the output filenames
 TARGET-PLAT = $(TARGET)-$(PLATFORM)
-
-
 
 
 #============================================================================
@@ -83,7 +79,6 @@ sizeafter:
 	@$(LD) $(ALL_CFLAGS) $^ --output $@ $(LDFLAGS)
 
 # Target: clean project.
-clean: TARGET-PLAT = $(TARGET)-$(PLATFORM)
 clean:
 	@echo Cleaning project:
 	$(foreach suffix, .hex .eep .bin .cof .elf .map .sym .lss, \
