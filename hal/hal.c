@@ -28,17 +28,11 @@ __attribute__((weak)) void led_error(unsigned int status)
 
 #ifdef PLATFORM_ARM
 
-static volatile unsigned long long overflowcnt = 0;
 void hal_setup(void)
 {
 	platform_init();
 	init_uart();
 	trigger_setup();
-	/* wait for the first systick overflow
-	 * improves reliability of the benchmarking scripts since it makes it
-	 * much less likely that the host will miss the start of the output */
-	/* unsigned long long old = overflowcnt; */
-	/* while(old == overflowcnt); */
 }
 
 void hal_send_str(const char *in)
