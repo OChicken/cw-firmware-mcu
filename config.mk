@@ -235,12 +235,12 @@ $(OBJDIR)/%.o : %.S $(OBJDIR)
 # Create library from object files.
 %.a: $(OBJ)
 	@echo "   AR    $@ $(OBJDIR)/*.o"
-	@$(AR) $@ $<
+	@$(AR) $@ $^
 
 # Link: create ELF output file from object files.
 %.elf: $(OBJ)
 	@echo "   LD    $@ $(OBJDIR)/*.o $(if $(VERBOSE), $(LDFLAGS),)"
-	@$(LD) $(ALL_CFLAGS) $< --output $@ $(LDFLAGS)
+	@$(LD) $(ALL_CFLAGS) $^ --output $@ $(LDFLAGS)
 
 # Create load hex file for Flash from ELF output file.
 %.hex: %.elf
