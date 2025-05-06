@@ -30,7 +30,6 @@ all: begin build sizeafter
 VERBOSE ?=
 
 include $(MCUPATH)/hal/Makefile.hal
-include $(MCUPATH)/simpleserial/Makefile.simpleserial
 include $(MCUPATH)/config.mk
 
 
