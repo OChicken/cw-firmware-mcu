@@ -230,7 +230,7 @@ $(OBJDIR)/%.o : %.cpp $(OBJDIR)
 # Assemble: create object files from assembler source files.
 $(OBJDIR)/%.o : %.S $(OBJDIR)
 	@echo "   AS    $@ $<"
-	$(CC) -c $(ALL_ASFLAGS) $< -o $@
+	@$(CC) -c $(ALL_ASFLAGS) $< -o $@
 
 # Create library from object files.
 %.a: $(OBJ)
