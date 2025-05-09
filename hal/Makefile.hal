@@ -355,6 +355,12 @@ endif
   CDEFS += -DHAL_TYPE=HAL_$(HAL) -DPLATFORM=$(PLATFORM)
 #endif
 
+platform-family-filter:  # there is only one left: CW308_AURIX
+	$(info $(filter-out $(FAMILY_XMEGA), \
+		$(filter-out $(FAMILY_RISCV), \
+		$(filter-out $(FAMILY_ARM), $(PLATFORM_LIST)))))
+
+
 ifneq ($(filter $(PLATFORM), $(FAMILY_ARM)),)
 CFLAGS += -DPLATFORM_ARM
 LDFLAGS += \
