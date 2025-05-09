@@ -3,7 +3,10 @@
 
 int main(void)
 {
-	hal_setup();
+	platform_init();
+	init_uart();
+	trigger_setup();
+
 	unsigned long long t0, t1;
 	unsigned a = 1;
 	hal_send_str("Hello world\n");
