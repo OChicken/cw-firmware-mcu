@@ -28,7 +28,7 @@ __attribute__((weak)) void led_error(unsigned int status)
 
 #ifdef PLATFORM_ARM
 
-void hal_setup(void)
+void hal_setup(const enum clock_mode clock)
 {
 	platform_init();
 	init_uart();
