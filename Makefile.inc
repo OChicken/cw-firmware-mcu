@@ -29,8 +29,8 @@ all: begin build sizeafter
 # Flag to enable verbose output.
 VERBOSE ?=
 
-include $(MCUPATH)/hal/Makefile.hal
-include $(MCUPATH)/config.mk
+include $(FIRMWAREPATH)/hal/Makefile.hal
+include $(FIRMWAREPATH)/config.mk
 
 
 # Add the platform to the output filenames
