@@ -72,6 +72,7 @@ clean:
 	@$(REMOVE) $(SRC:.c=.s)
 	@$(REMOVE) $(SRC:.c=.d)
 	@$(REMOVE) $(SRC:.c=.i)
+	@find $(EXTRAINCDIRS) -type f -name "*.o" -exec rm -f {} \;
 
 # Listing of phony targets.
 .PHONY : all begin sizeafter build elf hex bin eep lss sym clean
