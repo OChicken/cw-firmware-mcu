@@ -177,7 +177,12 @@ ifeq ($(MCU_CLK), INT)
 endif
 
 #ifneq ($(MAKECMDGOALS),clean)
-  ifeq ($(PLATFORM),CW301_AVR)
+  ifeq ($(PLATFORM),MPS2_AN386)
+  MCU = cortex-m3
+  HAL = mps2
+  PLTNAME = MPS2 AN386 Target
+  EXTRAPATH=
+  else ifeq ($(PLATFORM),CW301_AVR)
   MCU = atmega328
   HAL = avr
   PLTNAME = Multi-Target Board, AVR Target
@@ -338,7 +343,7 @@ endif
       $(error Invalid or empty PLATFORM: $(PLATFORM). Known platforms: $(KNOWN_PLATFORMS))
   endif
   HALPATH = $(FIRMWAREPATH)/hal/$(EXTRAPATH)
-  HALBASE = $(FIRMWAREPATH)/hal/
+  HALBASE = $(FIRMWAREPATH)/hal
   VPATH += :$(HALPATH):$(HALBASE)
 
   #Default stuff
