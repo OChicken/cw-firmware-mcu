@@ -19,9 +19,16 @@
 #ifndef HAL_H_
 #define HAL_H_
 
+#include <stddef.h>
 #include <stdint.h>
 
-void platform_init(void);
+void platform_init(void);  // Setup clock etc
+void init_uart(void);  // Setup UART
+void trigger_setup(void);  // Setup trigger pin (I/O)
+void trigger_low(void);  // Set I/O pin low
+void trigger_high(void);  // Set I/O pin high
+void putch(char c);  // Send single char, blocking
+char getch(void);  // Receive single char, blocking
 
 //PLATFORM Define Types
 #define CW301_AVR      1
@@ -215,6 +222,11 @@ enum clock_mode {
 
 void hal_setup(const enum clock_mode clock);
 void hal_send_str(const char* in);
+uint64_t hal_get_time(void);
+size_t hal_get_stack_size(void);
+void hal_spraystack(void);
+size_t hal_checkstack(void);
+
 /*****************************************************************************/
 /*                 Below are from /pqm4/mupq/common/sendfn.h                 */
 /*****************************************************************************/
