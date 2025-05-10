@@ -42,7 +42,7 @@ void hal_send_str(const char *in)
 		putch(*(cur++));
 }
 
-#ifndef HAL_mps2
+#if HAL_TYPE != HAL_mps2
 uint64_t hal_get_time()
 {
 	return 0; //get_time();
