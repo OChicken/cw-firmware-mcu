@@ -60,16 +60,6 @@ void putch(char c)  /* origin: static inline void uart_putc(int c) */
   CMSDK_UART0->DATA = c & 0xFFu;
 }
 
-void hal_send_str(const char* in)
-{
-  const char* cur = in;
-  while (*cur) {
-    uart_putc(*cur);
-    cur += 1;
-  }
-  uart_putc('\n');
-}
-
 #if !defined(NO_SEMIHOSTING_EXIT)
 // TODO(dsprenkels) Currently, we only exit the QEMU host when a the program
 // exists sucessfully.  We should also populate some interrupts handlers that
