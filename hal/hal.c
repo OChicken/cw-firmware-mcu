@@ -42,10 +42,10 @@ void hal_send_str(const char *in)
 		putch(*(cur++));
 }
 
-
+#ifndef HAL_mps2
 uint64_t hal_get_time()
 {
-	return get_time();
+	return 0; //get_time();
 	/* unsigned long long before = SysTick->VAL; */
 	/* return FDSA; */
 /*     while (1) { */
@@ -56,6 +56,7 @@ uint64_t hal_get_time()
 /*         } */
 /*     } */
 }
+#endif
 
 /* End of BSS is where the heap starts (defined in the linker script) */
 extern char end;
