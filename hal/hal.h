@@ -59,6 +59,7 @@ void platform_init(void);
 #define CW305_IBEX  37
 
 //HAL_TYPE Define Types
+#define HAL_mps2     0
 #define HAL_avr      1
 #define HAL_xmega    2
 #define HAL_pic24f   3
@@ -90,7 +91,7 @@ void platform_init(void);
 #define HAL_sam4s  29
 #define HAL_ibex  30
 
-#if HAL_TYPE == HAL_qemu
+#if HAL_TYPE == HAL_mps2
     #include "mps2/CMSDK_CM4.h"
 #elif HAL_TYPE == HAL_avr
     #include <avr/io.h>
