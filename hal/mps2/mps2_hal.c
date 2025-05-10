@@ -54,7 +54,7 @@ void hal_setup(const enum clock_mode clock)
   (void) clock;
 }
 
-static inline void uart_putc(int c)
+void putch(char c)  /* origin: static inline void uart_putc(int c) */
 {
   while(CMSDK_UART0->STATE & CMSDK_UART_STATE_TXBF_Msk);
   CMSDK_UART0->DATA = c & 0xFFu;
