@@ -90,7 +90,9 @@ void platform_init(void);
 #define HAL_sam4s  29
 #define HAL_ibex  30
 
-#if HAL_TYPE == HAL_avr
+#if HAL_TYPE == HAL_qemu
+    #include "mps2/CMSDK_CM4.h"
+#elif HAL_TYPE == HAL_avr
     #include <avr/io.h>
     #include <util/delay.h>
     #include "avr/avr_hal.h"
