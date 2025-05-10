@@ -200,7 +200,17 @@ void platform_init(void);
 void led_ok(unsigned int status);
 void led_error(unsigned int status);
 
-void hal_setup(void);
+/*****************************************************************************/
+/*                   Below are from /pqm4/mupq/common/hal.h                  */
+/*****************************************************************************/
+
+enum clock_mode {
+    CLOCK_DEFAULT,
+    CLOCK_FAST,
+    CLOCK_BENCHMARK
+};
+
+void hal_setup(const enum clock_mode clock);
 void hal_send_str(const char* in);
 /*****************************************************************************/
 /*                 Below are from /pqm4/mupq/common/sendfn.h                 */
