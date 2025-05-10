@@ -33,7 +33,7 @@ LDFLAGS += \
 	-Wl,--wrap=_getpid \
 	-Wl,--no-warn-rwx-segments \
 	-ffreestanding \
-	-T $(HALPATH)/mps2/MPS2.ld \
+	-T$(LDSCRIPT) \
 	$(ARCH_FLAGS)
 
 LIBHAL_SRC := \
@@ -43,19 +43,19 @@ LIBHAL_SRC := \
 
 build/libpqm4hal.a: $(call objs,$(LIBHAL_SRC))
 build/libpqm4hal-nornd.a: $(call objs,$(filter-out common/randombytes.c,$(LIBHAL_SRC)))
-build/libpqm4hal.a: CPPFLAGS += -Ihal/mps2
+build/libpqm4hal.a: CPPFLAGS += -I$(HALPATH)/mps2
 $(LDSCRIPT): CPPFLAGS += $(if $(MPS2_DATA_IN_FLASH),-DDATA_IN_FLASH)
-build/hal/mps2/startup_MPS2.S.o: CPPFLAGS += $(if $(MPS2_DATA_IN_FLASH),-DDATA_IN_FLASH)
+build/startup_MPS2.S.o: CPPFLAGS += $(if $(MPS2_DATA_IN_FLASH),-DDATA_IN_FLASH)
 
 LDLIBS += -lpqm4hal$(if $(NO_RANDOMBYTES),-nornd)
 LIBDEPS += build/libpqm4hal.a build/libpqm4hal-nornd.a
 
-$(LDSCRIPT): hal/mps2/MPS2.ld
+$(LDSCRIPT): $(HALPATH)/mps2/MPS2.ld
 	@echo "LDSCRIPT $@"
 	@[ -d $(@D) ] || @mkdir -p $(@D)
 	@$(CC) -x assembler-with-cpp -E -Wp,-P $(CPPFLAGS) $< -o $@
 
-$(LDSCRIPT): CPPFLAGS += -Ihal/mps2
+$(LDSCRIPT): CPPFLAGS += -I$(HALPATH)/mps2
 
 LINKDEPS += $(LDSCRIPT) $(LIBDEPS)
 
