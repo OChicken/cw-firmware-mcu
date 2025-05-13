@@ -38,7 +38,7 @@ void SysTick_Handler(void)
   ++overflowcnt;
 }
 
-uint64_t hal_get_time()
+uint64_t hal_get_time(void)
 {
   while (1) {
     unsigned long long before = overflowcnt;

@@ -44,21 +44,10 @@ void hal_send_str(const char *in)
 		putch(*(cur++));
 }
 
-#if HAL_TYPE != HAL_mps2
-uint64_t hal_get_time()
+__attribute__((weak)) uint64_t hal_get_time(void)
 {
-	return 0; //get_time();
-	/* unsigned long long before = SysTick->VAL; */
-	/* return FDSA; */
-	/*     while (1) { */
-	/*         unsigned long long before = overflowcnt; */
-	/*         unsigned long long result = (before + 1) * 16777216llu - SysTick->VAL; */
-	/*         if (overflowcnt == before) { */
-	/*             return result; */
-	/*         } */
-	/*     } */
+	return 0;
 }
-#endif
 
 void hal_send_unsigned(const char *s, unsigned int c)
 {
