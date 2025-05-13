@@ -175,69 +175,18 @@ int __wrap__open(char *file, int flags, int mode)
 	return -1;
 }
 
-int __wrap__close(int fd)
-{
-	errno = ENOSYS;
-	(void)fd;
-	return -1;
-}
+#endif
 
-#include <sys/stat.h>
-
-int __wrap__fstat(int fd, struct stat *buf)
-{
-	(void)fd;
-	(void)buf;
-	errno = ENOSYS;
-	return -1;
-}
-
-int __wrap__getpid(void)
-{
-	errno = ENOSYS;
-	return -1;
-}
-
-int __wrap__isatty(int file)
-{
-	(void)file;
-	errno = ENOSYS;
-	return 0;
-}
-
-int __wrap__kill(int pid, int sig)
-{
-	(void)pid;
-	(void)sig;
-	errno = ENOSYS;
-	return -1;
-}
-
-int __wrap__lseek(int fd, int ptr, int dir)
-{
-	(void)fd;
-	(void)ptr;
-	(void)dir;
-	errno = ENOSYS;
-	return -1;
-}
-
-int __wrap__read(int fd, char *ptr, int len)
-{
-	(void)fd;
-	(void)ptr;
-	(void)len;
-	errno = ENOSYS;
-	return -1;
-}
-
-int __wrap__write(int fd, const char *ptr, int len)
-{
-	(void)fd;
-	(void)ptr;
-	(void)len;
-	errno = ENOSYS;
-	return -1;
-}
-
+#ifdef __GNUC__
+#if ((__GNUC__ > 11) || \
+     ((__GNUC__ == 11) && (__GNUC_MINOR__ >= 3)))
+__attribute__((weak)) void _close() {}
+__attribute__((weak)) void _fstat() {}
+__attribute__((weak)) void _getpid() {}
+__attribute__((weak)) void _isatty() {}
+__attribute__((weak)) void _kill() {}
+__attribute__((weak)) void _lseek() {}
+__attribute__((weak)) void _read() {}
+__attribute__((weak)) void _write() {}
+#endif
 #endif
