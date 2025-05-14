@@ -229,3 +229,22 @@ void HW_AES128_Dec(uint8_t *pt)
      HAL_CRYP_Init(&cryp);
      HAL_CRYP_AESECB_Decrypt(&cryp, pt, 16, pt, 1000);
 }
+
+static volatile unsigned long long overflowcnt = 0;
+
+/* SysTick Interrupt */
+void SysTick_Handler(void)
+{
+  ++overflowcnt;
+}
+
+uint64_t hal_get_time(void)
+{
+  while (1) {
+    unsigned long long before = overflowcnt;
+    unsigned long long result = (before + 1) * 16777216llu - SysTick->VAL;
+    if (overflowcnt == before) {
+      return result;
+    }
+  }
+}
