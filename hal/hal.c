@@ -64,6 +64,7 @@ void hal_send_unsigned(const char *s, unsigned int c)
 	}
 	hal_send_str(s);
 	hal_send_str(outs + i);
+	hal_send_str("\n");
 }
 
 void hal_send_unsignedll(const char *s, unsigned long long c)
@@ -101,6 +102,7 @@ void hal_send_unsignedll(const char *s, unsigned long long c)
 	}
 	hal_send_str(s);
 	hal_send_str(outs + i);
+	hal_send_str("\n");
 }
 
 /* End of BSS is where the heap starts (defined in the linker script) */
