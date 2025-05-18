@@ -24,7 +24,7 @@
 # To rebuild project do "make clean" then "make all".
 #----------------------------------------------------------------------------
 # Default target.
-all: begin build sizeafter
+all: build sizeafter
 
 # Flag to enable verbose output.
 VERBOSE ?=
@@ -39,14 +39,8 @@ TARGET-PLAT = $(TARGET)-$(PLATFORM)
 
 #============================================================================
 
-begin:
-	@echo Welcome to another exciting ChipWhisperer target build!!
-	@echo   +--------------------------------------------------------
-	@echo   + Built for platform "$(PLTNAME)" with:
-	@echo   +      CRYPTO_TARGET  = "$(CRYPTO_TARGET)"
-	@echo   +      CRYPTO_OPTIONS = "$(CRYPTO_OPTIONS)"
-	@echo   +--------------------------------------------------------
-	@$(CC) --version
+$(info PLATFORM: $(PLTNAME))
+$(info TARGET: $(TARGET))
 
 # Change the build target to build a HEX file or a library.
 build: elf hex bin eep lss sym
