@@ -43,7 +43,8 @@ $(info PLATFORM: $(PLTNAME))
 $(info TARGET: $(TARGET))
 
 # Change the build target to build a HEX file or a library.
-build: elf hex bin eep lss sym
+build: ldscript elf hex bin eep lss sym
+ldscript: ldscript-$(PLATFORM).ld
 elf: $(TARGET-PLAT).elf
 hex: $(TARGET-PLAT).hex
 bin: $(TARGET-PLAT).bin
@@ -62,6 +63,7 @@ clean:
 	@echo Cleaning project:
 	$(foreach suffix, .hex .eep .bin .cof .elf .map .sym .lss, \
 		$(REMOVE) $(TARGET-PLAT)$(suffix);)
+	@rm ldscript-$(PLATFORM).ld
 	@rm -rf $(OBJDIR)
 	@$(REMOVE) $(SRC:.c=.s)
 	@$(REMOVE) $(SRC:.c=.d)
