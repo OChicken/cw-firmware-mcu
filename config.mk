@@ -137,7 +137,7 @@ ASFLAGS += $(patsubst %,-I%,$(EXTRAINCDIRS))
 PRINTF_LIB_MIN = -Wl,-u,vfprintf -lprintf_min
 
 # Floating point printf version (requires MATH_LIB = -lm below)
-PRINTF_LIB_FLOAT = -Wl,-u,vfprintf -lprintf_flt
+PRINTF_LIB_FLOAT = -Wl,-u,vfprintf #-lprintf_flt
 
 # If this is left blank, then it will use the Standard printf version.
 PRINTF_LIB =
