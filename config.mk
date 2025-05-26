@@ -1,9 +1,12 @@
 # SPDX-License-Identifier: Apache-2.0 or CC0-1.0
 
+# Build files directory
+BUILD = build-$(PLATFORM)
+
 # Object files directory
 #     To put object files in current directory, use a dot (.), do NOT make
 #     this an empty or blank macro!
-OBJDIR = objdir-$(PLATFORM)
+OBJDIR = $(BUILD)/obj
 
 $(OBJDIR):
 	mkdir -p $(OBJDIR)
@@ -156,10 +159,6 @@ SCANF_LIB =
 #SCANF_LIB = $(SCANF_LIB_MIN)
 #SCANF_LIB = $(SCANF_LIB_FLOAT)
 
-
-MATH_LIB = -lm
-
-
 # List any extra directories to look for libraries here.
 #     Each directory must be seperated by a space.
 #     Use forward slashes for directory separators.
@@ -170,14 +169,15 @@ EXTRALIBDIRS =
 #  -Wl,...:     tell GCC to pass this to linker.
 #    -Map:      create map file
 #    --cref:    add cross reference to  map file
-LDFLAGS += -Wl,-Map=$(TARGET-PLAT).map,--cref
+LDFLAGS += -Wl,-Map=$(BUILD)/$(TARGET).map,--cref
 LDFLAGS += $(EXTMEMOPTS)
 LDFLAGS += $(patsubst %,-L%,$(EXTRALIBDIRS))
-LDFLAGS += $(MATH_LIB)
+LDFLAGS += -lm
 LDFLAGS += $(PRINTF_LIB) $(SCANF_LIB)
 #LDFLAGS += -T linker_script.x
+LDFLAGS += --specs=nosys.specs -T $(BUILD)/ldscript.ld -Wl,--gc-sections
 
-lib: lib$(TARGET-PLAT).a
+lib: lib$(TARGET).a
 
 
 #---------------- External Memory Options ----------------
@@ -217,6 +217,12 @@ REMOVE = rm -f --
 	@echo "   CC    $@ $<"
 	$(CC) -S $(ALL_CFLAGS) $< -o $@
 
+# Create ld script
+$(BUILD)/ldscript.ld: $(LDSCRIPT)
+	@echo "LDSCRIPT $@"
+	@[ -d $(@D) ] || mkdir -p $(@D)
+	@$(CC) -x assembler-with-cpp -E -Wp,-P $(ASFLAGS) $< -o $@
+
 # Compile: create object files from C source files.
 $(OBJDIR)/%.o : %.c $(OBJDIR)
 	@echo "   CC    $@ $<"
@@ -233,37 +239,37 @@ $(OBJDIR)/%.o : %.S $(OBJDIR)
 	@$(CC) -c $(ALL_ASFLAGS) $< -o $@
 
 # Create library from object files.
-%.a: $(OBJ)
+$(BUILD)/%.a: $(OBJ)
 	@echo "   AR    $@ $(OBJDIR)/*.o"
 	@$(AR) $@ $^
 
 # Link: create ELF output file from object files.
-%.elf: $(OBJ)
+$(BUILD)/%.elf: $(OBJ)
 	@echo "   LD    $@ $(OBJDIR)/*.o $(if $(VERBOSE), $(LDFLAGS),)"
 	@$(LD) $(ALL_CFLAGS) $^ --output $@ $(LDFLAGS)
 
 # Create load hex file for Flash from ELF output file.
-%.hex: %.elf
+$(BUILD)/%.hex: $(BUILD)/%.elf
 	@echo "OBJCOPY  $@ $<"
 	@$(OBJCOPY) -O ihex -R .eeprom -R .fuse -R .lock -R .signature $< $@
 
 # Create load bin file for Flash from ELF output file.
-%.bin: %.elf
+$(BUILD)/%.bin: $(BUILD)/%.elf
 	@echo "OBJCOPY  $@ $<"
 	@$(OBJCOPY) -O binary -R .eeprom -R .fuse -R .lock -R .signature $< $@
 
 # Create load file for EEPROM from ELF output file.
-%.eep: %.elf
+$(BUILD)/%.eep: $(BUILD)/%.elf
 	@echo "OBJCOPY  $@ $<"
 	@$(OBJCOPY) -j .eeprom --set-section-flags=.eeprom="alloc,load" \
 	--change-section-lma .eeprom=0 --no-change-warnings -O ihex $< $@
 
 # Create extended listing file from ELF output file.
-%.lss: %.elf
+$(BUILD)/%.lss: $(BUILD)/%.elf
 	@echo "OBJDUMP  $@ -h -S -z $<"
 	@$(OBJDUMP) -h -S -z $< > $@
 
 # Create a symbol table from ELF output file.
-%.sym: %.elf
+$(BUILD)/%.sym: $(BUILD)/%.elf
 	@echo "   NM    $@ -n $<"
 	@$(NM) -n $< > $@

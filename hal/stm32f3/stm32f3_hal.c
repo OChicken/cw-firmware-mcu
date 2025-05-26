@@ -159,7 +159,7 @@ static volatile unsigned long long overflowcnt = 0;
 /* SysTick Interrupt */
 void SysTick_Handler(void)
 {
-	  ++overflowcnt;
+	++overflowcnt;
 }
 
 uint64_t hal_get_time(void)
