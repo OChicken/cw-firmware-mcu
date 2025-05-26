@@ -60,15 +60,12 @@ sizeafter:
 
 # Target: clean project.
 clean:
-	@echo Cleaning project:
-	$(foreach suffix, .hex .eep .bin .cof .elf .map .sym .lss, \
-		$(REMOVE) $(BUILD)/$(TARGET)$(suffix);)
-	@rm $(BUILD)/ldscript.ld
-	@rm -rf $(BUILD)/$(OBJDIR)
-	@rm -rf $(BUILD)
-	@$(REMOVE) $(SRC:.c=.s)
-	@$(REMOVE) $(SRC:.c=.d)
-	@$(REMOVE) $(SRC:.c=.i)
+	@echo Cleaning project
+	@$(foreach suffix, .hex .eep .bin .cof .elf .map .sym .lss, \
+		$(RM) $(BUILD)/$(TARGET)$(suffix);)
+	@$(RM) $(BUILD)/ldscript.ld
+	@$(RM) -r $(BUILD)/$(OBJDIR)
+	@$(RM) -r -- $(BUILD)
 
 # Listing of phony targets.
 .PHONY : all begin sizeafter build elf hex bin eep lss sym clean
