@@ -32,11 +32,6 @@ VERBOSE ?=
 include $(FIRMWAREPATH)/hal/Makefile.hal
 include $(FIRMWAREPATH)/config.mk
 
-
-# Add the platform to the output filenames
-TARGET-PLAT = $(TARGET)-$(PLATFORM)
-
-
 #============================================================================
 
 $(info PLATFORM: $(PLTNAME))
