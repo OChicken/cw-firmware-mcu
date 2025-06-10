@@ -127,7 +127,7 @@ char getch(void);  // Receive single char, blocking
 		#include "stm32f3/stm32f3_hal_seccan.h"
 	#endif
 #elif HAL_TYPE == HAL_stm32f4
-	#include "chipwhisperer-fw-extra/stm32f4/stm32f4_hal.h"
+	#include "stm32f4/stm32f4_hal.h"
 #elif HAL_TYPE == HAL_cc2538
 	#include "chipwhisperer-fw-extra/cc2538/cc2538_hal.h"
 #elif HAL_TYPE == HAL_k24f

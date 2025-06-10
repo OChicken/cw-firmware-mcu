@@ -230,6 +230,7 @@ void HW_AES128_Dec(uint8_t *pt)
      HAL_CRYP_AESECB_Decrypt(&cryp, pt, 16, pt, 1000);
 }
 
+#if 0
 static volatile unsigned long long overflowcnt = 0;
 
 /* SysTick Interrupt */
@@ -248,3 +249,4 @@ uint64_t hal_get_time(void)
     }
   }
 }
+#endif
