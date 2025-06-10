@@ -227,16 +227,19 @@ $(BUILD)/ldscript.ld: $(LDSCRIPT)
 # Compile: create object files from C source files.
 $(OBJDIR)/%.o : %.c $(OBJDIR)
 	@echo "   CC    $@ $<"
+	@[ -d $(@D) ] || mkdir -p $(@D)
 	@$(CC) -c $(ALL_CFLAGS) $< -o $@
 
 # Compile: create object files from C++ source files.
 $(OBJDIR)/%.o : %.cpp $(OBJDIR)
 	@echo "   CPP   $@ $<"
+	@[ -d $(@D) ] || mkdir -p $(@D)
 	@$(CXX) -c $(ALL_CFLAGS) $< -o $@
 
 # Assemble: create object files from assembler source files.
 $(OBJDIR)/%.o : %.S $(OBJDIR)
 	@echo "   AS    $@ $<"
+	@[ -d $(@D) ] || mkdir -p $(@D)
 	@$(CC) -c $(ALL_ASFLAGS) $< -o $@
 
 # Create library from object files.
