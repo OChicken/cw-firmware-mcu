@@ -32,11 +32,6 @@ VERBOSE ?=
 include $(FIRMWAREPATH)/hal/Makefile.hal
 include $(FIRMWAREPATH)/config.mk
 
-
-# Add the platform to the output filenames
-TARGET-PLAT = $(TARGET)-$(PLATFORM)
-
-
 #============================================================================
 
 $(info PLATFORM: $(PLTNAME))
@@ -44,30 +39,28 @@ $(info TARGET: $(TARGET))
 
 # Change the build target to build a HEX file or a library.
 build: ldscript elf hex bin eep lss sym
-ldscript: ldscript-$(PLATFORM).ld
-elf: $(TARGET-PLAT).elf
-hex: $(TARGET-PLAT).hex
-bin: $(TARGET-PLAT).bin
-eep: $(TARGET-PLAT).eep
-lss: $(TARGET-PLAT).lss
-sym: $(TARGET-PLAT).sym
+ldscript: $(BUILD)/ldscript.ld
+elf: $(BUILD)/$(TARGET).elf
+hex: $(BUILD)/$(TARGET).hex
+bin: $(BUILD)/$(TARGET).bin
+eep: $(BUILD)/$(TARGET).eep
+lss: $(BUILD)/$(TARGET).lss
+sym: $(BUILD)/$(TARGET).sym
 #build: lib
 
 sizeafter:
 	@echo Size after:
-	@$(SIZE) $(TARGET-PLAT).elf
-	@$(SIZE) --target=ihex $(TARGET-PLAT).hex
+	@$(SIZE) $(BUILD)/$(TARGET).elf
+	@$(SIZE) --target=ihex $(BUILD)/$(TARGET).hex
 
 # Target: clean project.
 clean:
-	@echo Cleaning project:
-	$(foreach suffix, .hex .eep .bin .cof .elf .map .sym .lss, \
-		$(REMOVE) $(TARGET-PLAT)$(suffix);)
-	@rm ldscript-$(PLATFORM).ld
-	@rm -rf $(OBJDIR)
-	@$(REMOVE) $(SRC:.c=.s)
-	@$(REMOVE) $(SRC:.c=.d)
-	@$(REMOVE) $(SRC:.c=.i)
+	@echo Cleaning project
+	@$(foreach suffix, .hex .eep .bin .cof .elf .map .sym .lss, \
+		$(RM) $(BUILD)/$(TARGET)$(suffix);)
+	@$(RM) $(BUILD)/ldscript.ld
+	@$(RM) -r $(BUILD)/$(OBJDIR)
+	@$(RM) -r -- $(BUILD)
 
 # Listing of phony targets.
 .PHONY : all begin sizeafter build elf hex bin eep lss sym clean

@@ -41,4 +41,4 @@ ifeq ($(STM32F4_WLCSP), 1)
   CFLAGS += -DSTM32F4_WLCSP
 endif
 
-LDFLAGS +=  --specs=nosys.specs -T $(HALPATH)/stm32f4/LinkerScript.ld -Wl,--gc-sections -lm
+LDSCRIPT = $(HALPATH)/stm32f4/LinkerScript.ld
