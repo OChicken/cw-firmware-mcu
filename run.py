@@ -15,7 +15,7 @@ if __name__ == '__main__':
     filename = sys.argv[1]
     program = len(sys.argv) == 3
     PLATFORM = re.match(r'.*build-(.*?)/.*\.hex', filename).group(1)
-    scope, target = hardware_setup(PLATFORM, filename, program)
+    scope, target = hardware_setup(filename, program)
 
     target.flush()
     scope_reset(scope, PLATFORM)
