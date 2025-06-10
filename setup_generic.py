@@ -5,6 +5,7 @@
 import chipwhisperer as cw
 import matplotlib.pyplot as plt
 import time
+import re
 
 
 def target_set(scope, SS_VER):
@@ -68,7 +69,7 @@ def scope_reset(scope, platform):
         time.sleep(0.05)
 
 
-def hardware_setup(PLATFORM, FW_PATH, program=False, SS_VER='SS_VER_1_1'):
+def hardware_setup(filename, program=False, SS_VER='SS_VER_1_1'):
     scope = cw.scope()
 
     if not scope.connectStatus:
@@ -78,11 +79,12 @@ def hardware_setup(PLATFORM, FW_PATH, program=False, SS_VER='SS_VER_1_1'):
     if scope.latest_fw_str > scope.fw_version_str:
         scope.upgrade_firmware()
 
+    PLATFORM = re.match(r'.*build-(.*?)/.*\.hex', filename).group(1)
     scope_reset(scope, PLATFORM)
     target = target_set(scope, SS_VER)
     prog = prog_set(PLATFORM)
     if program:
-        cw.program_target(scope, prog, FW_PATH)
+        cw.program_target(scope, prog, filename)
         print("Program the target success 😗")
     else:
         print("The target is NOT programmed; it's original setting is kept 😐")
