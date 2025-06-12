@@ -60,7 +60,6 @@ clean:
 		$(RM) $(BUILD)/$(TARGET)$(suffix);)
 	@$(RM) $(BUILD)/ldscript.ld
 	@$(RM) -r $(BUILD)/$(OBJDIR)
-	@$(RM) -r -- $(BUILD)
 
 # Listing of phony targets.
 .PHONY : all begin sizeafter build elf hex bin eep lss sym clean
