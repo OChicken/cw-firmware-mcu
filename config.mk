@@ -175,8 +175,11 @@ LDFLAGS += $(EXTMEMOPTS)
 LDFLAGS += $(patsubst %,-L%,$(EXTRALIBDIRS))
 LDFLAGS += -lm
 LDFLAGS += $(PRINTF_LIB) $(SCANF_LIB)
+LDFLAGS += --specs=nosys.specs
+LDFLAGS += -Wl,--gc-sections
+LDFLAGS += -Wl,--print-memory-usage
+LDFLAGS += -T $(BUILD)/ldscript.ld
 #LDFLAGS += -T linker_script.x
-LDFLAGS += --specs=nosys.specs -T $(BUILD)/ldscript.ld -Wl,--gc-sections
 
 lib: lib$(TARGET).a
 
