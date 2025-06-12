@@ -36,7 +36,7 @@
 
 
 #include "stm32f4_hal.h"
-#include "stm32f4_hal_lowlevel.h"
+#include "stm32f4xx_hal_conf.h"
 #include "stm32f4xx_hal_rcc.h"
 #include "stm32f4xx_hal_gpio.h"
 #include "stm32f4xx_hal_dma.h"

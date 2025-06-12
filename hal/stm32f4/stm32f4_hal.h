@@ -2,7 +2,6 @@
 #define STM32F4_HAL_H
 
 //You probably don't need this from rest of code
-//#include "stm32f4_hal_lowlevel.h"
 
 #include <stdint.h>
 
