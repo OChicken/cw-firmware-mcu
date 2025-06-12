@@ -43,7 +43,6 @@
 #include "stm32f4xx_hal_uart.h"
 #include "stm32f4xx_hal_flash.h"
 #include "stm32f4xx_hal_cryp.h"
-/* #include "arm_const_structs.h" */
 
 #define assert_param(expr) ((void)0U)
 
@@ -600,7 +599,6 @@ uint32_t HAL_RCC_GetPCLK2Freq(void)
   //return (HAL_RCC_GetHCLKFreq()>> APBPrescTable[(RCC->CFGR & RCC_CFGR_PPRE2)>> POSITION_VAL(RCC_CFGR_PPRE2)]);
   return 7.37E6;
 }
-
 
 
 #define GPIO_MODE             0x00000003U
