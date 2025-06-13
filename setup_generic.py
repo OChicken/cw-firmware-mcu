@@ -69,7 +69,7 @@ def scope_reset(scope, platform):
         time.sleep(0.05)
 
 
-def hardware_setup(filename, SS_VER, program):
+def hardware_setup(filename, platform, ss_ver, program):
     scope = cw.scope()
 
     if not scope.connectStatus:
@@ -79,12 +79,11 @@ def hardware_setup(filename, SS_VER, program):
     if scope.latest_fw_str > scope.fw_version_str:
         scope.upgrade_firmware()
 
-    PLATFORM = re.match(r'.*build-(.*?)/.*\.hex', filename).group(1)
-    print("PLATFORM:", PLATFORM)
-    print("SS_VER:", SS_VER)
-    scope_reset(scope, PLATFORM)
-    target = target_set(scope, SS_VER)
-    prog = prog_set(PLATFORM)
+    print("PLATFORM:", platform)
+    print("SS_VER:", ss_ver)
+    scope_reset(scope, platform)
+    target = target_set(scope, ss_ver)
+    prog = prog_set(platform)
     if program:
         cw.program_target(scope, prog, filename)
         print("Program the target success 🎉")
