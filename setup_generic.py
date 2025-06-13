@@ -69,7 +69,7 @@ def scope_reset(scope, platform):
         time.sleep(0.05)
 
 
-def hardware_setup(filename, program=False, SS_VER='SS_VER_1_1'):
+def hardware_setup(filename, SS_VER, program):
     scope = cw.scope()
 
     if not scope.connectStatus:
@@ -87,9 +87,9 @@ def hardware_setup(filename, program=False, SS_VER='SS_VER_1_1'):
     prog = prog_set(PLATFORM)
     if program:
         cw.program_target(scope, prog, filename)
-        print("Program the target success 😗")
+        print("Program the target success 🎉")
     else:
-        print("The target is NOT programmed; it's original setting is kept 😐")
+        print("The target is NOT programmed; it's original setting is kept 😗")
 
     return scope, target
 
