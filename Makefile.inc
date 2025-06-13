@@ -36,6 +36,7 @@ include $(FIRMWAREPATH)/config.mk
 
 $(info PLATFORM: $(PLTNAME))
 $(info TARGET: $(TARGET))
+$(info SS_VER: $(SS_VER))
 
 # Change the build target to build a HEX file or a library.
 build: ldscript elf hex bin eep lss sym

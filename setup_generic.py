@@ -80,6 +80,8 @@ def hardware_setup(filename, program=False, SS_VER='SS_VER_1_1'):
         scope.upgrade_firmware()
 
     PLATFORM = re.match(r'.*build-(.*?)/.*\.hex', filename).group(1)
+    print("PLATFORM:", PLATFORM)
+    print("SS_VER:", SS_VER)
     scope_reset(scope, PLATFORM)
     target = target_set(scope, SS_VER)
     prog = prog_set(PLATFORM)
