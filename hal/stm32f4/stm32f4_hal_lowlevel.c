@@ -569,7 +569,6 @@ HAL_StatusTypeDef HAL_RCC_ClockConfig(RCC_ClkInitTypeDef  *RCC_ClkInitStruct, ui
 
   /* Configure the source of time base considering new system clocks settings*/
   //HAL_InitTick (TICK_INT_PRIORITY);
-  /* SysTick_Config(1 << 24);	/\* would cause disaster after replace the driver *\/ */
 
   return HAL_OK;
 }
