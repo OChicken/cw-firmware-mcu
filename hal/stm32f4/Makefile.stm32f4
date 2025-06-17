@@ -1,5 +1,5 @@
 VPATH += $(HALPATH)/stm32f4 $(HALPATH)/driver/stm32f4/Src
-SRC += stm32f4_hal.c stm32f4_hal_lowlevel.c stm32f4_sysmem.c stm32f4xx_hal_rng.c stm32f4xx_hal_cryp.c
+SRC += stm32f4_hal.c stm32f4_hal_lowlevel.c stm32f4_sysmem.c stm32f4xx_hal_rng.c stm32f4xx_hal_cryp.c stm32f4xx_hal_uart.c
 EXTRAINCDIRS += \
 	$(HALPATH)/stm32f4 \
 	$(HALPATH)/CMSIS/core \
