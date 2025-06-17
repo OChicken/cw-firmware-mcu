@@ -37,14 +37,6 @@
 
 #include "stm32f4_hal.h"
 #include "stm32f4xx_hal_conf.h"
-#include "stm32f4xx_hal_rcc.h"
-#include "stm32f4xx_hal_gpio.h"
-#include "stm32f4xx_hal_dma.h"
-#include "stm32f4xx_hal_uart.h"
-#include "stm32f4xx_hal_flash.h"
-#include "stm32f4xx_hal_cryp.h"
-
-#define assert_param(expr) ((void)0U)
 
 #define CLOCKSWITCH_TIMEOUT_VALUE  5000U /* 5 s */
 

@@ -107,4 +107,13 @@
 
 #include "stm32f4xx.h"
 
+#include "stm32f4xx_hal_rcc.h"
+#include "stm32f4xx_hal_gpio.h"
+#include "stm32f4xx_hal_dma.h"
+#include "stm32f4xx_hal_uart.h"
+#include "stm32f4xx_hal_flash.h"
+#include "stm32f4xx_hal_cryp.h"
+
+#define assert_param(expr) ((void)0U)
+
 #endif

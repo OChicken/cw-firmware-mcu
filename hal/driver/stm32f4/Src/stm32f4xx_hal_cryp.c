@@ -96,8 +96,9 @@
   */ 
 
 /* Includes ------------------------------------------------------------------*/
-//#include "stm32f4xx_hal.h"
+#include "stm32f4xx_hal.h"
 #include "stm32f4xx_hal_cryp.h"
+extern uint32_t HAL_GetTick(void);
 
 /** @addtogroup STM32F4xx_HAL_Driver
   * @{
@@ -325,13 +326,13 @@ static HAL_StatusTypeDef CRYP_ProcessData(CRYP_HandleTypeDef *hcryp, uint8_t* In
   for(i=0U; (i < Ilength); i+=16U)
   {
     /* Write the Input block in the IN FIFO */
-    hcryp->Instance->DR = *(uint32_t*)(inputaddr);
+    hcryp->Instance->DIN = *(uint32_t*)(inputaddr);
     inputaddr+=4U;
-    hcryp->Instance->DR = *(uint32_t*)(inputaddr);
+    hcryp->Instance->DIN = *(uint32_t*)(inputaddr);
     inputaddr+=4U;
-    hcryp->Instance->DR  = *(uint32_t*)(inputaddr);
+    hcryp->Instance->DIN  = *(uint32_t*)(inputaddr);
     inputaddr+=4U;
-    hcryp->Instance->DR = *(uint32_t*)(inputaddr);
+    hcryp->Instance->DIN = *(uint32_t*)(inputaddr);
     inputaddr+=4U;
     
     /* Get tick */
@@ -389,9 +390,9 @@ static HAL_StatusTypeDef CRYP_ProcessData2Words(CRYP_HandleTypeDef *hcryp, uint8
   for(i=0U; (i < Ilength); i+=8U)
   {
     /* Write the Input block in the IN FIFO */
-    hcryp->Instance->DR  = *(uint32_t*)(inputaddr);
+    hcryp->Instance->DIN  = *(uint32_t*)(inputaddr);
     inputaddr+=4U;
-    hcryp->Instance->DR = *(uint32_t*)(inputaddr);
+    hcryp->Instance->DIN = *(uint32_t*)(inputaddr);
     inputaddr+=4U;
     
     /* Get tick */
@@ -449,7 +450,7 @@ static void CRYP_SetDMAConfig(CRYP_HandleTypeDef *hcryp, uint32_t inputaddr, uin
   __HAL_CRYP_ENABLE(hcryp);
   
   /* Enable the DMA In DMA Stream */
-  HAL_DMA_Start_IT(hcryp->hdmain, inputaddr, (uint32_t)&hcryp->Instance->DR, Size/4U);
+  HAL_DMA_Start_IT(hcryp->hdmain, inputaddr, (uint32_t)&hcryp->Instance->DIN, Size/4U);
   
   /* Enable In DMA request */
   hcryp->Instance->DMACR = (CRYP_DMACR_DIEN);
@@ -1201,13 +1202,13 @@ HAL_StatusTypeDef HAL_CRYP_AESECB_Encrypt_IT(CRYP_HandleTypeDef *hcryp, uint8_t 
   {
     inputaddr = (uint32_t)hcryp->pCrypInBuffPtr;
     /* Write the Input block in the IN FIFO */
-    hcryp->Instance->DR = *(uint32_t*)(inputaddr);
+    hcryp->Instance->DIN = *(uint32_t*)(inputaddr);
     inputaddr+=4U;
-    hcryp->Instance->DR = *(uint32_t*)(inputaddr);
+    hcryp->Instance->DIN = *(uint32_t*)(inputaddr);
     inputaddr+=4U;
-    hcryp->Instance->DR  = *(uint32_t*)(inputaddr);
+    hcryp->Instance->DIN  = *(uint32_t*)(inputaddr);
     inputaddr+=4U;
-    hcryp->Instance->DR = *(uint32_t*)(inputaddr);
+    hcryp->Instance->DIN = *(uint32_t*)(inputaddr);
     hcryp->pCrypInBuffPtr += 16U;
     hcryp->CrypInCount -= 16U;
     if(hcryp->CrypInCount == 0U)
@@ -1304,13 +1305,13 @@ HAL_StatusTypeDef HAL_CRYP_AESCBC_Encrypt_IT(CRYP_HandleTypeDef *hcryp, uint8_t 
   {
     inputaddr = (uint32_t)hcryp->pCrypInBuffPtr;
     /* Write the Input block in the IN FIFO */
-    hcryp->Instance->DR = *(uint32_t*)(inputaddr);
+    hcryp->Instance->DIN = *(uint32_t*)(inputaddr);
     inputaddr+=4U;
-    hcryp->Instance->DR = *(uint32_t*)(inputaddr);
+    hcryp->Instance->DIN = *(uint32_t*)(inputaddr);
     inputaddr+=4U;
-    hcryp->Instance->DR  = *(uint32_t*)(inputaddr);
+    hcryp->Instance->DIN  = *(uint32_t*)(inputaddr);
     inputaddr+=4U;
-    hcryp->Instance->DR = *(uint32_t*)(inputaddr);
+    hcryp->Instance->DIN = *(uint32_t*)(inputaddr);
     hcryp->pCrypInBuffPtr += 16U;
     hcryp->CrypInCount -= 16U;
     if(hcryp->CrypInCount == 0U)
@@ -1407,13 +1408,13 @@ HAL_StatusTypeDef HAL_CRYP_AESCTR_Encrypt_IT(CRYP_HandleTypeDef *hcryp, uint8_t 
   {
     inputaddr = (uint32_t)hcryp->pCrypInBuffPtr;
     /* Write the Input block in the IN FIFO */
-    hcryp->Instance->DR = *(uint32_t*)(inputaddr);
+    hcryp->Instance->DIN = *(uint32_t*)(inputaddr);
     inputaddr+=4U;
-    hcryp->Instance->DR = *(uint32_t*)(inputaddr);
+    hcryp->Instance->DIN = *(uint32_t*)(inputaddr);
     inputaddr+=4U;
-    hcryp->Instance->DR  = *(uint32_t*)(inputaddr);
+    hcryp->Instance->DIN  = *(uint32_t*)(inputaddr);
     inputaddr+=4U;
-    hcryp->Instance->DR = *(uint32_t*)(inputaddr);
+    hcryp->Instance->DIN = *(uint32_t*)(inputaddr);
     hcryp->pCrypInBuffPtr += 16U;
     hcryp->CrypInCount -= 16U;
     if(hcryp->CrypInCount == 0U)
@@ -1537,13 +1538,13 @@ HAL_StatusTypeDef HAL_CRYP_AESECB_Decrypt_IT(CRYP_HandleTypeDef *hcryp, uint8_t 
   {
     inputaddr = (uint32_t)hcryp->pCrypInBuffPtr;
     /* Write the Input block in the IN FIFO */
-    hcryp->Instance->DR = *(uint32_t*)(inputaddr);
+    hcryp->Instance->DIN = *(uint32_t*)(inputaddr);
     inputaddr+=4U;
-    hcryp->Instance->DR = *(uint32_t*)(inputaddr);
+    hcryp->Instance->DIN = *(uint32_t*)(inputaddr);
     inputaddr+=4U;
-    hcryp->Instance->DR  = *(uint32_t*)(inputaddr);
+    hcryp->Instance->DIN  = *(uint32_t*)(inputaddr);
     inputaddr+=4U;
-    hcryp->Instance->DR = *(uint32_t*)(inputaddr);
+    hcryp->Instance->DIN = *(uint32_t*)(inputaddr);
     hcryp->pCrypInBuffPtr += 16U;
     hcryp->CrypInCount -= 16U;
     if(hcryp->CrypInCount == 0U)
@@ -1674,13 +1675,13 @@ HAL_StatusTypeDef HAL_CRYP_AESCBC_Decrypt_IT(CRYP_HandleTypeDef *hcryp, uint8_t 
   {
     inputaddr = (uint32_t)hcryp->pCrypInBuffPtr;
     /* Write the Input block in the IN FIFO */
-    hcryp->Instance->DR = *(uint32_t*)(inputaddr);
+    hcryp->Instance->DIN = *(uint32_t*)(inputaddr);
     inputaddr+=4U;
-    hcryp->Instance->DR = *(uint32_t*)(inputaddr);
+    hcryp->Instance->DIN = *(uint32_t*)(inputaddr);
     inputaddr+=4U;
-    hcryp->Instance->DR  = *(uint32_t*)(inputaddr);
+    hcryp->Instance->DIN  = *(uint32_t*)(inputaddr);
     inputaddr+=4U;
-    hcryp->Instance->DR = *(uint32_t*)(inputaddr);
+    hcryp->Instance->DIN = *(uint32_t*)(inputaddr);
     hcryp->pCrypInBuffPtr += 16U;
     hcryp->CrypInCount -= 16U;
     if(hcryp->CrypInCount == 0U)
@@ -1779,13 +1780,13 @@ HAL_StatusTypeDef HAL_CRYP_AESCTR_Decrypt_IT(CRYP_HandleTypeDef *hcryp, uint8_t 
   {
     inputaddr = (uint32_t)hcryp->pCrypInBuffPtr;
     /* Write the Input block in the IN FIFO */
-    hcryp->Instance->DR = *(uint32_t*)(inputaddr);
+    hcryp->Instance->DIN = *(uint32_t*)(inputaddr);
     inputaddr+=4U;
-    hcryp->Instance->DR = *(uint32_t*)(inputaddr);
+    hcryp->Instance->DIN = *(uint32_t*)(inputaddr);
     inputaddr+=4U;
-    hcryp->Instance->DR  = *(uint32_t*)(inputaddr);
+    hcryp->Instance->DIN  = *(uint32_t*)(inputaddr);
     inputaddr+=4U;
-    hcryp->Instance->DR = *(uint32_t*)(inputaddr);
+    hcryp->Instance->DIN = *(uint32_t*)(inputaddr);
     hcryp->pCrypInBuffPtr += 16U;
     hcryp->CrypInCount -= 16U;
     if(hcryp->CrypInCount == 0U)
@@ -2453,9 +2454,9 @@ HAL_StatusTypeDef HAL_CRYP_DESECB_Encrypt_IT(CRYP_HandleTypeDef *hcryp, uint8_t 
   {
     inputaddr = (uint32_t)hcryp->pCrypInBuffPtr;
     /* Write the Input block in the IN FIFO */
-    hcryp->Instance->DR = *(uint32_t*)(inputaddr);
+    hcryp->Instance->DIN = *(uint32_t*)(inputaddr);
     inputaddr+=4U;
-    hcryp->Instance->DR = *(uint32_t*)(inputaddr);
+    hcryp->Instance->DIN = *(uint32_t*)(inputaddr);
     
     hcryp->pCrypInBuffPtr += 8U;
     hcryp->CrypInCount -= 8U;
@@ -2539,9 +2540,9 @@ HAL_StatusTypeDef HAL_CRYP_DESCBC_Encrypt_IT(CRYP_HandleTypeDef *hcryp, uint8_t 
   {
     inputaddr = (uint32_t)hcryp->pCrypInBuffPtr;
     /* Write the Input block in the IN FIFO */
-    hcryp->Instance->DR = *(uint32_t*)(inputaddr);
+    hcryp->Instance->DIN = *(uint32_t*)(inputaddr);
     inputaddr+=4U;
-    hcryp->Instance->DR = *(uint32_t*)(inputaddr);
+    hcryp->Instance->DIN = *(uint32_t*)(inputaddr);
 
     hcryp->pCrypInBuffPtr += 8U;
     hcryp->CrypInCount -= 8U;
@@ -2624,9 +2625,9 @@ HAL_StatusTypeDef HAL_CRYP_DESECB_Decrypt_IT(CRYP_HandleTypeDef *hcryp, uint8_t 
   {
     inputaddr = (uint32_t)hcryp->pCrypInBuffPtr;
     /* Write the Input block in the IN FIFO */
-    hcryp->Instance->DR = *(uint32_t*)(inputaddr);
+    hcryp->Instance->DIN = *(uint32_t*)(inputaddr);
     inputaddr+=4U;
-    hcryp->Instance->DR = *(uint32_t*)(inputaddr);
+    hcryp->Instance->DIN = *(uint32_t*)(inputaddr);
     
     hcryp->pCrypInBuffPtr += 8U;
     hcryp->CrypInCount -= 8U;
@@ -2709,9 +2710,9 @@ HAL_StatusTypeDef HAL_CRYP_DESCBC_Decrypt_IT(CRYP_HandleTypeDef *hcryp, uint8_t 
   {
     inputaddr = (uint32_t)hcryp->pCrypInBuffPtr;
     /* Write the Input block in the IN FIFO */
-    hcryp->Instance->DR = *(uint32_t*)(inputaddr);
+    hcryp->Instance->DIN = *(uint32_t*)(inputaddr);
     inputaddr+=4U;
-    hcryp->Instance->DR = *(uint32_t*)(inputaddr);
+    hcryp->Instance->DIN = *(uint32_t*)(inputaddr);
 
     hcryp->pCrypInBuffPtr += 8U;
     hcryp->CrypInCount -= 8U;
@@ -3153,9 +3154,9 @@ HAL_StatusTypeDef HAL_CRYP_TDESECB_Encrypt_IT(CRYP_HandleTypeDef *hcryp, uint8_t
   {
     inputaddr = (uint32_t)hcryp->pCrypInBuffPtr;
     /* Write the Input block in the IN FIFO */
-    hcryp->Instance->DR = *(uint32_t*)(inputaddr);
+    hcryp->Instance->DIN = *(uint32_t*)(inputaddr);
     inputaddr+=4U;
-    hcryp->Instance->DR = *(uint32_t*)(inputaddr);
+    hcryp->Instance->DIN = *(uint32_t*)(inputaddr);
 
     hcryp->pCrypInBuffPtr += 8U;
     hcryp->CrypInCount -= 8U;
@@ -3238,9 +3239,9 @@ HAL_StatusTypeDef HAL_CRYP_TDESCBC_Encrypt_IT(CRYP_HandleTypeDef *hcryp, uint8_t
   {
     inputaddr = (uint32_t)hcryp->pCrypInBuffPtr;
     /* Write the Input block in the IN FIFO */
-    hcryp->Instance->DR = *(uint32_t*)(inputaddr);
+    hcryp->Instance->DIN = *(uint32_t*)(inputaddr);
     inputaddr+=4U;
-    hcryp->Instance->DR = *(uint32_t*)(inputaddr);
+    hcryp->Instance->DIN = *(uint32_t*)(inputaddr);
 
     hcryp->pCrypInBuffPtr += 8U;
     hcryp->CrypInCount -= 8U;
@@ -3322,9 +3323,9 @@ HAL_StatusTypeDef HAL_CRYP_TDESECB_Decrypt_IT(CRYP_HandleTypeDef *hcryp, uint8_t
   {
     inputaddr = (uint32_t)hcryp->pCrypInBuffPtr;
     /* Write the Input block in the IN FIFO */
-    hcryp->Instance->DR = *(uint32_t*)(inputaddr);
+    hcryp->Instance->DIN = *(uint32_t*)(inputaddr);
     inputaddr+=4U;
-    hcryp->Instance->DR = *(uint32_t*)(inputaddr);
+    hcryp->Instance->DIN = *(uint32_t*)(inputaddr);
 
     hcryp->pCrypInBuffPtr += 8U;
     hcryp->CrypInCount -= 8U;
@@ -3406,9 +3407,9 @@ HAL_StatusTypeDef HAL_CRYP_TDESCBC_Decrypt_IT(CRYP_HandleTypeDef *hcryp, uint8_t
   {
     inputaddr = (uint32_t)hcryp->pCrypInBuffPtr;
     /* Write the Input block in the IN FIFO */
-    hcryp->Instance->DR = *(uint32_t*)(inputaddr);
+    hcryp->Instance->DIN = *(uint32_t*)(inputaddr);
     inputaddr+=4U;
-    hcryp->Instance->DR = *(uint32_t*)(inputaddr);
+    hcryp->Instance->DIN = *(uint32_t*)(inputaddr);
 
     hcryp->pCrypInBuffPtr += 8U;
     hcryp->CrypInCount -= 8U;
