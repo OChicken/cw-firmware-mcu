@@ -38,12 +38,6 @@
 #include "stm32f4_hal.h"
 #include "stm32f4xx_hal_conf.h"
 
-uint32_t HAL_GetTick(void)
-{
-	static uint32_t tick;
-	return tick++;;
-}
-
 /**
   * @brief  Enables or disables the AHB2 peripheral clock.
   * @note   After reset, the peripheral clock (used for registers read/write access)

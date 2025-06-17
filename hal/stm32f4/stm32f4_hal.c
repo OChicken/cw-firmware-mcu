@@ -14,6 +14,12 @@ UART_HandleTypeDef UartHandle;
 uint8_t hw_key[16];
 static CRYP_HandleTypeDef cryp;
 
+uint32_t HAL_GetTick(void)
+{
+	static uint32_t tick;
+	return tick++;;
+}
+
 void platform_init(void)
 {
 	//HAL_Init();
