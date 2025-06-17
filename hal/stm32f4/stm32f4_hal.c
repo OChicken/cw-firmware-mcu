@@ -195,7 +195,7 @@ void HW_AES128_Init(void)
 	cryp.Instance = CRYP;
 	cryp.Init.DataType = CRYP_DATATYPE_8B;
 	cryp.Init.KeySize = CRYP_KEYSIZE_128B;
-	cryp.Init.pKey = hw_key;
+	cryp.Init.pKey = (uint32_t *)hw_key;
   HW_AES128_LoadKey(hw_key);
   __HAL_RCC_CRYP_CLK_ENABLE();
 	HAL_CRYP_Init(&cryp);
@@ -216,7 +216,7 @@ void HW_AES128_Enc_pretrigger(uint8_t* pt)
 
 void HW_AES128_Enc(uint8_t* pt)
 {
-    HAL_CRYP_AESECB_Encrypt(&cryp, pt, 16, pt, 1000);
+    HAL_CRYP_Encrypt(&cryp, (uint32_t *)pt, 16, (uint32_t *)pt, 1000);
 }
 
 void HW_AES128_Enc_posttrigger(uint8_t* pt)
@@ -227,6 +227,5 @@ void HW_AES128_Enc_posttrigger(uint8_t* pt)
 void HW_AES128_Dec(uint8_t *pt)
 {
      HAL_CRYP_Init(&cryp);
-     HAL_CRYP_AESECB_Decrypt(&cryp, pt, 16, pt, 1000);
+     HAL_CRYP_Decrypt(&cryp, (uint32_t *)pt, 16, (uint32_t *)pt, 1000);
 }
-#endif
