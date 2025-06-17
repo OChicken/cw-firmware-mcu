@@ -98,6 +98,10 @@ void platform_init(void)
 	RngHandle.State = HAL_RNG_STATE_RESET;
 	HAL_RNG_Init(&RngHandle);
 
+	/* Enable cycle counter */
+	CoreDebug->DEMCR |= CoreDebug_DEMCR_TRCENA_Msk; // Enable trace
+	DWT->CTRL  |= DWT_CTRL_CYCCNTENA_Msk;// Enable cycle counter
+
 }
 
 void init_uart(void)
