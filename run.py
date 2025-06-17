@@ -7,6 +7,7 @@ where [program] if is some char (no matter what), would write to target;
                 if it's not given, it will read from target.
 """
 
+import os
 import sys
 import argparse
 import re
@@ -44,11 +45,17 @@ def parse_arg():
     else:
         print(f"Invalid ss_ver value: {ss_ver}. Only 1.1 and 2.1 are accepted.")
         sys.exit(1)
+
+    if not os.path.exists(filename):
+        print(f"File '{filename}' does not exist. Exiting.")
+        sys.exit(1)
+
     return filename, platform, program, ss_ver
 
 if __name__ == '__main__':
     filename, platform, program, ss_ver = parse_arg()
     scope, target = hardware_setup(filename, platform, ss_ver, program)
+    # scope.clock.clkgen_freq = 30E6
 
     target.flush()
     scope_reset(scope, platform)
