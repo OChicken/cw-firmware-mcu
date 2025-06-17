@@ -113,6 +113,7 @@
 #include "stm32f4xx_hal_uart.h"
 #include "stm32f4xx_hal_flash.h"
 #include "stm32f4xx_hal_cryp.h"
+#include "stm32f4xx_hal_rng.h"
 
 #define assert_param(expr) ((void)0U)
 
