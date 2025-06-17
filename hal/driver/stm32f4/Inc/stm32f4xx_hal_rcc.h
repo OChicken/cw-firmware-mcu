@@ -1336,6 +1336,7 @@ void HAL_RCC_CSSCallback(void);
 #define HSE_TIMEOUT_VALUE          HSE_STARTUP_TIMEOUT * 1E6
 #define HSI_TIMEOUT_VALUE          2U  /* 2 ms */
 #define LSI_TIMEOUT_VALUE          2U  /* 2 ms */
+#define CLOCKSWITCH_TIMEOUT_VALUE  5000U /* 5 s */
 
 /**
   * @}

@@ -38,9 +38,6 @@
 #include "stm32f4_hal.h"
 #include "stm32f4xx_hal_conf.h"
 
-#define CLOCKSWITCH_TIMEOUT_VALUE  5000U /* 5 s */
-
-
 uint32_t HAL_GetTick(void)
 {
 	static uint32_t tick;
