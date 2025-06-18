@@ -75,13 +75,6 @@ typedef struct ss_cmd
 } ss_cmd;
 static ss_cmd commands[MAX_SS_CMDS];
 
-void ss_puts(char *x)
-{
-	do {
-		putch(*x);
-	} while (*++x);
-}
-
 #define FRAME_BYTE 0x00
 
 uint8_t check_version(uint8_t cmd, uint8_t scmd, uint8_t len, uint8_t *data)
