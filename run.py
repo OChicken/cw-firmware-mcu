@@ -11,6 +11,7 @@ import os
 import sys
 import argparse
 import re
+from datetime import datetime
 from setup_generic import hardware_setup, scope_reset
 
 def str_to_bool(value):
@@ -55,6 +56,7 @@ def parse_arg():
 if __name__ == '__main__':
     filename, platform, program, ss_ver = parse_arg()
     scope, target = hardware_setup(filename, platform, ss_ver, program)
+    print(datetime.now().strftime("%Y-%m-%d %H:%M:%S"))
     # scope.clock.clkgen_freq = 30E6
 
     target.flush()
