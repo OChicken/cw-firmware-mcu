@@ -5,7 +5,7 @@
 RNG_HandleTypeDef RngHandle;
 UART_HandleTypeDef UartHandle;
 
-uint8_t hw_key[16];
+uint32_t hw_key[16];
 static CRYP_HandleTypeDef cryp;
 
 uint32_t HAL_GetTick(void)
@@ -199,13 +199,13 @@ void HW_AES128_Init(void)
 	cryp.Instance = CRYP;
 	cryp.Init.DataType = CRYP_DATATYPE_8B;
 	cryp.Init.KeySize = CRYP_KEYSIZE_128B;
-	cryp.Init.pKey = (uint32_t *)hw_key;
+	cryp.Init.pKey = hw_key;
   HW_AES128_LoadKey(hw_key);
   __HAL_RCC_CRYP_CLK_ENABLE();
 	HAL_CRYP_Init(&cryp);
 }
 
-void HW_AES128_LoadKey(uint8_t* key)
+void HW_AES128_LoadKey(uint32_t* key)
 {
 	for(int i = 0; i < 16; i++)
 	{
