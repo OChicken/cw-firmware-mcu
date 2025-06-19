@@ -3,6 +3,7 @@
 
 //You probably don't need this from rest of code
 
+#include "stm32f4xx_hal_conf.h"
 #include <stdint.h>
 
 void init_uart(void);

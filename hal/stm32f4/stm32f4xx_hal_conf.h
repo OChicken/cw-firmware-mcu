@@ -35,8 +35,8 @@
 */ 
 
 
-#ifndef STM32F4_HAL_LOWLEVEL_H
-#define STM32F4_HAL_LOWLEVEL_H
+#ifndef STM32F4XX_HAL_CONF_H
+#define STM32F4XX_HAL_CONF_H
 
 /* ########################## HSE/HSI Values adaptation ##################### */
 /**
@@ -117,4 +117,4 @@
 
 #define assert_param(expr) ((void)0U)
 
-#endif
+#endif	/* STM32F4XX_HAL_CONF_H */
