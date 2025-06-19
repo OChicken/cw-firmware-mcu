@@ -57,7 +57,6 @@ if __name__ == '__main__':
     filename, platform, program, ss_ver = parse_arg()
     scope, target = hardware_setup(filename, platform, ss_ver, program)
     print(datetime.now().strftime("%Y-%m-%d %H:%M:%S"))
-    # scope.clock.clkgen_freq = 30E6
 
     target.flush()
     scope_reset(scope, platform)
