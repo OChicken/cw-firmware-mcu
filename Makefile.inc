@@ -64,3 +64,11 @@ clean:
 
 # Listing of phony targets.
 .PHONY : all begin sizeafter build elf hex bin eep lss sym clean
+
+$(TARGETS):
+	@$(MAKE) build \
+	    PLATFORM=$(PLATFORM) \
+	    SCHEME=$(word 1,$(subst -, ,$@)) \
+	    IMPL=$(word 2,$(subst -, ,$@)) \
+	    TEST=$(word 3,$(subst -, ,$@))
+
