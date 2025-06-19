@@ -23,23 +23,17 @@
 #
 # To rebuild project do "make clean" then "make all".
 #----------------------------------------------------------------------------
-# Default target.
-all: build sizeafter
 
 # Flag to enable verbose output.
 VERBOSE ?=
 
-include $(FIRMWAREPATH)/hal/Makefile.hal
+include $(FIRMWAREPATH)/hal/hal.mk
 include $(FIRMWAREPATH)/config.mk
 
 #============================================================================
 
-$(info PLATFORM: $(PLTNAME))
-$(info TARGET: $(TARGET))
-$(info SS_VER: $(SS_VER))
-
 # Change the build target to build a HEX file or a library.
-build: ldscript elf hex bin eep lss sym
+build: ldscript elf hex bin eep lss sym sizeafter
 ldscript: $(BUILD)/ldscript.ld
 elf: $(BUILD)/$(TARGET).elf
 hex: $(BUILD)/$(TARGET).hex
@@ -63,7 +57,7 @@ clean:
 	@$(RM) -r $(BUILD)/$(OBJDIR)
 
 # Listing of phony targets.
-.PHONY : all begin sizeafter build elf hex bin eep lss sym clean
+.PHONY : begin sizeafter build ldscript elf hex bin eep lss sym clean
 
 $(TARGETS):
 	@$(MAKE) build \
@@ -71,6 +65,10 @@ $(TARGETS):
 	    SCHEME=$(word 1,$(subst -, ,$@)) \
 	    IMPL=$(word 2,$(subst -, ,$@)) \
 	    TEST=$(word 3,$(subst -, ,$@))
+
+$(info PLATFORM: $(PLTNAME))
+$(info TARGET: $(TARGET))
+$(info SS_VER: $(SS_VER))
 
 platform-family-filter:  # there is only one left: CW308_AURIX
 	$(info $(filter-out $(FAMILY_XMEGA), \
