@@ -27,9 +27,6 @@
 # Flag to enable verbose output.
 VERBOSE ?=
 
-include $(FIRMWAREPATH)/hal/hal.mk
-include $(FIRMWAREPATH)/config.mk
-
 #============================================================================
 
 # Change the build target to build a HEX file or a library.

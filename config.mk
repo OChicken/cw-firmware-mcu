@@ -218,6 +218,8 @@ CFLAGS += -I$(SCHEME_PATH)
 SRC += $(wildcard $(SCHEME_PATH)/*.c)
 ASRC += $(wildcard $(SCHEME_PATH)/*.S)
 
+include $(FIRMWAREPATH)/hal/hal.mk
+
 ###############################################################################
 #                                    Rules                                    #
 ###############################################################################
