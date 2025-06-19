@@ -41,10 +41,7 @@ endif
 # Optimization level, can be [0, 1, 2, 3, s].
 #     0 = turn off optimization. s = optimize for size.
 #     (Note: 3 is not always the best optimization level. See avr-libc FAQ.)
-ifeq ($(OPT),)
-  OPT = s
-endif
-
+CFLAGS += -O3
 
 # Debugging format.
 #     Native formats for AVR-GCC's -g are dwarf-2 [default] or stabs.
@@ -92,7 +89,6 @@ CPPDEFS += -DF_CPU=$(F_CPU)UL
 #    -adhlns...: create assembler listing
 CFLAGS += -g$(DEBUG)
 CFLAGS += $(CDEFS)
-CFLAGS += -O$(OPT)
 CFLAGS += -funsigned-char
 CFLAGS += -funsigned-bitfields
 # Note: -fpack-struct is dangerous! This is only included in XMEGA/AVR HAL
