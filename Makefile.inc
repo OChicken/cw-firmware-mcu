@@ -72,3 +72,7 @@ $(TARGETS):
 	    IMPL=$(word 2,$(subst -, ,$@)) \
 	    TEST=$(word 3,$(subst -, ,$@))
 
+platform-family-filter:  # there is only one left: CW308_AURIX
+	$(info $(filter-out $(FAMILY_XMEGA), \
+		$(filter-out $(FAMILY_RISCV), \
+		$(filter-out $(FAMILY_ARM), $(PLATFORM_LIST)))))
