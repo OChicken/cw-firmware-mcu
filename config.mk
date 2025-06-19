@@ -50,11 +50,12 @@ CFLAGS += -O3
 DEBUG = dwarf-2
 
 
+# THIS FLAG IS OUTDATED!
 # List any extra directories to look for include files here.
 #     Each directory must be seperated by a space.
 #     Use forward slashes for directory separators.
 #     For a directory that has spaces, enclose it in quotes.
-EXTRAINCDIRS +=
+# EXTRAINCDIRS +=
 
 
 # Compiler flag to set the C Standard level.
@@ -101,7 +102,7 @@ CFLAGS += -Wstrict-prototypes
 #CFLAGS += -Wundef
 #CFLAGS += -Wunreachable-code
 #CFLAGS += -Wsign-compare
-CFLAGS += $(patsubst %,-I%,$(EXTRAINCDIRS))
+# CFLAGS += $(patsubst %,-I%,$(EXTRAINCDIRS))
 CFLAGS += $(CSTANDARD)
 CFLAGS += -Wno-discarded-qualifiers -Wno-unused-function -Wno-unused-variable -Wno-strict-prototypes -Wno-missing-prototypes
 CFLAGS += -Wno-pointer-sign -Wno-unused-value
@@ -129,7 +130,7 @@ CFLAGS += -Wa,-adhlns=$(addprefix $(OBJDIR)/,$(notdir $(<:%.c=%.lst)))
 #,--listing-cont-lines=100
 
 ASFLAGS += $(ADEFS) -Wa,-gstabs,-adhlns=$(addprefix $(OBJDIR)/,$(notdir $(<:%.S=%.lst)))
-ASFLAGS += $(patsubst %,-I%,$(EXTRAINCDIRS))
+# ASFLAGS += $(patsubst %,-I%,$(EXTRAINCDIRS))
 
 
 #---------------- Library Options ----------------
@@ -202,6 +203,20 @@ ALL_ASFLAGS = $(MCU_FLAGS) -I. -x assembler-with-cpp $(ASFLAGS)
 ###############################################################################
 
 RM = rm -f
+
+###############################################################################
+#                             Config for pqc-impl                             #
+###############################################################################
+
+SCHEME_PATH=$(SCHEME)/$(IMPL)
+SCHEME_FILE ?= $(subst /,_,$(SCHEME_PATH))
+TARGET ?= $(SCHEME_FILE)_$(TEST)
+
+MUPQ_NAMESPACE=$(shell echo PQCLEAN_$(SCHEME_FILE)_ | tr '[:lower:]' '[:upper:]' | tr -d '-')
+CDEFS += -DMUPQ_NAMESPACE=$(MUPQ_NAMESPACE)
+CFLAGS += -I$(SCHEME_PATH)
+SRC += $(wildcard $(SCHEME_PATH)/*.c)
+ASRC += $(wildcard $(SCHEME_PATH)/*.S)
 
 ###############################################################################
 #                                    Rules                                    #

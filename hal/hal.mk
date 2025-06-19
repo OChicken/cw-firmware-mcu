@@ -348,8 +348,8 @@ endif
   VPATH += :$(HALPATH):$(HALBASE)
 
   #Default stuff
-  EXTRAINCDIRS += $(HALPATH)
-  EXTRAINCDIRS += $(HALBASE)
+  CFLAGS += -I$(HALPATH)
+  CFLAGS += -I$(HALBASE)
   ifneq ($(EXTRAPATH),)
     ifeq ("$(wildcard $(HALPATH)/.gitignore)","")
     $(error Missing fw-extra submodule. See https://github.com/newaetech/chipwhisperer-fw-extra)

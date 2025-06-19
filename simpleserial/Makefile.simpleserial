@@ -1,6 +1,6 @@
 SRC += simpleserial.c
 VPATH += :$(FIRMWAREPATH)/simpleserial/
-EXTRAINCDIRS += $(FIRMWAREPATH)/simpleserial/
+CFLAGS += -I$(FIRMWAREPATH)/simpleserial/
 
 SS_VERS_ALLOWED = SS_VER_1_0 SS_VER_1_1 SS_VER_2_0 SS_VER_2_1
 
