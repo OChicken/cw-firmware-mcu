@@ -56,8 +56,15 @@ clean:
 # Listing of phony targets.
 .PHONY : begin sizeafter build ldscript elf hex bin eep lss sym clean
 
-$(TARGETS):
+$(TARGET_BUILD):
 	@$(MAKE) build \
+	    PLATFORM=$(PLATFORM) \
+	    SCHEME=$(word 1,$(subst -, ,$@)) \
+	    IMPL=$(word 2,$(subst -, ,$@)) \
+	    TEST=$(word 3,$(subst -, ,$@))
+
+$(TARGET_CLEAN):
+	@$(MAKE) clean \
 	    PLATFORM=$(PLATFORM) \
 	    SCHEME=$(word 1,$(subst -, ,$@)) \
 	    IMPL=$(word 2,$(subst -, ,$@)) \
