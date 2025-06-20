@@ -1,9 +1,10 @@
 #ifndef STM32F3_HAL_H
 #define STM32F3_HAL_H
 #include <stdint.h>
+//#include 
 
 //You probably don't need this from rest of code
-//#include "stm32f4_hal_lowlevel.h"
+#include "stm32f3xx_hal_conf.h"
 
 #ifdef  USE_FULL_ASSERT
 /**
