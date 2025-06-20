@@ -165,7 +165,7 @@ EXTRALIBDIRS =
 #  -Wl,...:     tell GCC to pass this to linker.
 #    -Map:      create map file
 #    --cref:    add cross reference to  map file
-LDFLAGS += -Wl,-Map=$(BUILD)/$(TARGET).map,--cref
+LDFLAGS += -Wl,-Map=$(BUILD)/$(TESTFILE).map,--cref
 LDFLAGS += $(EXTMEMOPTS)
 LDFLAGS += $(patsubst %,-L%,$(EXTRALIBDIRS))
 LDFLAGS += -lm
@@ -205,7 +205,7 @@ RM = rm -f
 
 SCHEME_PATH=$(SCHEME)/$(IMPL)
 SCHEME_FILE ?= $(subst /,_,$(SCHEME_PATH))
-TARGET ?= $(SCHEME_FILE)_$(TEST)
+TESTFILE = $(SCHEME_FILE)_$(TEST)
 
 MUPQ_NAMESPACE=$(shell echo PQCLEAN_$(SCHEME_FILE)_ | tr '[:lower:]' '[:upper:]' | tr -d '-')
 CDEFS += -DMUPQ_NAMESPACE=$(MUPQ_NAMESPACE)
