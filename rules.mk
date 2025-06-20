@@ -24,10 +24,84 @@
 # To rebuild project do "make clean" then "make all".
 #----------------------------------------------------------------------------
 
-# Flag to enable verbose output.
-VERBOSE ?=
+$(OBJDIR):
+	mkdir -p $(OBJDIR)
+
+$(OBJ): | $(OBJDIR)
 
 #============================================================================
+
+# Create preprocessed source for use in sending a bug report.
+%.i : %.c
+	@echo "   CC    $@ $<"
+	$(CC) -E $(MCU_FLAGS) -I. $(CFLAGS) $< -o $@
+
+# Compile: create assembler files from C source files.
+%.s : %.c
+	@echo "   CC    $@ $<"
+	$(CC) -S $(ALL_CFLAGS) $< -o $@
+
+lib: lib$(TARGET).a
+
+# Create ld script
+$(BUILD)/ldscript.ld: $(LDSCRIPT)
+	@echo "LDSCRIPT $@"
+	@[ -d $(@D) ] || mkdir -p $(@D)
+	@$(CC) -x assembler-with-cpp -E -Wp,-P $(ASFLAGS) $< -o $@
+
+# Compile: create object files from C source files.
+$(OBJDIR)/%.o : %.c $(OBJDIR)
+	@echo "   CC    $@ $<"
+	@[ -d $(@D) ] || mkdir -p $(@D)
+	@$(CC) -c $(ALL_CFLAGS) $< -o $@
+
+# Compile: create object files from C++ source files.
+$(OBJDIR)/%.o : %.cpp $(OBJDIR)
+	@echo "   CPP   $@ $<"
+	@[ -d $(@D) ] || mkdir -p $(@D)
+	@$(CXX) -c $(ALL_CFLAGS) $< -o $@
+
+# Assemble: create object files from assembler source files.
+$(OBJDIR)/%.o : %.S $(OBJDIR)
+	@echo "   AS    $@ $<"
+	@[ -d $(@D) ] || mkdir -p $(@D)
+	@$(CC) -c $(ALL_ASFLAGS) $< -o $@
+
+# Create library from object files.
+$(BUILD)/%.a: $(OBJ)
+	@echo "   AR    $@ $(OBJDIR)/*.o"
+	@$(AR) $@ $^
+
+# Link: create ELF output file from object files.
+$(BUILD)/%.elf: $(OBJ)
+	@echo "   LD    $@ $(OBJDIR)/*.o $(if $(VERBOSE), $(LDFLAGS),)"
+	@$(LD) $(ALL_CFLAGS) $^ --output $@ $(LDFLAGS)
+
+# Create load hex file for Flash from ELF output file.
+$(BUILD)/%.hex: $(BUILD)/%.elf
+	@echo "OBJCOPY  $@ $<"
+	@$(OBJCOPY) -O ihex -R .eeprom -R .fuse -R .lock -R .signature $< $@
+
+# Create load bin file for Flash from ELF output file.
+$(BUILD)/%.bin: $(BUILD)/%.elf
+	@echo "OBJCOPY  $@ $<"
+	@$(OBJCOPY) -O binary -R .eeprom -R .fuse -R .lock -R .signature $< $@
+
+# Create load file for EEPROM from ELF output file.
+$(BUILD)/%.eep: $(BUILD)/%.elf
+	@echo "OBJCOPY  $@ $<"
+	@$(OBJCOPY) -j .eeprom --set-section-flags=.eeprom="alloc,load" \
+	--change-section-lma .eeprom=0 --no-change-warnings -O ihex $< $@
+
+# Create extended listing file from ELF output file.
+$(BUILD)/%.lss: $(BUILD)/%.elf
+	@echo "OBJDUMP  $@ -h -S -z $<"
+	@$(OBJDUMP) -h -S -z $< > $@
+
+# Create a symbol table from ELF output file.
+$(BUILD)/%.sym: $(BUILD)/%.elf
+	@echo "   NM    $@ -n $<"
+	@$(NM) -n $< > $@
 
 # Change the build target to build a HEX file or a library.
 build: ldscript elf hex bin eep lss sym sizeafter
