@@ -41,8 +41,6 @@ $(OBJ): | $(OBJDIR)
 	@echo "   CC    $@ $<"
 	$(CC) -S $(ALL_CFLAGS) $< -o $@
 
-lib: lib$(TARGET).a
-
 # Create ld script
 $(BUILD)/ldscript.ld: $(LDSCRIPT)
 	@echo "LDSCRIPT $@"

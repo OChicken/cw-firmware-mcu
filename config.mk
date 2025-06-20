@@ -4,7 +4,7 @@
 VERBOSE ?=
 
 # Build files directory
-BUILD = build-$(PLATFORM)
+BUILD = build-$(TARGET)
 
 # Object files directory
 #     To put object files in current directory, use a dot (.), do NOT make
