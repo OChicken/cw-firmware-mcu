@@ -213,4 +213,44 @@ CFLAGS += -I$(SCHEME_PATH)
 SRC += $(wildcard $(SCHEME_PATH)/*.c)
 ASRC += $(wildcard $(SCHEME_PATH)/*.S)
 
-include $(FIRMWAREPATH)/hal/hal.mk
+###############################################################################
+#                                     HAL                                     #
+###############################################################################
+
+ifndef F_CPU
+F_CPU = 7372800
+endif
+
+ifeq ($(DEMO),SECCAN)
+	CFLAGS += -DSECCAN
+endif
+
+ifeq ($(MCU_CLK), INT)
+  CFLAGS += -DUSE_INTERNAL_CLK
+endif
+
+HAL = stm32f4
+PLTNAME = CW308T: STM32F4 Target
+
+HALPATH = $(FIRMWAREPATH)/hal/$(EXTRAPATH)
+HALBASE = $(FIRMWAREPATH)/hal
+VPATH += :$(HALPATH):$(HALBASE)
+
+  #Default stuff
+CFLAGS += -I$(HALPATH)
+CFLAGS += -I$(HALBASE)
+CFLAGS += -I$(HALPATH)/$(HAL)
+CFLAGS += -I$(HALPATH)/CMSIS/core
+CFLAGS += -I$(HALPATH)/CMSIS/device/$(HAL)
+CFLAGS += -I$(HALPATH)/driver/$(HAL)/Inc
+
+SRC += hal.c
+include $(HALPATH)/$(HAL)/$(HAL).mk
+CDEFS += -DHAL_TYPE=HAL_$(HAL) -DPLATFORM=$(PLATFORM)
+
+#ifneq ($(filter $(PLATFORM), $(FAMILY_ARM)),)
+CFLAGS += -DPLATFORM_ARM
+LDFLAGS += \
+	-Wl,--wrap=_sbrk \
+	-Wl,--wrap=_open
+#endif
