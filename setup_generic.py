@@ -35,7 +35,7 @@ def target_set(scope, SS_VER):
 
 def prog_set(platform):
     """Set program according to platform."""
-    if "STM" in platform or platform in ("CWLITEARM" "CWNANO"):
+    if "stm" in platform or platform in ("CWLITEARM" "CWNANO"):
         return cw.programmers.STM32FProgrammer
     elif platform in ("CW303" "CWLITEXMEGA"):
         return cw.programmers.XMEGAProgrammer
