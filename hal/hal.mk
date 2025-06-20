@@ -350,6 +350,11 @@ endif
   #Default stuff
   CFLAGS += -I$(HALPATH)
   CFLAGS += -I$(HALBASE)
+  CFLAGS += -I$(HALPATH)/$(HAL)
+  CFLAGS += -I$(HALPATH)/CMSIS/core
+  CFLAGS += -I$(HALPATH)/CMSIS/device/$(HAL)
+  CFLAGS += -I$(HALPATH)/driver/$(HAL)/Inc
+
   ifneq ($(EXTRAPATH),)
     ifeq ("$(wildcard $(HALPATH)/.gitignore)","")
     $(error Missing fw-extra submodule. See https://github.com/newaetech/chipwhisperer-fw-extra)
@@ -357,7 +362,7 @@ endif
   endif
 
   SRC += hal.c
-  include $(HALPATH)/$(HAL)/Makefile.$(HAL)
+  include $(HALPATH)/$(HAL)/$(HAL).mk
   CDEFS += -DHAL_TYPE=HAL_$(HAL) -DPLATFORM=$(PLATFORM)
 #endif
 

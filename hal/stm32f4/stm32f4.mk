@@ -7,11 +7,6 @@ SRC +=  stm32f4_hal.c \
 	stm32f4xx_hal_rcc.c \
 	stm32f4xx_hal_rcc_ex.c \
 	stm32f4xx_hal_uart.c
-CFLAGS += \
-	-I$(HALPATH)/stm32f4 \
-	-I$(HALPATH)/CMSIS/core \
-	-I$(HALPATH)/CMSIS/device/stm32f4 \
-	-I$(HALPATH)/driver/stm32f4/Inc
 
 ASRC += stm32f4_startup.S
 
