@@ -176,6 +176,7 @@ char getch(void);  // Receive single char, blocking
     #error "Unsupported HAL Type"
 #endif
 
+#if 0
 #if PLATFORM == CW308_MEGARF
     #undef trigger_setup
     #undef trigger_high
@@ -205,6 +206,7 @@ char getch(void);  // Receive single char, blocking
                                     *(pt+i) = AES_STATE; \
                                 }
     
+#endif
 #endif
 
 void led_ok(unsigned int status);
