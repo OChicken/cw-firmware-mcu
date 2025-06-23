@@ -8,6 +8,7 @@ SRC +=  stm32f4_hal.c \
 	stm32f4xx_hal_uart.c
 
 ASRC += stm32f4_startup.S
+LDSCRIPT = hal/$(TARGET)/LinkerScript.ld
 
 MCU_FLAGS = -mcpu=cortex-m4
 
@@ -37,5 +38,3 @@ endif
 ifeq ($(STM32F4_WLCSP), 1)
   CFLAGS += -DSTM32F4_WLCSP
 endif
-
-LDSCRIPT = $(HALPATH)/stm32f4/LinkerScript.ld

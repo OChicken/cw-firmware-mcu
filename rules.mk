@@ -65,7 +65,7 @@ $(OBJDIR)/%.o : %.S $(OBJDIR)
 	@[ -d $(@D) ] || mkdir -p $(@D)
 	@$(CC) -c $(ALL_ASFLAGS) $< -o $@
 
-$(BUILD)/lib$(TARGET).a: $(OBJ)
+$(BUILD)/lib$(TARGET).a: $(BUILD)/ldscript.ld $(OBJ)
 	@echo "   AR    $@ $(OBJDIR)/*.o"
 	@$(AR) $@ $^
 
