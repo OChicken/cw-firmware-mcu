@@ -18,6 +18,7 @@ VPATH += hal/$(TARGET)
 VPATH += hal/driver/$(TARGET)/Src
 
 # Default stuff
+CFLAGS += -Ihal
 CFLAGS += -Ihal/$(TARGET)
 CFLAGS += -Ihal/CMSIS/core
 CFLAGS += -Ihal/CMSIS/device/$(TARGET)

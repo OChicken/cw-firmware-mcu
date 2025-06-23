@@ -6,6 +6,7 @@
 
 include config.mk
 include hal/hal.mk
+include simpleserial/simpleserial.mk
 include rules.mk
 
 all: $(BUILD)/lib$(TARGET).a

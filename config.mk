@@ -67,10 +67,8 @@ CSTANDARD = -std=gnu99
 # Place -D or -U options here for C sources
 CDEFS += -DF_CPU=$(F_CPU)UL -DSS_VER_2_0=2 -DSS_VER_2_1=3 -DSS_VER_1_1=1 -DSS_VER_1_0=0
 
-ifeq ($(SS_VER),SS_VER_1_1)
-  CDEFS += -DSS_VER=SS_VER_1_1
-else ifeq ($(SS_VER),SS_VER_2_1)
-  CDEFS += -DSS_VER=SS_VER_2_1
+ifneq ($(filter $(SS_VER), SS_VER_1_1 SS_VER_2_1),)
+  CDEFS += -DSS_VER=$(SS_VER)
 else
   $(error Empty or unsupported SS_VER. Known SS_VER: SS_VER_1_1, SS_VER_2_1)
 endif
@@ -224,5 +222,7 @@ TESTFILE = $(SCHEME_FILE)_$(TEST)
 MUPQ_NAMESPACE=$(shell echo PQCLEAN_$(SCHEME_FILE)_ | tr '[:lower:]' '[:upper:]' | tr -d '-')
 CDEFS += -DMUPQ_NAMESPACE=$(MUPQ_NAMESPACE)
 CFLAGS += -I$(SCHEME_PATH)
+CFLAGS += -I$(FIRMWAREPATH)/hal
+CFLAGS += -I$(FIRMWAREPATH)/simpleserial/
 SRC += $(wildcard $(SCHEME_PATH)/*.c)
 ASRC += $(wildcard $(SCHEME_PATH)/*.S)
