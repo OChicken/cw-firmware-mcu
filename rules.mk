@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: Apache-2.0 or CC0-1.0
+
 # Hey Emacs, this is a -*- makefile -*-
 #----------------------------------------------------------------------------
 #
@@ -48,7 +50,11 @@ $(BUILD)/ldscript.ld: $(LDSCRIPT)
 	@$(CC) -x assembler-with-cpp -E -Wp,-P $(ASFLAGS) $< -o $@
 
 # Compile: create object files from C source files.
+ifeq ($(FIRMWAREPATH),)
+$(OBJDIR)/%.o : %.c $(OBJDIR)
+else
 $(OBJDIR)/%.o : %.c | $(OBJDIR)
+endif
 	@echo "   CC    $@ $<"
 	@[ -d $(@D) ] || mkdir -p $(@D)
 	@$(CC) -c $(ALL_CFLAGS) $< -o $@
@@ -65,10 +71,13 @@ $(OBJDIR)/%.o : %.S $(OBJDIR)
 	@[ -d $(@D) ] || mkdir -p $(@D)
 	@$(CC) -c $(ALL_ASFLAGS) $< -o $@
 
-$(BUILD)/lib$(TARGET).a: $(BUILD)/ldscript.ld $(OBJ)
+$(BUILD)/lib$(TARGET)-$(SS_VER).a: $(BUILD)/ldscript.ld $(OBJ)
 	@echo "   AR    $@ $(OBJDIR)/*.o"
 	@$(AR) $@ $^
 
+$(BUILD)/lib$(TARGET).a: $(BUILD)/lib$(TARGET)-$(SS_VER).a
+
+$(BUILD)/lib$(SCHEME_FILE).a: $(OBJ)
 	@echo "   AR    $@ $(OBJDIR)/*.o"
 	@$(AR) $@ $^
 

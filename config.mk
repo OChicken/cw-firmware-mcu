@@ -67,6 +67,13 @@ CSTANDARD = -std=gnu99
 # Place -D or -U options here for C sources
 CDEFS += -DF_CPU=$(F_CPU)UL -DSS_VER_2_0=2 -DSS_VER_2_1=3 -DSS_VER_1_1=1 -DSS_VER_1_0=0
 
+ifeq ($(SS_VER),SS_VER_1_1)
+  CDEFS += -DSS_VER=SS_VER_1_1
+else ifeq ($(SS_VER),SS_VER_2_1)
+  CDEFS += -DSS_VER=SS_VER_2_1
+else
+  $(error Empty or unsupported SS_VER. Known SS_VER: SS_VER_1_1, SS_VER_2_1)
+endif
 
 # Place -D or -U options here for ASM sources
 ADEFS += -DF_CPU=$(F_CPU)
@@ -203,6 +210,7 @@ OBJDUMP = arm-none-eabi-objdump
 SIZE = arm-none-eabi-size
 AR = arm-none-eabi-ar rcs
 NM = arm-none-eabi-nm
+CP = cp -p
 RM = rm -f
 
 ###############################################################################
