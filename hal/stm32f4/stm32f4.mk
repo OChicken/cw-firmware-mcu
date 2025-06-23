@@ -1,4 +1,3 @@
-VPATH += $(HALPATH)/stm32f4 $(HALPATH)/driver/stm32f4/Src
 SRC +=  stm32f4_hal.c \
 	stm32f4_sysmem.c \
 	stm32f4xx_hal_rng.c \

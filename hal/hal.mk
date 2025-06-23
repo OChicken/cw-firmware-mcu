@@ -15,7 +15,10 @@ endif
 
 HALPATH = $(FIRMWAREPATH)/hal/$(EXTRAPATH)
 HALBASE = $(FIRMWAREPATH)/hal
-VPATH += :$(HALPATH):$(HALBASE)
+
+VPATH += hal
+VPATH += hal/$(TARGET)
+VPATH += hal/driver/$(TARGET)/Src
 
   #Default stuff
 CFLAGS += -I$(HALPATH)
