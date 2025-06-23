@@ -29,7 +29,9 @@
 $(OBJDIR):
 	mkdir -p $(OBJDIR)
 
-OBJ := $(addprefix $(OBJDIR)/,$(SRC:.c=.o))
+OBJ += $(addprefix $(OBJDIR)/,$(SRC:.c=.o))
+OBJ += $(addprefix $(OBJDIR)/,$(CPPSRC:.cpp=.o))
+OBJ += $(addprefix $(OBJDIR)/,$(ASRC:.S=.o))
 
 #============================================================================
 
