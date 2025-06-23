@@ -202,12 +202,12 @@ ALL_ASFLAGS = $(MCU_FLAGS) -I. -x assembler-with-cpp $(ASFLAGS)
 ###############################################################################
 
 CC = arm-none-eabi-gcc
+CXX = arm-none-eabi-g++
 OBJCOPY = arm-none-eabi-objcopy
 OBJDUMP = arm-none-eabi-objdump
 SIZE = arm-none-eabi-size
 AR = arm-none-eabi-ar rcs
 NM = arm-none-eabi-nm
-CP = cp -p
 RM = rm -f
 
 include $(FIRMWAREPATH)/hal/hal.mk

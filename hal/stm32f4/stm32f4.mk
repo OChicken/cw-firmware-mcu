@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: Apache-2.0 or CC0-1.0
+
 SRC +=  stm32f4_hal.c \
 	stm32f4_sysmem.c \
 	stm32f4xx_hal_rng.c \

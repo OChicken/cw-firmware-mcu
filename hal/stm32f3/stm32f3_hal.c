@@ -62,6 +62,11 @@ void platform_init(void)
   HAL_GPIO_WritePin(GPIOC, GPIO_PIN_13, SET);
   HAL_GPIO_WritePin(GPIOC, GPIO_PIN_14, SET);
 #endif
+
+	/* Enable cycle counter */
+	CoreDebug->DEMCR |= CoreDebug_DEMCR_TRCENA_Msk; // Enable trace
+	DWT->CTRL  |= DWT_CTRL_CYCCNTENA_Msk;// Enable cycle counter
+
 }
 
 void init_uart(void)
