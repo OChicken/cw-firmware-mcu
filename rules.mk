@@ -48,7 +48,7 @@ $(BUILD)/ldscript.ld: $(LDSCRIPT)
 	@$(CC) -x assembler-with-cpp -E -Wp,-P $(ASFLAGS) $< -o $@
 
 # Compile: create object files from C source files.
-$(OBJDIR)/%.o : %.c $(OBJDIR)
+$(OBJDIR)/%.o : %.c | $(OBJDIR)
 	@echo "   CC    $@ $<"
 	@[ -d $(@D) ] || mkdir -p $(@D)
 	@$(CC) -c $(ALL_CFLAGS) $< -o $@
