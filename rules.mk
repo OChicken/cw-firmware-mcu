@@ -27,7 +27,7 @@
 $(OBJDIR):
 	mkdir -p $(OBJDIR)
 
-$(OBJ): | $(OBJDIR)
+OBJ := $(addprefix $(OBJDIR)/,$(SRC:.c=.o))
 
 #============================================================================
 
@@ -67,6 +67,10 @@ $(OBJDIR)/%.o : %.S $(OBJDIR)
 
 # Create library from object files.
 $(BUILD)/%.a: $(OBJ)
+$(BUILD)/lib$(TARGET).a: $(OBJ)
+	@echo "   AR    $@ $(OBJDIR)/*.o"
+	@$(AR) $@ $^
+
 	@echo "   AR    $@ $(OBJDIR)/*.o"
 	@$(AR) $@ $^
 
