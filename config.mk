@@ -116,7 +116,6 @@ CFLAGS += -fdiagnostics-color=always
 CFLAGS += $(CFLAGS_LAST)
 
 # has to come after we hijack for CPP flags
-CFLAGS += -Wa,-adhlns=$(addprefix $(OBJDIR)/,$(notdir $(<:%.c=%.lst)))
 
 
 #---------------- Assembler Options ----------------

@@ -50,6 +50,7 @@ $(BUILD)/ldscript.ld: $(LDSCRIPT)
 	@$(CC) -x assembler-with-cpp -E -Wp,-P $(ASFLAGS) $< -o $@
 
 # Compile: create object files from C source files.
+$(OBJDIR)/%.o: CFLAGS += -Wa,-adhlns=$(@:.o=.lst)
 ifeq ($(FIRMWAREPATH),)
 $(OBJDIR)/%.o : %.c $(OBJDIR)
 else
