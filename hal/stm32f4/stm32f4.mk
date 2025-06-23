@@ -8,7 +8,7 @@ SRC +=  stm32f4_hal.c \
 	stm32f4xx_hal_uart.c
 
 ASRC += stm32f4_startup.S
-LDSCRIPT = hal/$(TARGET)/LinkerScript.ld
+LDSCRIPT = $(FIRMWAREPATH)/hal/$(TARGET)/LinkerScript.ld
 
 MCU_FLAGS = -mcpu=cortex-m4
 
