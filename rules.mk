@@ -127,6 +127,8 @@ clean:
 	@$(RM) $(BUILD)/*.a
 	@$(RM) -r $(OBJDIR)/*.o
 	@$(RM) -r $(OBJDIR)/*.lst
+	@$(RM) -r $(OBJDIR)/$(SCHEME_PATH)/*.o
+	@$(RM) -r $(OBJDIR)/$(SCHEME_PATH)/*.lst
 
 # Listing of phony targets.
 .PHONY : all sizeafter build ldscript elf hex bin eep lss sym clean
