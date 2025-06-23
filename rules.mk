@@ -74,16 +74,6 @@ $(OBJDIR)/%.o : %.S $(OBJDIR)
 	@[ -d $(@D) ] || mkdir -p $(@D)
 	@$(CC) -c $(ALL_ASFLAGS) $< -o $@
 
-$(BUILD)/lib$(TARGET)-$(SS_VER).a: $(BUILD)/ldscript.ld $(OBJ)
-	@echo "   AR    $@ $(OBJDIR)/*.o"
-	@$(AR) $@ $^
-
-$(BUILD)/lib$(TARGET).a: $(BUILD)/lib$(TARGET)-$(SS_VER).a
-
-$(BUILD)/lib$(SCHEME_FILE).a: $(OBJ)
-	@echo "   AR    $@ $(OBJDIR)/*.o"
-	@$(AR) $@ $^
-
 # Link: create ELF output file from object files.
 $(BUILD)/%.elf: $(OBJ)
 	@echo "   LD    $@ $(OBJDIR)/*.o $(if $(VERBOSE), $(LDFLAGS),)"
