@@ -65,8 +65,6 @@ $(OBJDIR)/%.o : %.S $(OBJDIR)
 	@[ -d $(@D) ] || mkdir -p $(@D)
 	@$(CC) -c $(ALL_ASFLAGS) $< -o $@
 
-# Create library from object files.
-$(BUILD)/%.a: $(OBJ)
 $(BUILD)/lib$(TARGET).a: $(OBJ)
 	@echo "   AR    $@ $(OBJDIR)/*.o"
 	@$(AR) $@ $^
@@ -127,10 +125,12 @@ clean:
 	@$(foreach suffix, .hex .eep .bin .cof .elf .map .sym .lss, \
 		$(RM) $(BUILD)/$(TESTFILE)$(suffix);)
 	@$(RM) $(BUILD)/ldscript.ld
-	@$(RM) -r $(BUILD)/$(OBJDIR)
+	@$(RM) $(BUILD)/*.a
+	@$(RM) -r $(OBJDIR)/*.o
+	@$(RM) -r $(OBJDIR)/*.lst
 
 # Listing of phony targets.
-.PHONY : begin sizeafter build ldscript elf hex bin eep lss sym clean
+.PHONY : all sizeafter build ldscript elf hex bin eep lss sym clean
 
 $(TESTFILE_BUILD):
 	@$(MAKE) build \

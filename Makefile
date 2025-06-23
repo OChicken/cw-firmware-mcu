@@ -7,5 +7,3 @@ include hal/hal.mk
 include rules.mk
 
 all: $(BUILD)/lib$(TARGET).a
-
-all: lib$(TARGET).a
