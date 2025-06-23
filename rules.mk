@@ -53,11 +53,7 @@ $(BUILD)/ldscript.ld: $(LDSCRIPT)
 
 # Compile: create object files from C source files.
 $(OBJDIR)/%.o: CFLAGS += -Wa,-adhlns=$(@:.o=.lst)
-ifeq ($(FIRMWAREPATH),)
-$(OBJDIR)/%.o : %.c $(OBJDIR)
-else
 $(OBJDIR)/%.o : %.c | $(OBJDIR)
-endif
 	@echo "   CC    $@ $<"
 	@[ -d $(@D) ] || mkdir -p $(@D)
 	@$(CC) -c $(ALL_CFLAGS) $< -o $@
@@ -69,7 +65,8 @@ $(OBJDIR)/%.o : %.cpp $(OBJDIR)
 	@$(CXX) -c $(ALL_CFLAGS) $< -o $@
 
 # Assemble: create object files from assembler source files.
-$(OBJDIR)/%.o : %.S $(OBJDIR)
+$(OBJDIR)/%.o: ASFLAGS += -Wa,-adhlns=$(@:.o=.lst)
+$(OBJDIR)/%.o : %.S | $(OBJDIR)
 	@echo "   AS    $@ $<"
 	@[ -d $(@D) ] || mkdir -p $(@D)
 	@$(CC) -c $(ALL_ASFLAGS) $< -o $@
