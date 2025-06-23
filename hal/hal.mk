@@ -13,23 +13,18 @@ ifeq ($(MCU_CLK), INT)
   CFLAGS += -DUSE_INTERNAL_CLK
 endif
 
-HALPATH = $(FIRMWAREPATH)/hal/$(EXTRAPATH)
-HALBASE = $(FIRMWAREPATH)/hal
-
 VPATH += hal
 VPATH += hal/$(TARGET)
 VPATH += hal/driver/$(TARGET)/Src
 
-  #Default stuff
-CFLAGS += -I$(HALPATH)
-CFLAGS += -I$(HALBASE)
-CFLAGS += -I$(HALPATH)/$(TARGET)
-CFLAGS += -I$(HALPATH)/CMSIS/core
-CFLAGS += -I$(HALPATH)/CMSIS/device/$(TARGET)
-CFLAGS += -I$(HALPATH)/driver/$(TARGET)/Inc
+# Default stuff
+CFLAGS += -Ihal/$(TARGET)
+CFLAGS += -Ihal/CMSIS/core
+CFLAGS += -Ihal/CMSIS/device/$(TARGET)
+CFLAGS += -Ihal/driver/$(TARGET)/Inc
 
 SRC += hal.c
-include $(HALPATH)/$(TARGET)/$(TARGET).mk
+include hal/$(TARGET)/$(TARGET).mk
 CDEFS += -DHAL_TYPE=HAL_$(TARGET) -DTARGET=$(TARGET)
 
 #ifneq ($(filter $(PLATFORM), $(FAMILY_ARM)),)
