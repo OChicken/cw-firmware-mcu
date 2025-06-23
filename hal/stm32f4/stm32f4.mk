@@ -11,13 +11,6 @@ ASRC += stm32f4_startup.S
 
 MCU_FLAGS = -mcpu=cortex-m4
 
-CC = arm-none-eabi-gcc
-OBJCOPY = arm-none-eabi-objcopy
-OBJDUMP = arm-none-eabi-objdump
-SIZE = arm-none-eabi-size
-AR = arm-none-eabi-ar rcs
-NM = arm-none-eabi-nm
-
 #Output Format = Binary for this target
 FORMAT = binary
 
