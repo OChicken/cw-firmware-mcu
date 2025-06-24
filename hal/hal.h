@@ -228,8 +228,5 @@ uint64_t hal_get_time(void);
 size_t hal_get_stack_size(void);
 void hal_spraystack(void);
 size_t hal_checkstack(void);
-/* from /pqm4/mupq/common/sendfn.h *******************************************/
-void hal_send_unsigned(const char *s, unsigned int c);
-void hal_send_unsignedll(const char *s, unsigned long long c);
 
 #endif //HAL_H_
