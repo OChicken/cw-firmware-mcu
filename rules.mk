@@ -135,14 +135,14 @@ clean:
 
 $(TESTFILE_BUILD):
 	@$(MAKE) build \
-	    PLATFORM=$(PLATFORM) \
+	    TARGET=$(TARGET) \
 	    SCHEME=$(word 1,$(subst -, ,$@)) \
 	    IMPL=$(word 2,$(subst -, ,$@)) \
 	    TEST=$(word 3,$(subst -, ,$@))
 
 $(TESTFILE_CLEAN):
 	@$(MAKE) clean \
-	    PLATFORM=$(PLATFORM) \
+	    TARGET=$(TARGET) \
 	    SCHEME=$(word 1,$(subst -, ,$@)) \
 	    IMPL=$(word 2,$(subst -, ,$@)) \
 	    TEST=$(word 3,$(subst -, ,$@))
