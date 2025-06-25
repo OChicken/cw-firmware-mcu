@@ -147,9 +147,12 @@ $(TESTFILE_CLEAN):
 	    IMPL=$(word 2,$(subst -, ,$@)) \
 	    TEST=$(word 3,$(subst -, ,$@))
 
-$(info target: $(TARGET))
-$(info test file: $(TESTFILE))
-$(info simple serial version: $(SS_VER))
+$(info +--------------------------------------------------------)
+$(info + target: $(TARGET))
+$(info + test file: $(TESTFILE))
+$(info + simple serial version: $(SS_VER))
+$(info + optimization level: $(OPT))
+$(info +--------------------------------------------------------)
 
 platform-family-filter:  # there is only one left: CW308_AURIX
 	$(info $(filter-out $(FAMILY_XMEGA), \
