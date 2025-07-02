@@ -138,7 +138,6 @@ HW = [hw8(n) for n in range(256)]
 #                                Plotting Setup                               #
 ###############################################################################
 
-plt.rc('figure', figsize=(4, 3))
 plt.rc('font', size=8)
 plt.rc('xtick', labelsize=8)
 plt.rc('ytick', labelsize=8)
