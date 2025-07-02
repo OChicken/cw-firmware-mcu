@@ -22,5 +22,5 @@ CFLAGS += -mthumb -mfloat-abi=soft -fmessage-length=0 -ffunction-sections
 CPPFLAGS += -mthumb -mfloat-abi=soft -fmessage-length=0 -ffunction-sections
 ASFLAGS += -mthumb -mfloat-abi=soft -fmessage-length=0 -ffunction-sections
 
-CDEFS += -DSTM32F303xC -DSTM32F3 -DSTM32 -DDEBUG
-CPPDEFS += -DSTM32F303xC -DSTM32F3 -DSTM32 -DDEBUG
+CDEFS += -DSTM32F303x8 -DSTM32F3 -DSTM32 -DDEBUG
+CPPDEFS += -DSTM32F303x8 -DSTM32F3 -DSTM32 -DDEBUG
