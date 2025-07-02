@@ -1,16 +1,19 @@
 # SPDX-License-Identifier: Apache-2.0 or CC0-1.0
 
-CDEFS += -DSTM32F415RGTx -DSTM32F4 -DSTM32 -DDEBUG -DSTM32F415xx
-CPPDEFS += -DSTM32F415RGTx -DSTM32F4 -DSTM32 -DDEBUG
+CDEFS   += -DSTM32F405xx -DSTM32F4 -DSTM32 -DDEBUG
+CPPDEFS += -DSTM32F405xx -DSTM32F4 -DSTM32 -DDEBUG
 
 SRC +=  stm32f4_hal.c \
 	stm32f4_sysmem.c \
 	stm32f4xx_hal_rng.c \
-	stm32f4xx_hal_cryp.c \
 	stm32f4xx_hal_gpio.c \
 	stm32f4xx_hal_rcc.c \
 	stm32f4xx_hal_rcc_ex.c \
 	stm32f4xx_hal_uart.c
+
+ifneq ($(filter $(CDEFS), -DSTM32F415xx),)
+  SRC += stm32f4xx_hal_cryp.c
+endif
 
 ASRC += stm32f4_startup.S
 LDSCRIPT = $(FIRMWAREPATH)/hal/$(TARGET)/LinkerScript.ld

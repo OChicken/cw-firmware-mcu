@@ -112,8 +112,10 @@
 #include "stm32f4xx_hal_dma.h"
 #include "stm32f4xx_hal_uart.h"
 #include "stm32f4xx_hal_flash.h"
-#include "stm32f4xx_hal_cryp.h"
 #include "stm32f4xx_hal_rng.h"
+#ifdef STM32F415xx
+#include "stm32f4xx_hal_cryp.h"
+#endif
 
 #define assert_param(expr) ((void)0U)
 

@@ -5,8 +5,10 @@
 RNG_HandleTypeDef RngHandle;
 UART_HandleTypeDef UartHandle;
 
+#ifdef STM32F415xx
 uint32_t hw_key[16];
 static CRYP_HandleTypeDef cryp;
+#endif
 
 uint32_t HAL_GetTick(void)
 {
@@ -198,6 +200,8 @@ uint32_t get_rand(void)
   	return next_rand;
 }
 
+#ifdef STM32F415xx
+
 void HW_AES128_Init(void)
 {
 	cryp.Instance = CRYP;
@@ -237,3 +241,5 @@ void HW_AES128_Dec(uint8_t *pt)
      HAL_CRYP_Init(&cryp);
      HAL_CRYP_Decrypt(&cryp, (uint32_t *)pt, 16, (uint32_t *)pt, 1000);
 }
+
+#endif
