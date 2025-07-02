@@ -1,5 +1,8 @@
 # SPDX-License-Identifier: Apache-2.0 or CC0-1.0
 
+CDEFS += -DSTM32F415RGTx -DSTM32F4 -DSTM32 -DDEBUG -DSTM32F415xx
+CPPDEFS += -DSTM32F415RGTx -DSTM32F4 -DSTM32 -DDEBUG
+
 SRC +=  stm32f4_hal.c \
 	stm32f4_sysmem.c \
 	stm32f4xx_hal_rng.c \
@@ -28,10 +31,6 @@ else
   CPPFLAGS += -mthumb -mfloat-abi=hard -mfpu=fpv4-sp-d16 -fmessage-length=0 -ffunction-sections
   ASFLAGS += -mthumb -mfloat-abi=hard -mfpu=fpv4-sp-d16 -fmessage-length=0 -ffunction-sections
 endif
-
-
-CDEFS += -DSTM32F415RGTx -DSTM32F4 -DSTM32 -DDEBUG -DSTM32F415xx
-CPPDEFS += -DSTM32F415RGTx -DSTM32F4 -DSTM32 -DDEBUG
 
 ifeq ($(MCU_CLK), INT)
   CFLAGS += -DUSE_INTERNAL_CLK
