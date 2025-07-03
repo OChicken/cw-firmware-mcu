@@ -160,6 +160,7 @@ void trigger_setup(void)
 	GpioInit.Speed     = GPIO_SPEED_FREQ_HIGH;
 	HAL_GPIO_Init(GPIOA, &GpioInit);
 #endif
+	HAL_GPIO_WritePin(GPIOA, GPIO_PIN_12, RESET);
 }
 void trigger_high(void)
 {
