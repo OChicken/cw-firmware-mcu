@@ -26,6 +26,7 @@ void platform_init(void)
 #endif
 
 #ifdef USE_INTERNAL_CLK
+#pragma message "init by USE_INTERNAL_CLK settings"
      RCC_OscInitTypeDef RCC_OscInitStruct;
      RCC_OscInitStruct.OscillatorType = RCC_OSCILLATORTYPE_HSI;
      RCC_OscInitStruct.HSEState       = RCC_HSE_OFF;
@@ -47,6 +48,7 @@ void platform_init(void)
      uint32_t flash_latency = 0;
      HAL_RCC_ClockConfig(&RCC_ClkInitStruct, flash_latency);
 #elif USE_PLL
+#pragma message "init by USE_PLL settings"
 	RCC_OscInitTypeDef RCC_OscInitStruct;
 	RCC_OscInitStruct.OscillatorType = RCC_OSCILLATORTYPE_HSE | RCC_OSCILLATORTYPE_HSI;
 	RCC_OscInitStruct.HSEState       = RCC_HSE_BYPASS;
@@ -71,6 +73,7 @@ void platform_init(void)
     FLASH->ACR |= 0b111 << 8; //enable ART acceleration
 
 #else
+#pragma message "init by default settings"
 	RCC_OscInitTypeDef RCC_OscInitStruct;
 	RCC_OscInitStruct.OscillatorType = RCC_OSCILLATORTYPE_HSE | RCC_OSCILLATORTYPE_HSI;
 	RCC_OscInitStruct.HSEState       = RCC_HSE_BYPASS;
