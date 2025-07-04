@@ -108,4 +108,14 @@
 //#define STM32F303xC
 #include "stm32f3xx.h"
 
+#include "stm32f3xx_hal_conf.h"
+#include "stm32f3xx_hal_rcc.h"
+#include "stm32f3xx_hal_gpio.h"
+#include "stm32f3xx_hal_dma.h"
+#include "stm32f3xx_hal_uart.h"
+#include "stm32f3xx_hal_flash.h"
+#include "stm32f3xx_hal_cortex.h"
+
+#define assert_param(expr) ((void)0U)
+
 #endif

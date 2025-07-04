@@ -1,11 +1,8 @@
 
 #include "stm32f3_hal.h"
 #include "stm32f3xx_hal_conf.h"
-#include "stm32f3xx_hal_rcc.h"
-#include "stm32f3xx_hal_gpio.h"
-#include "stm32f3xx_hal_dma.h"
-#include "stm32f3xx_hal_uart.h"
 
+uint32_t SystemCoreClock = 8000000U;
 UART_HandleTypeDef UartHandle;
 
 
