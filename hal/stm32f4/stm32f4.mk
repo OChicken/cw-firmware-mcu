@@ -5,6 +5,7 @@ CPPDEFS += -DSTM32F405xx -DSTM32F4 -DSTM32 -DDEBUG
 
 SRC +=  stm32f4_hal.c \
 	stm32f4_sysmem.c \
+	stm32f4xx_hal.c \
 	stm32f4xx_hal_rng.c \
 	stm32f4xx_hal_gpio.c \
 	stm32f4xx_hal_rcc.c \
