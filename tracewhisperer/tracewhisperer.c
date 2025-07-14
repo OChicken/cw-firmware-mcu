@@ -206,7 +206,7 @@ void trigger_low_pcsamp(void)
 }
 
 
-uint8_t info(uint8_t* x, uint8_t len)
+__attribute__((weak)) uint8_t info(uint8_t* x, uint8_t len)
 {
 	hal_send_str("Compiled on ");
 	hal_send_str(__DATE__);
