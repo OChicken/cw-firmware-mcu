@@ -70,6 +70,7 @@ def scope_reset(scope, platform):
 
 
 def hardware_setup(filename, platform, ss_ver, program):
+    """Set up the MCU."""
     scope = cw.scope()
 
     if not scope.connectStatus:
@@ -91,6 +92,44 @@ def hardware_setup(filename, platform, ss_ver, program):
         print("The target is NOT programmed; it's original setting is kept 😗")
 
     return scope, target
+
+
+def tracewhisperer_husky_setup(scope, target, ADDR0, ADDR1):
+    """Set up the TraceWhisperer on Husky."""
+    scope.trace.target = target
+    trace = scope.trace
+    trace.enabled = True
+    # SWO
+    trace.clock.fe_clock_src = 'target_clock'  # default: usb_clock
+    assert trace.clock.fe_clock_alive, \
+           "Hmm, the clock you chose doesn't seem to be active."
+    trace.trace_mode = 'SWO'  # default: 'parallel'
+    trace.jtag_to_swd()  # switch target into SWO mode
+    # Now the complicated bit:
+    acpr = 0
+    trigger_freq_mul = 8
+    trace.clock.swo_clock_freq = scope.clock.clkgen_freq * trigger_freq_mul
+    trace.target_registers.TPI_ACPR = acpr
+    trace.swo_div = trigger_freq_mul * (acpr + 1)
+    assert trace.clock.swo_clock_locked, "Trigger/UART clock not locked"
+    assert scope.userio.status & 0x4, "SWO line not high"
+    # Disable sync frames for SWO
+    trace.target_registers.DWT_CTRL = 0x40000021
+    # Trigger trace capture from target FW
+    trace.capture.trigger_source = 'firmware trigger'
+    # What to capture
+    trace.capture.raw = False
+    # match on any PC match (isync) trace packet
+    trace.set_pattern_match(0, [3, 8, 32])
+    # enable matching rule:
+    trace.capture.rules_enabled = [0]
+    assert trace.capture.trigger_source == 'firmware trigger'
+    assert trace.capture.mode == 'while_trig'
+    # Set PC addresses to match on
+    trace.set_isync_matches(addr0=ADDR0, addr1=ADDR1, match='both')
+    # Enable or disable periodic PC sampling
+    trace.set_periodic_pc_sampling(enable=0)
+    return trace
 
 
 ###############################################################################
