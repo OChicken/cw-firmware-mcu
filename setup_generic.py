@@ -94,7 +94,7 @@ def hardware_setup(filename, platform, ss_ver, program):
     return scope, target
 
 
-def tracewhisperer_husky_setup(scope, target, ADDR0, ADDR1):
+def tracewhisperer_husky_setup(scope, target):
     """Set up the TraceWhisperer on Husky."""
     scope.trace.target = target
     trace = scope.trace
@@ -126,7 +126,7 @@ def tracewhisperer_husky_setup(scope, target, ADDR0, ADDR1):
     assert trace.capture.trigger_source == 'firmware trigger'
     assert trace.capture.mode == 'while_trig'
     # Set PC addresses to match on
-    trace.set_isync_matches(addr0=ADDR0, addr1=ADDR1, match='both')
+    # trace.set_isync_matches(addr0=ADDR0, addr1=ADDR1, match='both')
     # Enable or disable periodic PC sampling
     trace.set_periodic_pc_sampling(enable=0)
     return trace
