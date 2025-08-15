@@ -3,7 +3,7 @@
 """Helper scripts generic setup."""
 
 import chipwhisperer as cw
-import matplotlib.pyplot as plt
+# import matplotlib.pyplot as plt
 import time
 import re
 
@@ -177,7 +177,9 @@ HW = [hw8(n) for n in range(256)]
 #                                Plotting Setup                               #
 ###############################################################################
 
+"""
 plt.rc('font', size=8)
 plt.rc('xtick', labelsize=8)
 plt.rc('ytick', labelsize=8)
 plt.rc('figure', titlesize=12)
+"""
