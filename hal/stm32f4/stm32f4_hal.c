@@ -6,7 +6,7 @@ RNG_HandleTypeDef RngHandle;
 UART_HandleTypeDef UartHandle;
 
 #ifdef STM32F415xx
-uint32_t hw_key[16];
+uint8_t hw_key[16];
 static CRYP_HandleTypeDef cryp;
 #endif
 
@@ -228,7 +228,7 @@ void HW_AES128_Init(void)
 	HAL_CRYP_Init(&cryp);
 }
 
-void HW_AES128_LoadKey(uint32_t* key)
+void HW_AES128_LoadKey(uint8_t* key)
 {
 	for(int i = 0; i < 16; i++)
 	{
@@ -243,7 +243,7 @@ void HW_AES128_Enc_pretrigger(uint8_t* pt)
 
 void HW_AES128_Enc(uint8_t* pt)
 {
-    HAL_CRYP_Encrypt(&cryp, (uint32_t *)pt, 16, (uint32_t *)pt, 1000);
+    HAL_CRYP_AESECB_Encrypt(&cryp, pt, 16, pt, 1000);
 }
 
 void HW_AES128_Enc_posttrigger(uint8_t* pt)
@@ -254,7 +254,7 @@ void HW_AES128_Enc_posttrigger(uint8_t* pt)
 void HW_AES128_Dec(uint8_t *pt)
 {
      HAL_CRYP_Init(&cryp);
-     HAL_CRYP_Decrypt(&cryp, (uint32_t *)pt, 16, (uint32_t *)pt, 1000);
+     HAL_CRYP_AESECB_Decrypt(&cryp, pt, 16, pt, 1000);
 }
 
 #endif

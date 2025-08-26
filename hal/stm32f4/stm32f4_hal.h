@@ -18,7 +18,7 @@ void trigger_high(void);
 
 #ifdef STM32F415xx
 void HW_AES128_Init(void);
-void HW_AES128_LoadKey(uint32_t* key);
+void HW_AES128_LoadKey(uint8_t* key);
 void HW_AES128_Enc_pretrigger(uint8_t* pt);
 void HW_AES128_Enc(uint8_t* pt);
 void HW_AES128_Enc_posttrigger(uint8_t* pt);
