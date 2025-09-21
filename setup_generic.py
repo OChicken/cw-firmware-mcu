@@ -94,6 +94,18 @@ def hardware_setup(filename, platform, ss_ver, program):
     return scope, target
 
 
+def clkgen_freq_setup(scope, target, mcu_freq):
+    """Set clkgen_freq to mcu_freq and adjust target.baud accordingly."""
+    clkgen_freq0 = scope.clock.clkgen_freq
+    scope.clock.clkgen_freq = mcu_freq
+    print(f"scope.clock.clkgen_freq changed from {clkgen_freq0} "
+          f"to {scope.clock.clkgen_freq}")
+    target_baud0 = target.baud
+    target.baud = int(target_baud0 *
+                      (scope.clock.clkgen_freq / clkgen_freq0))
+    print(f"target.baud changed from {target_baud0} to {target.baud}")
+
+
 def tracewhisperer_husky_setup(scope, target):
     """Set up the TraceWhisperer on Husky."""
     scope.trace.target = target
