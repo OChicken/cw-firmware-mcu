@@ -37,7 +37,7 @@ def prog_set(platform):
     """Set program according to platform."""
     if "stm" in platform or platform in ("CWLITEARM" "CWNANO"):
         return cw.programmers.STM32FProgrammer
-    elif platform in ("CW303" "CWLITEXMEGA"):
+    elif platform == "xmega" or platform in ("CW303" "CWLITEXMEGA"):
         return cw.programmers.XMEGAProgrammer
     elif "neorv32" in platform.lower():
         return cw.programmers.NEORV32Programmer
