@@ -10,6 +10,16 @@ uint8_t hw_key[16];
 static CRYP_HandleTypeDef cryp;
 #endif
 
+/* from pqm4/common/test.c ***************************************************/
+
+/* DWT macros are not put "globally" in hal.c b.c. NOT ALL platforms
+   have these DWT registers. */
+#define DWT_CTRL           (*(volatile uint32_t*)(0xE0001000u + 0x00))
+#define DWT_CYCCNT         (*(volatile uint32_t*)(0xE0001000u + 0x04))
+#define DWT_CTRL_CYCCNTENA (1 << 0)
+#define SCS_DEMCR          (*(volatile uint32_t*)(0xE000E000u + 0xDFC))
+#define SCS_DEMCR_TRCENA   (1 << 24)
+
 void platform_init(void)
 {
 	//HAL_Init();
@@ -115,9 +125,10 @@ void platform_init(void)
 	HAL_RNG_Init(&RngHandle);
 
 	/* Enable cycle counter */
-	CoreDebug->DEMCR |= CoreDebug_DEMCR_TRCENA_Msk; // Enable trace
-	DWT->CTRL  |= DWT_CTRL_CYCCNTENA_Msk;// Enable cycle counter
-
+	/* from /pqm4/common/test.c: cyccnt_enable() */
+	SCS_DEMCR |= SCS_DEMCR_TRCENA;
+	DWT_CYCCNT = 0;
+	DWT_CTRL |= DWT_CTRL_CYCCNTENA;
 }
 
 void init_uart(void)

@@ -29,7 +29,8 @@ __attribute__((weak)) void led_error(unsigned int status)
 #ifdef PLATFORM_ARM
 
 #if HAL_TYPE != HAL_mps2
-void hal_setup(const enum clock_mode clock)
+/* void hal_setup(const enum clock_mode clock) */
+void hal_setup()
 {
 	platform_init();
 	init_uart();
@@ -42,11 +43,6 @@ void hal_send_str(const char *in)
 	const char *cur = in;
 	while (*cur)
 		putch(*(cur++));
-}
-
-__attribute__((weak)) uint64_t hal_get_time(void)
-{
-	return 0;
 }
 
 /* End of BSS is where the heap starts (defined in the linker script) */

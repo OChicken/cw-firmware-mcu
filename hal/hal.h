@@ -222,11 +222,17 @@ enum clock_mode {
     CLOCK_BENCHMARK
 };
 
-void hal_setup(const enum clock_mode clock);
+/* void hal_setup(const enum clock_mode clock); */
+void hal_setup();
 void hal_send_str(const char* in);
-uint64_t hal_get_time(void);
 size_t hal_get_stack_size(void);
 void hal_spraystack(void);
 size_t hal_checkstack(void);
+
+#define HAL_CYCCNT() (__extension__ ({ \
+	__asm__ volatile("" ::: "memory"); \
+        uint32_t _t = DWT->CYCCNT; \
+        __asm__ volatile("" ::: "memory"); \
+        _t; }))
 
 #endif //HAL_H_
