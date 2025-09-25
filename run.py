@@ -14,14 +14,28 @@ import re
 from datetime import datetime
 from setup_generic import hardware_setup, scope_reset, clkgen_freq_setup
 
-def str_to_bool(value):
-    if value.lower() in ('true', '1'):
+
+def str_to_bool(program):
+    """Convert a string to a boolean value."""
+    if program.lower() in ('true', '1'):
         return True
-    elif value.lower() in ('false', '0'):
+    elif program.lower() in ('false', '0'):
         return False
     else:
         raise argparse.ArgumentTypeError(
-            f"Invalid boolean value: {value}. Use 'True' or 'False'.")
+            f"Invalid boolean value: {program}. Use 'True' or 'False'.")
+
+
+def set_ss_version(ss_ver):
+    """Set simple serial version."""
+    if ss_ver == '1.1':
+        return "SS_VER_1_1"
+    elif ss_ver == '2.1':
+        return "SS_VER_2_1"
+    else:
+        print(f"Invalid ss_ver value: {ss_ver}. Only 1.1 or 2.1 are accepted.")
+        sys.exit(1)
+
 
 def parse_arg():
     """Parse command line arguments."""
@@ -33,7 +47,7 @@ def parse_arg():
         type=str_to_bool, default=True, help='Program flag (default: True)')
     parser.add_argument(
         '-s', '--ss_ver',
-        type=str, default='SS_VER_1_1', help='SS version to be set')
+        type=set_ss_version, default='SS_VER_1_1', help='SS version to be set')
     parser.add_argument(
         '-f', '--freq',
         type=int, default=30000000, help='MCU frequency.')

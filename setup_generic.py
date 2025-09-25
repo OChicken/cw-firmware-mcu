@@ -5,7 +5,6 @@
 import chipwhisperer as cw
 # import matplotlib.pyplot as plt
 import time
-import re
 
 
 def target_set(scope, SS_VER):
