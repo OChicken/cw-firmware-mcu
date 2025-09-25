@@ -100,7 +100,7 @@ $(BUILD)/%.lss: $(BUILD)/%.elf
 # Create a symbol table from ELF output file.
 $(BUILD)/%.sym: $(BUILD)/%.elf
 	@echo "   NM    $@ -n $<"
-	@$(NM) -n $< > $@
+	@$(NM) -n -l $< > $@
 
 # Change the build target to build a HEX file or a library.
 build: ldscript elf hex bin eep lss sym sizeafter
