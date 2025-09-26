@@ -62,7 +62,8 @@ _Min_Stack_Size = 0x400; /* required amount of stack */
 MEMORY
 {
   RAM (xrw)		: ORIGIN = 0x20000000, LENGTH = 128K
-  ROM (rx)		: ORIGIN = 0x8000000, LENGTH = 1024K
+  ROM (rx)		: ORIGIN = 0x8000000,  LENGTH = 1024K
+  CCM (rwx)		: ORIGIN = 0x10000000, LENGTH = 64K
 }
 
 /* Sections */
@@ -188,7 +189,40 @@ SECTIONS
     . = ALIGN(8);
   } >RAM
 
-  
+ .ram2 (NOLOAD) :
+  {
+    . = ALIGN(4);
+    _sram2 = .;
+    *(.ram2*)
+    . = ALIGN(4);
+    _eram2 = .;
+  } >RAM /* lead to main SRAM region (0x20000000) */
+
+  /* Section for ram3_block, mapped to main RAM region */
+  .ram3 (NOLOAD) :
+  {
+    . = ALIGN(4);
+    _sram3 = .;
+    *(.ram3*)
+    . = ALIGN(4);
+    _eram3 = .;
+  } >RAM /* lead to main SRAM region (0x20000000) */
+
+  /* Core Coupled Memory RAM
+   * You can use either ramccm or ccmram, but remember, in C code's
+   * __attribute__((section(".ramccm"))) or
+   * __attribute__((section(".ccmram")))
+   * should guarantee consistency.
+   * There are bugs in this settings: cannot program success. So dump.
+   */
+  .ramccm (NOLOAD):
+  {
+    . = ALIGN(4);
+    __sramccm = .;
+    *(.ramccm*)
+    . = ALIGN(4);
+    _eramccm = .;
+  } >CCM
 
   /* Remove information from the compiler libraries */
   /DISCARD/ :
