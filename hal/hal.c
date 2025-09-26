@@ -59,8 +59,9 @@ void *__wrap__sbrk(int incr)
 	return (void *)prev_heap_end;
 }
 
-size_t hal_get_stack_size(void)
+uint32_t hal_get_stack_size(void)
 {
+	/* return u32 b.c. in Cortex M4, sizeof(char *) = 4 */
 	register char *cur_stack;
 	__asm__ volatile("mov %0, sp" : "=r"(cur_stack));
 	return cur_stack - heap_end;

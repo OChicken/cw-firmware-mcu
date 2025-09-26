@@ -225,7 +225,7 @@ enum clock_mode {
 /* void hal_setup(const enum clock_mode clock); */
 void hal_setup();
 void hal_send_str(const char* in);
-size_t hal_get_stack_size(void);
+uint32_t hal_get_stack_size(void);
 void hal_spraystack(void);
 size_t hal_checkstack(void);
 
