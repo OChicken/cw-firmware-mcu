@@ -95,7 +95,7 @@ $(BUILD)/%.eep: $(BUILD)/%.elf
 # Create extended listing file from ELF output file.
 $(BUILD)/%.lss: $(BUILD)/%.elf
 	@echo "OBJDUMP  $@ -h -S -z $<"
-	@$(OBJDUMP) -h -S -z $< > $@
+	@$(OBJDUMP) -hSz $< > $@
 
 # Create a symbol table from ELF output file.
 $(BUILD)/%.sym: $(BUILD)/%.elf
