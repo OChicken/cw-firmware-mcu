@@ -1,4 +1,6 @@
-((c-mode . ((flycheck-gcc-include-path . ("/home/OChicken/sca/cw-firmware-mcu/hal"
+((c-mode . ((flycheck-gcc-definitions . ("STM32F4"))
+	    (flycheck-gcc-includes . ("stm32f4xx_hal_conf.h"))
+	    (flycheck-gcc-include-path . ("/home/OChicken/sca/cw-firmware-mcu/hal"
 					  "/home/OChicken/sca/cw-firmware-mcu/hal/CMSIS/core/"
 					  "/home/OChicken/sca/cw-firmware-mcu/hal/CMSIS/device/stm32f3/"
 					  "/home/OChicken/sca/cw-firmware-mcu/hal/CMSIS/device/stm32f4/"
