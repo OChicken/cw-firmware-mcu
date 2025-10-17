@@ -75,14 +75,13 @@ if __name__ == '__main__':
     target.flush()
     scope_reset(scope, platform)
     data = ''
-    i = 0
-    while '' not in data:
-        data += target.read()
-    while '' not in data:
-        i += 1
-        data += target.read()
+    it = 0
+    while 'z00\n' not in data:
+        it += 1
+        data += target.read(num_char=0xffff)
+        print(data)
     print(data)
-    print("How many times to call target.read()?:", i)
+    print("How many times to call target.read()?:", it)
     print(datetime.now().strftime("%H:%M:%S.%f"))
 
     scope.dis()
