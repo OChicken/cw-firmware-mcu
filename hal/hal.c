@@ -18,6 +18,8 @@
 
 #include <unistd.h>
 #include <errno.h>
+#include <sys/stat.h>
+/* #include <reent.h> */
 #include "hal.h"
 
 __attribute__((weak)) void led_ok(unsigned int status)
@@ -36,6 +38,8 @@ void hal_setup()
 {
 	platform_init();
 	init_uart();
+	setvbuf(stdout, NULL, _IONBF, 0);  // optional: line-buffered
+	setvbuf(stderr, NULL, _IONBF, 0);
 	trigger_setup();
 }
 #endif
@@ -73,6 +77,35 @@ _READ_WRITE_RETURN_TYPE _write (int __fd, const void *__buf, size_t __nbyte)
 	}
 	/* If success, should return the original full length */
 	return (_READ_WRITE_RETURN_TYPE)__nbyte;
+}
+
+#if 0
+int _write_r(struct _reent *r, int __fd, const void *__buff, size_t __cnt)
+{
+	(void)r;
+	return _write(__fd, __buff, __cnt);
+}
+#endif
+
+int _isatty(int fd)
+{
+	return (fd == STDOUT_FILENO ||
+		fd == STDERR_FILENO) ?
+		1 : 0;
+}
+
+int _fstat(int fd, struct stat *st)
+{
+	if (!st) {
+		errno = EINVAL;
+		return -1;
+	}
+	if (fd == STDOUT_FILENO || fd == STDERR_FILENO) {
+		st->st_mode = S_IFCHR; /* character device */
+		return 0;
+	}
+	errno = EBADF;
+	return -1;
 }
 
 /* End of BSS is where the heap starts (defined in the linker script) */
@@ -135,7 +168,6 @@ size_t hal_checkstack(void)
 
 /* Implement some system calls to shut up the linker warnings */
 
-#include <errno.h>
 #undef errno
 extern int errno;
 
@@ -154,9 +186,9 @@ int __wrap__open(char *file, int flags, int mode)
 #if ((__GNUC__ > 11) || \
      ((__GNUC__ == 11) && (__GNUC_MINOR__ >= 3)))
 __attribute__((weak)) void _close() {}
-__attribute__((weak)) void _fstat() {}
+/* __attribute__((weak)) void _fstat() {} */
 __attribute__((weak)) void _getpid() {}
-__attribute__((weak)) void _isatty() {}
+/* __attribute__((weak)) void _isatty() {} */
 __attribute__((weak)) void _kill() {}
 __attribute__((weak)) void _lseek() {}
 __attribute__((weak)) void _read() {}
