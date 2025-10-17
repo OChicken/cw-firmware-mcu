@@ -1,5 +1,6 @@
 #include "stm32f4_hal.h"
 #include "stm32f4xx_hal_conf.h"
+#include <string.h>
 
 UART_HandleTypeDef UartHandle;
 RNG_HandleTypeDef RngHandle;
@@ -213,6 +214,43 @@ void putch(char c)
 {
 	uint8_t d  = c;
 	HAL_UART_Transmit(&UartHandle,  &d, 1, 5000);
+}
+
+static int rng_recover(void) {
+    __HAL_RCC_RNG_FORCE_RESET();
+    __HAL_RCC_RNG_RELEASE_RESET();
+    return (HAL_RNG_Init(&RngHandle) == HAL_OK) ? 0 : -1;
+}
+
+/* Fill `out` with `outlen` random bytes from the STM32 RNG peripheral.
+   Returns 0 on success, -1 on failure. */
+int _randombytes(uint8_t *out, size_t outlen)
+{
+	while (outlen > 0) {
+		uint32_t w;
+		HAL_StatusTypeDef st;
+		/* Busy can happen if RNG is in use elsewhere / just wait and retry. */
+		do {
+			st = HAL_RNG_GenerateRandomNumber(&RngHandle, &w);
+		} while (st == HAL_BUSY);
+
+		if (st != HAL_OK) {
+			/* Try one recovery re-init; if that fails, bail out. */
+			if (rng_recover() < 0)
+				return -1;
+			/* Try once more after recovery */
+			st = HAL_RNG_GenerateRandomNumber(&RngHandle, &w);
+			if (st != HAL_OK)
+				return -1;
+		}
+
+		size_t n = (outlen < 4) ? outlen : 4;
+		/* Endianness doesn’t matter for randomness; memcpy is fine. */
+		memcpy(out, &w, n);
+		out     += n;
+		outlen  -= n;
+	}
+	return 0;
 }
 
 uint32_t get_rand(void)
