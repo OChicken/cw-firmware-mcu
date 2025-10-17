@@ -79,7 +79,6 @@ if __name__ == '__main__':
     while 'z00\n' not in data:
         it += 1
         data += target.read(num_char=0xffff)
-        print(data)
     print(data)
     print("How many times to call target.read()?:", it)
     print(datetime.now().strftime("%H:%M:%S.%f"))
