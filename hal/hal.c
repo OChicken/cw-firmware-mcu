@@ -59,18 +59,19 @@ _READ_WRITE_RETURN_TYPE _write (int __fd, const void *__buf, size_t __nbyte)
 
 	/* HAL_UART_Transmit takes uint16_t length; chunk if len > 65535 */
 	uint8_t *pData = (uint8_t *)__buf;
-
-	while (__nbyte > 0) {
-		uint16_t chunk = (__nbyte > 0xffff) ?
-			0xffff : (uint16_t)__nbyte;
+	size_t remaining = __nbyte;
+	while (remaining > 0) {
+		uint16_t chunk = (remaining > 0xffff) ?
+			0xffff : (uint16_t)remaining;
 		if (HAL_UART_Transmit(&UartHandle, pData, chunk,
 				      HAL_MAX_DELAY) != HAL_OK) {
 			errno = EIO;
 			return -1;
 		}
 		pData += chunk;
-		__nbyte -= chunk;
+		remaining -= chunk;
 	}
+	/* If success, should return the original full length */
 	return (_READ_WRITE_RETURN_TYPE)__nbyte;
 }
 
