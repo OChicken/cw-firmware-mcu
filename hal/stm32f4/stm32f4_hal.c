@@ -1,8 +1,8 @@
 #include "stm32f4_hal.h"
 #include "stm32f4xx_hal_conf.h"
 
-RNG_HandleTypeDef RngHandle;
 UART_HandleTypeDef UartHandle;
+RNG_HandleTypeDef RngHandle;
 
 #ifdef STM32F415xx
 uint8_t hw_key[16];
@@ -183,6 +183,7 @@ void trigger_setup(void)
 #endif
 	HAL_GPIO_WritePin(GPIOA, GPIO_PIN_12, RESET);
 }
+
 void trigger_high(void)
 {
 #ifdef STM32F4_WLCSP
@@ -200,6 +201,7 @@ void trigger_low(void)
 	HAL_GPIO_WritePin(GPIOA, GPIO_PIN_12, RESET);
 #endif
 }
+
 char getch(void)
 {
 	uint8_t d;
