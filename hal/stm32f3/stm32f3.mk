@@ -13,7 +13,7 @@ ifeq ($(DEMO),SECCAN)
 endif
 
 ASRC += stm32f3_startup.S
-LDSCRIPT = $(FIRMWAREPATH)/hal/$(TARGET)/stm32f3.ld
+LDSCRIPT = stm32f3.ld
 
 MCU_FLAGS = -mcpu=cortex-m4
 
