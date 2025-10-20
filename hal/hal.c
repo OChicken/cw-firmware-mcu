@@ -51,36 +51,6 @@ void hal_send_str(const char *in)
 		putch(*(cur++));
 }
 
-#if HAL_TYPE != HAL_mps2
-extern UART_HandleTypeDef UartHandle;
-
-/* _write prototype is in /usr/arm-none-eabi/include/sys/unistd.h */
-_READ_WRITE_RETURN_TYPE _write (int __fd, const void *__buf, size_t __nbyte)
-{
-	if (__fd != STDOUT_FILENO && __fd != STDERR_FILENO) {
-		errno = EBADF;
-		return -1;
-	}
-
-	/* HAL_UART_Transmit takes uint16_t length; chunk if len > 65535 */
-	uint8_t *pData = (uint8_t *)__buf;
-	size_t remaining = __nbyte;
-	while (remaining > 0) {
-		uint16_t chunk = (remaining > 0xffff) ?
-			0xffff : (uint16_t)remaining;
-		if (HAL_UART_Transmit(&UartHandle, pData, chunk,
-				      HAL_MAX_DELAY) != HAL_OK) {
-			errno = EIO;
-			return -1;
-		}
-		pData += chunk;
-		remaining -= chunk;
-	}
-	/* If success, should return the original full length */
-	return (_READ_WRITE_RETURN_TYPE)__nbyte;
-}
-#endif
-
 int _isatty(int fd)
 {
 	return (fd == STDOUT_FILENO ||
