@@ -13,6 +13,16 @@
 #define SYSTEM_CLOCK 25000000UL
 #endif
 
+void platform_init(void)
+{
+	/* Enable SysTick Timer */
+	SysTick->LOAD = 0xFFFFFFu;
+	NVIC_SetPriority(SysTick_IRQn, (1UL << __NVIC_PRIO_BITS) - 1UL);
+	NVIC_EnableIRQ(SysTick_IRQn);
+	SysTick->VAL = 0UL;
+	SysTick->CTRL = SysTick_CTRL_CLKSOURCE_Msk | SysTick_CTRL_TICKINT_Msk | SysTick_CTRL_ENABLE_Msk;
+}
+
 /* The startup file calls a SystemInit function. */
 void SystemInit(void)
 {
@@ -42,7 +52,7 @@ void SysTick_Handler(void)
   ++overflowcnt;
 }
 
-uint64_t hal_get_time(void)
+uint64_t HAL_CYCCNT(void)	/* old: hal_get_time */
 {
   while (1) {
     unsigned long long before = overflowcnt;

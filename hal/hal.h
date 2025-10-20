@@ -229,10 +229,14 @@ uint32_t hal_get_stack_size(void);
 void hal_spraystack(void);
 size_t hal_checkstack(void);
 
+#if HAL_TYPE != HAL_mps2
 #define HAL_CYCCNT() (__extension__ ({ \
 	__asm__ volatile("" ::: "memory"); \
         uint32_t _t = DWT->CYCCNT; \
         __asm__ volatile("" ::: "memory"); \
         _t; }))
+#else
+uint64_t HAL_CYCCNT(void);
+#endif
 
 #endif //HAL_H_

@@ -35,8 +35,8 @@ __attribute__((weak)) void led_error(unsigned int status)
 /* void hal_setup(const enum clock_mode clock) */
 void hal_setup()
 {
-#if HAL_TYPE != HAL_mps2
 	platform_init();
+#if HAL_TYPE != HAL_mps2
 	init_uart();
 	setvbuf(stdout, NULL, _IONBF, 0);  // optional: line-buffered
 	setvbuf(stderr, NULL, _IONBF, 0);
