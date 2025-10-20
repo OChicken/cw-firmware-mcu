@@ -17,7 +17,7 @@ ifneq ($(filter $(CDEFS), -DSTM32F415xx),)
 endif
 
 ASRC += stm32f4_startup.S
-LDSCRIPT = $(FIRMWAREPATH)/hal/$(TARGET)/LinkerScript.ld
+LDSCRIPT = $(FIRMWAREPATH)/hal/$(TARGET)/stm32f4.ld
 
 MCU_FLAGS = -mcpu=cortex-m4
 
