@@ -51,6 +51,7 @@ void hal_send_str(const char *in)
 		putch(*(cur++));
 }
 
+#if HAL_TYPE != HAL_mps2
 extern UART_HandleTypeDef UartHandle;
 
 /* _write prototype is in /usr/arm-none-eabi/include/sys/unistd.h */
@@ -77,13 +78,6 @@ _READ_WRITE_RETURN_TYPE _write (int __fd, const void *__buf, size_t __nbyte)
 	}
 	/* If success, should return the original full length */
 	return (_READ_WRITE_RETURN_TYPE)__nbyte;
-}
-
-#if 0
-int _write_r(struct _reent *r, int __fd, const void *__buff, size_t __cnt)
-{
-	(void)r;
-	return _write(__fd, __buff, __cnt);
 }
 #endif
 

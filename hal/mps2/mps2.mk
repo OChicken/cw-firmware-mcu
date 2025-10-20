@@ -1,7 +1,6 @@
 # SPDX-License-Identifier: Apache-2.0 or CC0-1.0
 
 MPS2_DATA_IN_FLASH = 1
-# VPATH += :$(HALPATH)/mps2
 SRC += mps2_hal.c
 # EXTRAINCDIRS += $(HALPATH)/mps2
 
