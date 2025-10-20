@@ -1,6 +1,10 @@
 // SPDX-License-Identifier: Apache-2.0 or CC0-1.0
 #include <hal.h>
 #include <CMSDK_CM4.h>
+#include <stdio.h>
+#include <unistd.h>
+#include <errno.h>
+#include <sys/stat.h>
 
 #define BAUD 38400
 
@@ -51,8 +55,30 @@ uint64_t hal_get_time(void)
 
 void putch(char c)  /* origin: static inline void uart_putc(int c) */
 {
-  while(CMSDK_UART0->STATE & CMSDK_UART_STATE_TXBF_Msk);
-  CMSDK_UART0->DATA = c & 0xFFu;
+	while (CMSDK_UART0->STATE & CMSDK_UART_STATE_TXBF_Msk)
+		;
+	CMSDK_UART0->DATA = c & 0xFFu;
+}
+
+/* _write prototype is in /usr/arm-none-eabi/include/sys/unistd.h */
+_READ_WRITE_RETURN_TYPE _write (int __fd, const void *__buf, size_t __nbyte)
+{
+	if (__fd != STDOUT_FILENO && __fd != STDERR_FILENO) {
+		errno = EBADF;
+		return -1;
+	}
+
+	const uint8_t *pData = (const uint8_t *)__buf;
+	size_t written = 0;
+
+	/* Send each byte through UART */
+	while (written < __nbyte) {
+		putch((char)pData[written]);
+		written++;
+	}
+
+	/* Return number of bytes successfully written */
+	return (_READ_WRITE_RETURN_TYPE)written;
 }
 
 #if !defined(NO_SEMIHOSTING_EXIT)
@@ -84,42 +110,42 @@ static void __attribute__ ((destructor)) semihosting_exit(void) {
 }
 
 void NMI_Handler(void) {
-  hal_send_str("NMI_Handler");
+  printf("NMI_Handler");
   semihosting_syscall(REPORT_EXCEPTION, ApplicationExit);
 }
 
 void HardFault_Handler(void) {
-  hal_send_str("HardFault_Handler");
+  printf("HardFault_Handler");
   semihosting_syscall(REPORT_EXCEPTION, ApplicationExit);
 }
 
 void MemManage_Handler(void) {
-  hal_send_str("MemManage_Handler");
+  printf("MemManage_Handler");
   semihosting_syscall(REPORT_EXCEPTION, ApplicationExit);
 }
 
 void BusFault_Handler(void) {
-  hal_send_str("BusFault_Handler");
+  printf("BusFault_Handler");
   semihosting_syscall(REPORT_EXCEPTION, ApplicationExit);
 }
 
 void UsageFault_Handler(void) {
-  hal_send_str("UsageFault_Handler");
+  printf("UsageFault_Handler");
   semihosting_syscall(REPORT_EXCEPTION, ApplicationExit);
 }
 
 void SVC_Handler(void) {
-  hal_send_str("SVC_Handler");
+  printf("SVC_Handler");
   semihosting_syscall(REPORT_EXCEPTION, ApplicationExit);
 }
 
 void DebugMon_Handler(void) {
-  hal_send_str("DebugMon_Handler");
+  printf("DebugMon_Handler");
   semihosting_syscall(REPORT_EXCEPTION, ApplicationExit);
 }
 
 void PendSV_Handler(void) {
-  hal_send_str("PendSV_Handler");
+  printf("PendSV_Handler");
   semihosting_syscall(REPORT_EXCEPTION, ApplicationExit);
 }
 
