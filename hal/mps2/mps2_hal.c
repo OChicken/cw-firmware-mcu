@@ -4,7 +4,6 @@
 #include <stdio.h>
 #include <unistd.h>
 #include <errno.h>
-#include <sys/stat.h>
 
 #define BAUD 38400
 
@@ -12,16 +11,6 @@
 #ifndef SYSTEM_CLOCK
 #define SYSTEM_CLOCK 25000000UL
 #endif
-
-void platform_init(void)
-{
-	/* Enable SysTick Timer */
-	SysTick->LOAD = 0xFFFFFFu;
-	NVIC_SetPriority(SysTick_IRQn, (1UL << __NVIC_PRIO_BITS) - 1UL);
-	NVIC_EnableIRQ(SysTick_IRQn);
-	SysTick->VAL = 0UL;
-	SysTick->CTRL = SysTick_CTRL_CLKSOURCE_Msk | SysTick_CTRL_TICKINT_Msk | SysTick_CTRL_ENABLE_Msk;
-}
 
 /* The startup file calls a SystemInit function. */
 void SystemInit(void)
