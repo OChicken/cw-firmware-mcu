@@ -1,10 +1,15 @@
+#include <stdio.h>
 #include "hal.h"
 #include "simpleserial.h"
 #include "tracewhisperer.h"
 
 uint8_t pcsamp_enable;
 
+#if SS_VER==SS_VER_1_1 || SS_VER==SS_VER_2_1
 uint8_t setreg(uint8_t* x, uint8_t len)
+#elif SS_VER==SS_VER_1_0
+uint8_t setreg(uint8_t* x, uint32_t len)
+#endif
 {
         uint32_t val;
         val = x[4] + (x[3] << 8) + (x[2] << 16) + (x[1] << 24);
@@ -40,7 +45,11 @@ uint8_t setreg(uint8_t* x, uint8_t len)
 }
 
 
+#if SS_VER==SS_VER_1_1 || SS_VER==SS_VER_2_1
 uint8_t getreg(uint8_t* x, uint8_t len)
+#elif SS_VER==SS_VER_1_0
+uint8_t getreg(uint8_t* x, uint32_t len)
+#endif
 {
         uint32_t val;
         if       (x[0] == 0)    {val = DWT->CTRL;}
@@ -62,7 +71,13 @@ uint8_t getreg(uint8_t* x, uint8_t len)
         x[2] = (val >> 8) & 0xff;
         x[1] = (val >> 16) & 0xff;
         x[0] = (val >> 24) & 0xff;
+#if SS_VER==SS_VER_1_1 || SS_VER==SS_VER_2_1
 	simpleserial_put('r', 4, x);
+#elif SS_VER==SS_VER_1_0
+	for (int i = 0; i < 4; i++)
+		printf("%02x", x[i]);
+	printf("\n");
+#endif
 	return 0x00;
 }
 
@@ -156,13 +171,21 @@ void enable_trace(void)
 }
 
 
+#if SS_VER==SS_VER_1_1 || SS_VER==SS_VER_2_1
 uint8_t test_itm(uint8_t* x, uint8_t len)
+#elif SS_VER==SS_VER_1_0
+uint8_t test_itm(uint8_t* x, uint32_t len)
+#endif
 {
     ITM_Print(x[0], "ITM alive!\n");
     return 0x00;
 }
 
+#if SS_VER==SS_VER_1_1 || SS_VER==SS_VER_2_1
 uint8_t set_pcsample_params(uint8_t* x, uint8_t len)
+#elif SS_VER==SS_VER_1_0
+uint8_t set_pcsample_params(uint8_t* x, uint32_t len)
+#endif
 {
     uint8_t postinit;
     uint8_t postreset;
@@ -183,7 +206,14 @@ uint8_t set_pcsample_params(uint8_t* x, uint8_t len)
               | (postinit << DWT_CTRL_POSTINIT_Pos)
               | (1 << DWT_CTRL_SYNCTAP_Pos)
               | (1 << DWT_CTRL_CYCCNTENA_Pos);
+#if SS_VER==SS_VER_1_1 || SS_VER==SS_VER_2_1
     simpleserial_put('r', 4, x);
+#elif SS_VER==SS_VER_1_0
+    for (int i = 0; i < 4; i++)
+	printf("%02x", x[i]);
+    printf("\n");
+#endif
+
     return 0x00;
 }
 
@@ -206,7 +236,11 @@ void trigger_low_pcsamp(void)
 }
 
 
+#if SS_VER==SS_VER_1_1 || SS_VER==SS_VER_2_1
 __attribute__((weak)) uint8_t info(uint8_t* x, uint8_t len)
+#elif SS_VER==SS_VER_1_0
+__attribute__((weak)) uint8_t info(uint8_t* x, uint32_t len)
+#endif
 {
 	hal_send_str("Compiled on ");
 	hal_send_str(__DATE__);
