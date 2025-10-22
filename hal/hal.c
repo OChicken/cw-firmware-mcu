@@ -114,6 +114,8 @@ size_t hal_checkstack(void)
 /*                define syscall stubs (pseudo "system call")                */
 /*****************************************************************************/
 
+#if defined(STM32F4)
+
 extern UART_HandleTypeDef UartHandle;
 
 /* _read prototype is in /usr/arm-none-eabi/include/sys/unistd.h */
@@ -209,18 +211,31 @@ int __wrap__open(char *file, int flags, int mode)
 	return -1;
 }
 
+#ifdef __GNUC__
+#if ((__GNUC__ > 11) || \
+     ((__GNUC__ == 11) && (__GNUC_MINOR__ >= 3)))
+__attribute__((weak)) void _close() {}
+__attribute__((weak)) void _getpid() {}
+__attribute__((weak)) void _kill() {}
+__attribute__((weak)) void _lseek() {}
 #endif
+#endif
+
+#else
 
 #ifdef __GNUC__
 #if ((__GNUC__ > 11) || \
      ((__GNUC__ == 11) && (__GNUC_MINOR__ >= 3)))
 __attribute__((weak)) void _close() {}
-/* __attribute__((weak)) void _fstat() {} */
+__attribute__((weak)) void _fstat() {}
 __attribute__((weak)) void _getpid() {}
-/* __attribute__((weak)) void _isatty() {} */
+__attribute__((weak)) void _isatty() {}
 __attribute__((weak)) void _kill() {}
 __attribute__((weak)) void _lseek() {}
-/* __attribute__((weak)) void _read() {} */
-/* __attribute__((weak)) void _write() {} */
+__attribute__((weak)) void _read() {}
+__attribute__((weak)) void _write() {}
+#endif
+#endif
+
 #endif
 #endif
