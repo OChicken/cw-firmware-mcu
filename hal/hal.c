@@ -18,6 +18,7 @@
 
 #include <unistd.h>
 #include <errno.h>
+#include <string.h>
 #include <sys/stat.h>
 /* #include <reent.h> */
 #include "hal.h"
@@ -49,27 +50,6 @@ void hal_send_str(const char *in)
 	const char *cur = in;
 	while (*cur)
 		putch(*(cur++));
-}
-
-int _isatty(int fd)
-{
-	return (fd == STDOUT_FILENO ||
-		fd == STDERR_FILENO) ?
-		1 : 0;
-}
-
-int _fstat(int fd, struct stat *st)
-{
-	if (!st) {
-		errno = EINVAL;
-		return -1;
-	}
-	if (fd == STDOUT_FILENO || fd == STDERR_FILENO) {
-		st->st_mode = S_IFCHR; /* character device */
-		return 0;
-	}
-	errno = EBADF;
-	return -1;
 }
 
 /* End of BSS is where the heap starts (defined in the linker script) */
@@ -130,6 +110,91 @@ size_t hal_checkstack(void)
 	return result;
 }
 
+/*****************************************************************************/
+/*                define syscall stubs (pseudo "system call")                */
+/*****************************************************************************/
+
+extern UART_HandleTypeDef UartHandle;
+
+/* _read prototype is in /usr/arm-none-eabi/include/sys/unistd.h */
+_READ_WRITE_RETURN_TYPE _read (int __fd, void *__buf, size_t __nbyte)
+{
+	if (__fd != STDIN_FILENO) {
+		errno = EBADF;
+		return -1;
+	}
+
+	uint8_t *pData = (uint8_t *)__buf;
+	size_t bytes_read = 0;
+
+	/* Read character by character to support line buffering */
+	while (bytes_read < __nbyte) {
+		if (HAL_UART_Receive(&UartHandle, &pData[bytes_read], 1,
+				     HAL_MAX_DELAY) != HAL_OK) {
+			if (bytes_read > 0) {
+				break;  /* Return partial read */
+			}
+			errno = EIO;
+			return -1;
+		}
+		bytes_read++;
+		/* Stop at newline for line-buffered input */
+		if (pData[bytes_read - 1] == '\n')
+			break;
+	}
+
+	return (_READ_WRITE_RETURN_TYPE)bytes_read;
+}
+
+/* _write prototype is in /usr/arm-none-eabi/include/sys/unistd.h */
+_READ_WRITE_RETURN_TYPE _write (int __fd, const void *__buf, size_t __nbyte)
+{
+	if (__fd != STDOUT_FILENO && __fd != STDERR_FILENO) {
+		errno = EBADF;
+		return -1;
+	}
+
+	/* HAL_UART_Transmit takes uint16_t length; chunk if len > 65535 */
+	uint8_t *pData = (uint8_t *)__buf;
+	size_t remaining = __nbyte;
+	while (remaining > 0) {
+		uint16_t chunk = (remaining > 0xffff) ?
+			0xffff : (uint16_t)remaining;
+		if (HAL_UART_Transmit(&UartHandle, pData, chunk,
+				      HAL_MAX_DELAY) != HAL_OK) {
+			errno = EIO;
+			return -1;
+		}
+		pData += chunk;
+		remaining -= chunk;
+	}
+	/* If success, should return the original full length */
+	return (_READ_WRITE_RETURN_TYPE)__nbyte;
+}
+
+/* _isatty prototype is in /usr/arm-none-eabi/include/sys/unistd.h */
+int _isatty(int __fildes)
+{
+	return (__fildes == STDOUT_FILENO ||
+		__fildes == STDERR_FILENO) ?
+		1 : 0;
+}
+
+/* _fstat prototype is in /usr/arm-none-eabi/include/sys/stat.h */
+int _fstat(int fd, struct stat *st)
+{
+	if (!st) {
+		errno = EINVAL;
+		return -1;
+	}
+	if (fd == STDOUT_FILENO || fd == STDERR_FILENO) {
+		st->st_mode = S_IFCHR; /* character device */
+		return 0;
+	}
+	errno = EBADF;
+	return -1;
+}
+
 /* Implement some system calls to shut up the linker warnings */
 
 #undef errno
@@ -155,7 +220,7 @@ __attribute__((weak)) void _getpid() {}
 /* __attribute__((weak)) void _isatty() {} */
 __attribute__((weak)) void _kill() {}
 __attribute__((weak)) void _lseek() {}
-__attribute__((weak)) void _read() {}
+/* __attribute__((weak)) void _read() {} */
 /* __attribute__((weak)) void _write() {} */
 #endif
 #endif

@@ -3,6 +3,8 @@
 #include "simpleserial.h"
 #include <stdint.h>
 #include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
 #include "hal.h"
 
 
@@ -269,15 +271,19 @@ int simpleserial_addcmd(char c, uint8_t (*fp)(uint8_t*, uint32_t))
 
 void simpleserial_get(void)
 {
-	char ascii_buf[2*MAX_SS_LEN];
+	char line_buf[2*MAX_SS_LEN + 2];  /* +2 for cmd and \n */
 	uint8_t data_buf[MAX_SS_LEN];
 	char c;
-	unsigned int i, len;
+	unsigned int len;
+	int cmd;
 
-	// Find which command we're receiving
+#if 0
+	char ascii_buf[2*MAX_SS_LEN];
+	unsigned int i;
+
+	/* Find which command we're receiving */
 	c = getch();
 
-	int cmd;
 	for(cmd = 0; cmd < num_commands; cmd++) {
 		if(commands[cmd].c == c)
 			break;
@@ -300,13 +306,46 @@ void simpleserial_get(void)
 	// Check for illegal characters here
 	if(hex_decode(len, ascii_buf, data_buf))
 		return;
+#else
+	/* Read entire line at once until \n */
+	if (fgets(line_buf, sizeof(line_buf), stdin) == NULL)
+		return;  /* Read error or EOF */
+
+	/* Remove trailing newline/carriage return */
+	size_t line_len = strlen(line_buf);
+	while (line_len > 0 && (line_buf[line_len-1] == '\n' ||
+	                         line_buf[line_len-1] == '\r'))
+		line_buf[--line_len] = '\0';
+
+	/* Check if we got at least the command character */
+	if (line_len < 1)
+		return;
+
+	/* Extract command character (first byte) */
+	c = line_buf[0];
+
+	/* Find which command we're receiving */
+	for (cmd = 0; cmd < num_commands; cmd++)
+		if (commands[cmd].c == c)
+			break;
+
+	/* If we didn't find a match, give up */
+	if (cmd == num_commands)
+		return;
+
+	/* Calculate data length (rest of the line after command char) */
+	len = (line_len - 1) / 2;  /* -1 to skip command char, /2 for hex pairs */
+
+	/* Decode hex data (skip first character which is the command) */
+	if (hex_decode(len, line_buf + 1, data_buf))
+		return;  /* Decode error */
+#endif
 
 	/* Callback */
-	uint8_t ret;
-	ret = commands[cmd].fp(data_buf, len);
-
+	uint8_t ret = commands[cmd].fp(data_buf, len);
 	printf("%c%02x%c", 'z', ret, '\n');
 }
+
 
 #else
 
