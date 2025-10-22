@@ -28,7 +28,9 @@ def str_to_bool(program):
 
 def set_ss_version(ss_ver):
     """Set simple serial version."""
-    if ss_ver == '1.1':
+    if ss_ver == '1.0':
+        return "SS_VER_1_0"
+    elif ss_ver == '1.1':
         return "SS_VER_1_1"
     elif ss_ver == '2.1':
         return "SS_VER_2_1"
