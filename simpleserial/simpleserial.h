@@ -38,6 +38,9 @@ void simpleserial_init(void);
 //   in protocol v1.1, this status code is returned through a "z" message
 #if SS_VER == SS_VER_2_1
 int simpleserial_addcmd(char c, unsigned int len, uint8_t (*fp)(uint8_t, uint8_t, uint8_t, uint8_t*));
+
+#elif SS_VER == SS_VER_1_0
+int simpleserial_addcmd(char c, uint8_t (*fp)(uint8_t*, uint32_t));
 #else
 
 #define CMD_FLAG_NONE	0x00

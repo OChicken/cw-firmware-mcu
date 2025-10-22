@@ -69,10 +69,10 @@ CSTANDARD = -std=gnu99
 CDEFS += -DF_CPU=$(F_CPU)UL -DSS_VER_2_0=2 -DSS_VER_2_1=3 -DSS_VER_1_1=1 -DSS_VER_1_0=0
 CDEFS += $(EXTRA_CDEFS)
 
-ifneq ($(filter $(SS_VER), SS_VER_1_1 SS_VER_2_1),)
+ifneq ($(filter $(SS_VER), SS_VER_1_0 SS_VER_1_1 SS_VER_2_1),)
   CDEFS += -DSS_VER=$(SS_VER)
 else
-  $(error Empty or unsupported SS_VER. Known SS_VER: SS_VER_1_1, SS_VER_2_1)
+  $(error Empty or unsupported SS_VER. Known SS_VER: SS_VER_1_0, SS_VER_1_1, SS_VER_2_1)
 endif
 
 # Place -D or -U options here for ASM sources

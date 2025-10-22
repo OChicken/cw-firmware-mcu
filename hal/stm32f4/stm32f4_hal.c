@@ -149,7 +149,7 @@ void init_uart(void)
   #if SS_VER==SS_VER_2_1
 	#pragma message "Using 230400 baud rate for SS_VER_2_1"
   UartHandle.Init.BaudRate   = 230400;
-  #elif SS_VER==SS_VER_1_1
+  #elif SS_VER==SS_VER_1_1 || SS_VER==SS_VER_1_0
   	#pragma message "Using 38400 baud rate for SS_VER_1_1"
   UartHandle.Init.BaudRate   = 38400;
   #else
