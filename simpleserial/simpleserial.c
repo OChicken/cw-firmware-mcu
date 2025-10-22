@@ -2,6 +2,7 @@
 
 #include "simpleserial.h"
 #include <stdint.h>
+#include <stdio.h>
 #include "hal.h"
 
 
@@ -239,6 +240,73 @@ void simpleserial_put(char c, uint8_t size, uint8_t* output)
 	}
 }
 
+#elif SS_VER == SS_VER_1_0
+
+#undef MAX_SS_LEN
+#define MAX_SS_LEN BUFSIZ
+#undef MAX_SS_CMDS
+#define MAX_SS_CMDS 95  /* the number of printable characters in ASCII */
+
+typedef struct ss_cmd
+{
+	char c;
+	uint8_t (*fp)(uint8_t*, uint32_t);
+} ss_cmd;
+
+static ss_cmd commands[MAX_SS_CMDS];
+
+int simpleserial_addcmd(char c, uint8_t (*fp)(uint8_t*, uint32_t))
+{
+	if(num_commands >= MAX_SS_CMDS)
+		return 1;
+
+	commands[num_commands].c   = c; /* any printable char is sufficient */
+	commands[num_commands].fp  = fp;
+	num_commands++;
+
+	return 0;
+}
+
+void simpleserial_get(void)
+{
+	char ascii_buf[2*MAX_SS_LEN];
+	uint8_t data_buf[MAX_SS_LEN];
+	char c;
+	unsigned int i, len;
+
+	// Find which command we're receiving
+	c = getch();
+
+	int cmd;
+	for(cmd = 0; cmd < num_commands; cmd++) {
+		if(commands[cmd].c == c)
+			break;
+	}
+
+	// If we didn't find a match, give up right away
+	if(cmd == num_commands)
+		return;
+
+	/* Receive characters until we fill the ASCII buffer */
+	for(i = 0; i < 2 * MAX_SS_LEN; i++) {
+		c = getch();
+		if(c == '\n' || c == '\r') /* Check for early \n */
+			break;
+		ascii_buf[i] = c;
+	}
+	len = (i + 1) / 2;
+
+	// ASCII buffer is full: convert to bytes
+	// Check for illegal characters here
+	if(hex_decode(len, ascii_buf, data_buf))
+		return;
+
+	/* Callback */
+	uint8_t ret;
+	ret = commands[cmd].fp(data_buf, len);
+
+	printf("%c%02x%c", 'z', ret, '\n');
+}
 
 #else
 
