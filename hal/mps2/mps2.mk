@@ -17,6 +17,7 @@ CPPFLAGS += -mthumb -mfloat-abi=soft -fmessage-length=0 -ffunction-sections
 ASFLAGS += -mthumb -mfloat-abi=hard -fmessage-length=0 -ffunction-sections -mfpu=fpv4-sp-d16
 ASFLAGS += $(if $(MPS2_DATA_IN_FLASH),-DDATA_IN_FLASH)
 
+CDEFS += -DMPS2
 CDEFS += -DSTM32F303xC -DSTM32F3 -DSTM32 -DDEBUG
 CPPDEFS += -DSTM32F303xC -DSTM32F3 -DSTM32 -DDEBUG
 
