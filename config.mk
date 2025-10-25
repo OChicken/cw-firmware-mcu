@@ -112,6 +112,7 @@ CFLAGS += $(CSTANDARD)
 CFLAGS += -Wno-discarded-qualifiers -Wno-unused-function -Wno-unused-variable -Wno-strict-prototypes -Wno-missing-prototypes
 CFLAGS += -Wno-pointer-sign -Wno-unused-value
 CFLAGS += -fdiagnostics-color=always
+CFLAGS += -fno-strict-aliasing
 
 
 #Flags that must come at end of list can be specified with CFLAGS_LAST
