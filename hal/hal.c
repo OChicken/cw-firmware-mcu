@@ -53,17 +53,27 @@ void hal_send_str(const char *in)
 }
 
 /* End of BSS is where the heap starts (defined in the linker script) */
-extern char end;
-static char *heap_end = &end;
+extern char __end__;
+extern char __heap_limit;
+static char *heap_end;
 
 void *__wrap__sbrk(int incr)
 {
-	char *prev_heap_end;
+	if (heap_end == 0)
+		heap_end = &__end__;
 
-	prev_heap_end = heap_end;
-	heap_end += incr;
+	char *prev = heap_end;
+	char *next = heap_end + incr;
 
-	return (void *)prev_heap_end;
+	if (next >= (char *)&__heap_limit) {
+		errno = ENOMEM;
+		return (void *)-1; /* let malloc/calloc return NULL */
+	}
+	/* heap_end += incr; */
+	heap_end = next;
+
+	/* return (void *)prev; */
+	return prev;
 }
 
 uint32_t hal_get_stack_size(void)
