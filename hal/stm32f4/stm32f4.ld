@@ -210,18 +210,18 @@ SECTIONS
 
   /* Core Coupled Memory RAM
    * You can use either ramccm or ccmram, but remember, in C code's
-   * __attribute__((section(".ramccm"))) or
-   * __attribute__((section(".ccmram")))
+   * __attribute__((section(".ccmram"))) or
+   * __attribute__((section(".ramccm")))
    * should guarantee consistency.
    * There are bugs in this settings: cannot program success. So dump.
    */
-  .ramccm (NOLOAD):
+  .ccmram (NOLOAD):
   {
     . = ALIGN(4);
-    __sramccm = .;
-    *(.ramccm*)
+    __sccmram = .;
+    *(.ccmram*)
     . = ALIGN(4);
-    _eramccm = .;
+    _eccmram = .;
   } >CCM
 
   /* Remove information from the compiler libraries */
