@@ -1,5 +1,6 @@
 # SPDX-License-Identifier: Apache-2.0 or CC0-1.0
 
+CFLAGS  += -I$(HOME)/arm/cmsis-device-f3/Include/
 SRC +=  stm32f3_hal.c \
 	stm32f3_sysmem.c \
 	stm32f3xx_hal.c \

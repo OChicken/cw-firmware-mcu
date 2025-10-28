@@ -18,10 +18,9 @@ VPATH += $(FIRMWAREPATH)/hal/$(TARGET)
 VPATH += $(FIRMWAREPATH)/hal/driver/$(TARGET)/Src
 
 # Default stuff
+CFLAGS += -I$(HOME)/arm/CMSIS_6/CMSIS/Core/Include/
 CFLAGS += -I$(FIRMWAREPATH)/hal
 CFLAGS += -I$(FIRMWAREPATH)/hal/$(TARGET)
-CFLAGS += -I$(FIRMWAREPATH)/hal/CMSIS/core
-CFLAGS += -I$(FIRMWAREPATH)/hal/CMSIS/device/$(TARGET)
 CFLAGS += -I$(FIRMWAREPATH)/hal/driver/$(TARGET)/Inc
 
 SRC += hal.c

@@ -2,6 +2,7 @@
 
 CDEFS   += -DSTM32F405xx -DSTM32F4 -DSTM32 -DDEBUG
 CPPDEFS += -DSTM32F405xx -DSTM32F4 -DSTM32 -DDEBUG
+CFLAGS  += -I$(HOME)/arm/cmsis-device-f4/Include/
 
 SRC +=  stm32f4_hal.c \
 	stm32f4_sysmem.c \
