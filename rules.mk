@@ -29,12 +29,6 @@
 $(OBJDIR):
 	mkdir -p $(OBJDIR)
 
-OBJ += $(addprefix $(OBJDIR)/,$(SRC:.c=.o))
-OBJ += $(addprefix $(OBJDIR)/,$(CPPSRC:.cpp=.o))
-OBJ += $(addprefix $(OBJDIR)/,$(ASRC:.S=.o))
-
-#============================================================================
-
 # Create preprocessed source for use in sending a bug report.
 %.i : %.c
 	@echo "   CC    $@ $<"

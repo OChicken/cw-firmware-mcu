@@ -12,7 +12,9 @@ BUILD = build-$(TARGET)
 OBJDIR = $(BUILD)/obj
 
 # Define all object files.
-OBJ = $(SRC:%.c=$(OBJDIR)/%.o) $(CPPSRC:%.cpp=$(OBJDIR)/%.o) $(ASRC:%.S=$(OBJDIR)/%.o)
+OBJ += $(addprefix $(OBJDIR)/,$(SRC:.c=.o))
+OBJ += $(addprefix $(OBJDIR)/,$(CPPSRC:.cpp=.o))
+OBJ += $(addprefix $(OBJDIR)/,$(ASRC:.S=.o))
 
 # List C source files here. (C dependencies are automatically generated.)
 SRC +=
