@@ -52,9 +52,6 @@
 /* Entry Point */
 ENTRY(Reset_Handler)
 
-/* Highest address of the user mode stack */
-_estack = 0x2000A000;    /* end of RAM */
-
 _Min_Heap_Size = 0;      /* required amount of heap  */
 _Min_Stack_Size = 0x400; /* required amount of stack */
 
@@ -64,6 +61,9 @@ MEMORY
   RAM (xrw)		: ORIGIN = 0x20000000, LENGTH = 40K
   ROM (rx)		: ORIGIN = 0x8000000, LENGTH = 256K
 }
+
+/* Highest address of the user mode stack */
+_estack = ORIGIN(RAM) + LENGTH(RAM);    /* end of RAM */
 
 /* Sections */
 SECTIONS
@@ -183,6 +183,8 @@ SECTIONS
     . = ALIGN(8);
     PROVIDE ( end = . );
     PROVIDE ( _end = . );
+    PROVIDE ( __end__ = . );
+    PROVIDE ( __heap_limit = _estack - _Min_Heap_Size);
     . = . + _Min_Heap_Size;
     . = . + _Min_Stack_Size;
     . = ALIGN(8);
