@@ -47,10 +47,17 @@ $(BUILD)/ldscript.ld: $(LDSCRIPT)
 
 # Compile: create object files from C source files.
 $(OBJDIR)/%.o: CFLAGS += -Wa,-adhlns=$(@:.o=.lst)
+ifeq ($(CPPSRC),)  # if this is a C project, then use gcc
 $(OBJDIR)/%.o : %.c | $(OBJDIR)
 	@echo "   CC    $@ $<"
 	@[ -d $(@D) ] || mkdir -p $(@D)
 	@$(CC) -c $(ALL_CFLAGS) $< -o $@
+else  # if this is a C++ project, then use g++
+$(OBJDIR)/%.o : %.c | $(OBJDIR)
+	@echo "   CPP   $@ $<"
+	@[ -d $(@D) ] || mkdir -p $(@D)
+	@$(CXX) -c $(ALL_CFLAGS) $< -o $@
+endif
 
 # Compile: create object files from C++ source files.
 $(OBJDIR)/%.o : %.cpp | $(OBJDIR)
