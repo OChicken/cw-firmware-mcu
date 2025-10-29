@@ -231,7 +231,7 @@ __attribute__((weak)) void _lseek() {}
 #endif
 #endif
 
-#else
+#else  /* if defined(STM32F4) */
 
 #ifdef __GNUC__
 #if ((__GNUC__ > 11) || \
@@ -247,5 +247,5 @@ __attribute__((weak)) void _write() {}
 #endif
 #endif
 
-#endif
+#endif	/* if defined(STM32F4) */
 #endif
