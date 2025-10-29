@@ -53,7 +53,7 @@ $(OBJDIR)/%.o : %.c | $(OBJDIR)
 	@$(CC) -c $(ALL_CFLAGS) $< -o $@
 
 # Compile: create object files from C++ source files.
-$(OBJDIR)/%.o : %.cpp $(OBJDIR)
+$(OBJDIR)/%.o : %.cpp | $(OBJDIR)
 	@echo "   CPP   $@ $<"
 	@[ -d $(@D) ] || mkdir -p $(@D)
 	@$(CXX) -c $(ALL_CFLAGS) $< -o $@
