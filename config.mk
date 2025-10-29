@@ -64,8 +64,9 @@ DEBUG = dwarf-2
 #     gnu89 = c89 plus GCC extensions
 #     c99   = ISO C99 standard (not yet fully implemented)
 #     gnu99 = c99 plus GCC extensions
-CSTANDARD = -std=gnu99
-
+ifeq ($(CPPSRC),)
+  CFLAGS += -std=gnu99
+endif
 
 # Place -D or -U options here for C sources
 CDEFS += -DF_CPU=$(F_CPU)UL -DSS_VER_2_0=2 -DSS_VER_2_1=3 -DSS_VER_1_1=1 -DSS_VER_1_0=0
@@ -103,16 +104,19 @@ CFLAGS += -funsigned-bitfields
 #CFLAGS += -fpack-struct
 CFLAGS += -fshort-enums
 CFLAGS += -Wall
-CFLAGS += -Wstrict-prototypes
 #CFLAGS += -mshort-calls
 #CFLAGS += -fno-unit-at-a-time
 #CFLAGS += -Wundef
 #CFLAGS += -Wunreachable-code
 #CFLAGS += -Wsign-compare
 # CFLAGS += $(patsubst %,-I%,$(EXTRAINCDIRS))
-CFLAGS += $(CSTANDARD)
-CFLAGS += -Wno-discarded-qualifiers -Wno-unused-function -Wno-unused-variable -Wno-strict-prototypes -Wno-missing-prototypes
-CFLAGS += -Wno-pointer-sign -Wno-unused-value
+ifeq ($(CPPSRC),)
+  CFLAGS += -Wstrict-prototypes -Wno-strict-prototypes
+  CFLAGS += -Wno-discarded-qualifiers -Wno-missing-prototypes
+  CFLAGS += -Wno-pointer-sign
+endif
+CFLAGS +=  -Wno-unused-function -Wno-unused-variable
+CFLAGS += -Wno-unused-value
 CFLAGS += -fdiagnostics-color=always
 CFLAGS += -fno-strict-aliasing
 
