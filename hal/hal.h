@@ -16,8 +16,11 @@
     along with this program.  If not, see <http://www.gnu.org/licenses/>.
 */
 
-#ifndef HAL_H_
-#define HAL_H_
+#ifndef HAL_H
+#define HAL_H
+#ifdef __cplusplus
+extern "C" {
+#endif
 
 #include <stddef.h>
 #include <stdint.h>
@@ -239,4 +242,7 @@ size_t hal_checkstack(void);
 uint64_t HAL_CYCCNT(void);
 #endif
 
-#endif //HAL_H_
+#ifdef __cplusplus
+}
+#endif
+#endif	/* HAL_H */
