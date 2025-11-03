@@ -1,4 +1,8 @@
 // SPDX-License-Identifier: Apache-2.0 or CC0-1.0
+#ifdef __cplusplus
+extern "C" {
+#endif
+
 #include <hal.h>
 #include <CMSDK_CM4.h>
 #include <stdio.h>
@@ -153,3 +157,7 @@ void Default_Handler(void) {
 }
 
 #endif /* !defined(NO_SEMIHOSTING_EXIT) */
+
+#ifdef __cplusplus
+}
+#endif

@@ -1,3 +1,7 @@
+#ifdef __cplusplus
+extern "C" {
+#endif
+
 #include "stm32f4_hal.h"
 #include "stm32f4xx_hal_conf.h"
 #include <string.h>
@@ -307,4 +311,8 @@ void HW_AES128_Dec(uint8_t *pt)
      HAL_CRYP_AESECB_Decrypt(&cryp, pt, 16, pt, 1000);
 }
 
+#endif
+
+#ifdef __cplusplus
+}
 #endif
