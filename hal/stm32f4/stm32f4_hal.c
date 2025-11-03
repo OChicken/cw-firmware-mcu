@@ -186,24 +186,24 @@ void trigger_setup(void)
 	GpioInit.Speed     = GPIO_SPEED_FREQ_HIGH;
 	HAL_GPIO_Init(GPIOA, &GpioInit);
 #endif
-	HAL_GPIO_WritePin(GPIOA, GPIO_PIN_12, RESET);
+	HAL_GPIO_WritePin(GPIOA, GPIO_PIN_12, GPIO_PIN_RESET);
 }
 
 void trigger_high(void)
 {
 #ifdef STM32F4_WLCSP
-    HAL_GPIO_WritePin(GPIOD, GPIO_PIN_4, SET);
+    HAL_GPIO_WritePin(GPIOD, GPIO_PIN_4, GPIO_PIN_SET);
 #else
-	HAL_GPIO_WritePin(GPIOA, GPIO_PIN_12, SET);
+	HAL_GPIO_WritePin(GPIOA, GPIO_PIN_12, GPIO_PIN_SET);
 #endif
 }
 
 void trigger_low(void)
 {
 #ifdef STM32F4_WLCSP
-    HAL_GPIO_WritePin(GPIOD, GPIO_PIN_4, RESET);
+    HAL_GPIO_WritePin(GPIOD, GPIO_PIN_4, GPIO_PIN_RESET);
 #else
-	HAL_GPIO_WritePin(GPIOA, GPIO_PIN_12, RESET);
+	HAL_GPIO_WritePin(GPIOA, GPIO_PIN_12, GPIO_PIN_RESET);
 #endif
 }
 
