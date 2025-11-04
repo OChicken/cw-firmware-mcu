@@ -323,6 +323,7 @@ void simpleserial_get(void)
 
 	/* Extract command character (first byte) */
 	c = line_buf[0];
+	line_len--;  /* Skip cmd char */
 
 	/* Find which command we're receiving */
 	for (cmd = 0; cmd < num_commands; cmd++)
@@ -333,11 +334,11 @@ void simpleserial_get(void)
 	if (cmd == num_commands)
 		return;
 
-	/* Calculate data length (rest of the line after command char) */
-	len = (line_len - 1) / 2;  /* -1 to skip command char, /2 for hex pairs */
+	/* Calculate data length (rest of the line after cmd char) */
+	len = line_len / 2;  /* /2 for hex pairs */
 
 	/* Decode hex data (skip first character which is the command) */
-	if (hex_decode(len, line_buf + 1, data_buf))
+	if (hex_decode(len, line_buf + 1, data_buf))  /* +1 to skip cmd char */
 		return;  /* Decode error */
 #endif
 
