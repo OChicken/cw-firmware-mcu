@@ -60,7 +60,9 @@ void hal_send_str(const char *in)
 extern char __end__;
 extern char __heap_limit;
 static char *heap_end;
+extern char __heap_start__;
 
+#if 1
 void *__wrap__sbrk(int incr)
 {
 	if (heap_end == 0)
@@ -79,6 +81,35 @@ void *__wrap__sbrk(int incr)
 	/* return (void *)prev; */
 	return prev;
 }
+#endif
+
+#if 0
+  .heap (NOLOAD) :
+{
+  . = ALIGN(8);
+  __heap_start__ = .;
+  . = . + 160K - 16;  /* Use almost all CCM for heap */
+  __heap_limit = .;
+  . = ALIGN(8);
+} >CCM
+
+void *__wrap__sbrk(int incr)
+{
+	if (heap_end == 0)
+		heap_end = &__heap_start__;  /* Start from CCM heap */
+
+	char *prev = heap_end;
+	char *next = heap_end + incr;
+
+	if (next >= (char *)&__heap_limit) {
+		errno = ENOMEM;
+		return (void *)-1;
+	}
+
+	heap_end = next;
+	return prev;
+}
+#endif
 
 uint32_t hal_get_stack_size(void)
 {
