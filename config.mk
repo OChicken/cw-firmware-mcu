@@ -232,7 +232,5 @@ TESTFILE ?= $(SCHEME_FILE)_$(TEST)
 # MUPQ_NAMESPACE=$(shell echo PQCLEAN_$(SCHEME_FILE)_ | tr '[:lower:]' '[:upper:]' | tr -d '-')
 # CDEFS += -DMUPQ_NAMESPACE=$(MUPQ_NAMESPACE)
 CFLAGS += -I$(SCHEME_PATH)
-CFLAGS += -I$(FIRMWAREPATH)/hal
-CFLAGS += -I$(FIRMWAREPATH)/simpleserial/
 SRC += $(wildcard $(SCHEME_PATH)/*.c)
 ASRC += $(wildcard $(SCHEME_PATH)/*.S)
