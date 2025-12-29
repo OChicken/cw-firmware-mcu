@@ -219,9 +219,6 @@ AR = arm-none-eabi-ar rcs
 NM = arm-none-eabi-nm
 RM = rm -f
 
-include $(FIRMWAREPATH)/hal/hal.mk
-
-
 ###############################################################################
 #                            PQClean/test/Makefile                            #
 ###############################################################################
@@ -230,14 +227,10 @@ include $(FIRMWAREPATH)/hal/hal.mk
 
 # the tested binary name format (functest, nistkat, printparams, testvectors, etc)
 TESTFILE ?= $(TEST)_$(SCHEME)_$(IMPLEMENTATION)
-# line 9
-SCHEME_DIR ?= crypto_$(TYPE)/$(SCHEME)/$(IMPLEMENTATION)
 # line 10-11
 SCHEME_UPPERCASE=$(shell echo $(SCHEME) | tr a-z A-Z | sed 's/-//g')
 IMPLEMENTATION_UPPERCASE=$(shell echo $(IMPLEMENTATION) | tr a-z A-Z | sed 's/-//g')
-# line 13-15
-TEST_COMMON_DIR=test/common
-COMMON_DIR=common
+# line 15
 COMMON_FILES=$(COMMON_DIR)/aes.c $(COMMON_DIR)/sha2.c $(COMMON_DIR)/fips202.c $(COMMON_DIR)/nistseedexpander.c $(COMMON_DIR)/sp800-185.c
 # line 20
 SCHEME_FILES=$(wildcard $(SCHEME_DIR)/*.[chsS])
@@ -248,3 +241,11 @@ CDEFS+=-DPQCLEAN_NAMESPACE=PQCLEAN_$(SCHEME_UPPERCASE)_$(IMPLEMENTATION_UPPERCAS
 # Old settings, PQClean don't need these, but very likely useful
 # SCHEME_DIR=$(SCHEME)/$(IMPL)
 # SCHEME_FILE ?= $(subst /,_,$(SCHEME_DIR))
+SRC += $(wildcard $(SCHEME_DIR)/*.c)
+SRC += $(COMMON_FILES)
+
+###############################################################################
+#                                     hal                                     #
+###############################################################################
+
+include $(FIRMWAREPATH)/hal/hal.mk
