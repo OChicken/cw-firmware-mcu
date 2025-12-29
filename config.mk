@@ -221,16 +221,6 @@ RM = rm -f
 
 include $(FIRMWAREPATH)/hal/hal.mk
 
-###############################################################################
-#                             Config for pqc-impl                             #
-###############################################################################
-
-SCHEME_PATH=$(SCHEME)/$(IMPL)
-SCHEME_FILE ?= $(subst /,_,$(SCHEME_PATH))
-TESTFILE ?= $(TEST)_$(SCHEME)_$(IMPLEMENTATION)
-
-SRC += $(wildcard $(SCHEME_PATH)/*.c)
-ASRC += $(wildcard $(SCHEME_PATH)/*.S)
 
 ###############################################################################
 #                            PQClean/test/Makefile                            #
@@ -241,10 +231,23 @@ ASRC += $(wildcard $(SCHEME_PATH)/*.S)
 # the tested binary name format (functest, nistkat, printparams, testvectors, etc)
 TESTFILE ?= $(TEST)_$(SCHEME)_$(IMPLEMENTATION)
 # line 9
-SCHEME_DIR ?= $(SCHEME)/$(IMPLEMENTATION)
+SCHEME_DIR ?= crypto_$(TYPE)/$(SCHEME)/$(IMPLEMENTATION)
 # line 10-11
 SCHEME_UPPERCASE=$(shell echo $(SCHEME) | tr a-z A-Z | sed 's/-//g')
 IMPLEMENTATION_UPPERCASE=$(shell echo $(IMPLEMENTATION) | tr a-z A-Z | sed 's/-//g')
+# line 14-16
+COMMON_DIR=common
+COMMON_FILES=$(COMMON_DIR)/aes.c $(COMMON_DIR)/sha2.c $(COMMON_DIR)/fips202.c $(COMMON_DIR)/nistseedexpander.c $(COMMON_DIR)/sp800-185.c
+COMMON_HEADERS=$(COMMON_DIR)/*.h
+# line 19-20
+SCHEME_LIBRARY=$(SCHEME_DIR)/lib$(SCHEME)_$(IMPLEMENTATION).a
+SCHEME_FILES=$(wildcard $(SCHEME_DIR)/*.[chsS])
 # 4 occurrences
 CFLAGS+=-I$(SCHEME_DIR)
 CDEFS+=-DPQCLEAN_NAMESPACE=PQCLEAN_$(SCHEME_UPPERCASE)_$(IMPLEMENTATION_UPPERCASE)
+
+# Old settings, PQClean don't need these, but very likely useful
+# SCHEME_DIR=$(SCHEME)/$(IMPL)
+# SCHEME_FILE ?= $(subst /,_,$(SCHEME_DIR))
+# SRC += $(wildcard $(SCHEME_DIR)/*.c)
+# ASRC += $(wildcard $(SCHEME_DIR)/*.S)

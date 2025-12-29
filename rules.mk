@@ -29,6 +29,10 @@
 $(OBJDIR):
 	mkdir -p $(OBJDIR)
 
+# PQClean/test/Makefile, line 58-59
+$(SCHEME_LIBRARY): $(SCHEME_FILES)
+	cd $(SCHEME_DIR) && $(MAKE)
+
 # Create preprocessed source for use in sending a bug report.
 %.i : %.c
 	@echo "   CC    $@ $<"
@@ -153,6 +157,7 @@ $(info + target: $(TARGET))
 $(info + test file: $(TESTFILE))
 $(info + simple serial version: $(SS_VER))
 $(info + optimization level: $(OPT))
+$(info + scheme dir: $(SCHEME_DIR))
 $(info +--------------------------------------------------------)
 
 platform-family-filter:  # there is only one left: CW308_AURIX
