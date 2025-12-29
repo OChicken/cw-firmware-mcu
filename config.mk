@@ -232,8 +232,6 @@ SCHEME_UPPERCASE=$(shell echo $(SCHEME) | tr a-z A-Z | sed 's/-//g')
 IMPLEMENTATION_UPPERCASE=$(shell echo $(IMPLEMENTATION) | tr a-z A-Z | sed 's/-//g')
 # line 15
 COMMON_FILES=$(COMMON_DIR)/aes.c $(COMMON_DIR)/sha2.c $(COMMON_DIR)/fips202.c $(COMMON_DIR)/nistseedexpander.c $(COMMON_DIR)/sp800-185.c
-# line 20
-SCHEME_FILES=$(wildcard $(SCHEME_DIR)/*.[chsS])
 # 4 occurrences
 CFLAGS+=-I$(SCHEME_DIR) -I$(COMMON_DIR)
 CDEFS+=-DPQCLEAN_NAMESPACE=PQCLEAN_$(SCHEME_UPPERCASE)_$(IMPLEMENTATION_UPPERCASE)
@@ -243,6 +241,7 @@ CDEFS+=-DPQCLEAN_NAMESPACE=PQCLEAN_$(SCHEME_UPPERCASE)_$(IMPLEMENTATION_UPPERCAS
 # SCHEME_FILE ?= $(subst /,_,$(SCHEME_DIR))
 SRC += $(wildcard $(SCHEME_DIR)/*.c)
 SRC += $(COMMON_FILES)
+ASRC += $(wildcard $(SCHEME_DIR)/*.[sS])
 
 ###############################################################################
 #                                     hal                                     #
