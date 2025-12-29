@@ -229,8 +229,16 @@ SCHEME_PATH=$(SCHEME)/$(IMPL)
 SCHEME_FILE ?= $(subst /,_,$(SCHEME_PATH))
 TESTFILE ?= $(SCHEME_FILE)_$(TEST)
 
-# MUPQ_NAMESPACE=$(shell echo PQCLEAN_$(SCHEME_FILE)_ | tr '[:lower:]' '[:upper:]' | tr -d '-')
-# CDEFS += -DMUPQ_NAMESPACE=$(MUPQ_NAMESPACE)
 CFLAGS += -I$(SCHEME_PATH)
 SRC += $(wildcard $(SCHEME_PATH)/*.c)
 ASRC += $(wildcard $(SCHEME_PATH)/*.S)
+
+###############################################################################
+#                            variables from PQClean                           #
+###############################################################################
+
+# PQClean/test/Makefile, line 10-11
+SCHEME_UPPERCASE=$(shell echo $(SCHEME) | tr a-z A-Z | sed 's/-//g')
+IMPLEMENTATION_UPPERCASE=$(shell echo $(IMPLEMENTATION) | tr a-z A-Z | sed 's/-//g')
+# PQClean/test/Makefile, 4 occurrences
+CDEFS+=-DPQCLEAN_NAMESPACE=PQCLEAN_$(SCHEME_UPPERCASE)_$(IMPLEMENTATION_UPPERCASE)
