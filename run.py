@@ -35,7 +35,8 @@ def set_ss_version(ss_ver):
     elif ss_ver == '2.1':
         return "SS_VER_2_1"
     else:
-        print(f"Invalid ss_ver value: {ss_ver}. Only 1.1 or 2.1 are accepted.")
+        print(f"Invalid ss_ver value: {ss_ver}. "
+              f"Only 1.0 or 1.1 or 2.1 are accepted.")
         sys.exit(1)
 
 
