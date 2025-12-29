@@ -236,9 +236,6 @@ COMMON_FILES=$(COMMON_DIR)/aes.c $(COMMON_DIR)/sha2.c $(COMMON_DIR)/fips202.c $(
 CFLAGS+=-I$(SCHEME_DIR) -I$(COMMON_DIR)
 CDEFS+=-DPQCLEAN_NAMESPACE=PQCLEAN_$(SCHEME_UPPERCASE)_$(IMPLEMENTATION_UPPERCASE)
 
-# Old settings, PQClean don't need these, but very likely useful
-# SCHEME_DIR=$(SCHEME)/$(IMPL)
-# SCHEME_FILE ?= $(subst /,_,$(SCHEME_DIR))
 SRC += $(wildcard $(SCHEME_DIR)/*.c)
 SRC += $(COMMON_FILES)
 ASRC += $(wildcard $(SCHEME_DIR)/*.[sS])
