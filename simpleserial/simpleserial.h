@@ -12,8 +12,8 @@
 #define SS_VER_2_1 3
 
 #ifndef SS_VER
-	#define SS_VER SS_VER_1_1
-	#warning "SS_VER undefined! Setting SS_VER=SS_VER_1_1"
+	#define SS_VER SS_VER_1_0
+	#warning "SS_VER undefined! Setting SS_VER=SS_VER_1_0"
 #endif
 
 // Set up the SimpleSerial module
