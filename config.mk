@@ -239,8 +239,7 @@ IMPLEMENTATION_UPPERCASE=$(shell echo $(IMPLEMENTATION) | tr a-z A-Z | sed 's/-/
 COMMON_DIR=common
 COMMON_FILES=$(COMMON_DIR)/aes.c $(COMMON_DIR)/sha2.c $(COMMON_DIR)/fips202.c $(COMMON_DIR)/nistseedexpander.c $(COMMON_DIR)/sp800-185.c
 COMMON_HEADERS=$(COMMON_DIR)/*.h
-# line 19-20
-SCHEME_LIBRARY=$(SCHEME_DIR)/lib$(SCHEME)_$(IMPLEMENTATION).a
+# line 20
 SCHEME_FILES=$(wildcard $(SCHEME_DIR)/*.[chsS])
 # 4 occurrences
 CFLAGS+=-I$(SCHEME_DIR)
@@ -249,5 +248,3 @@ CDEFS+=-DPQCLEAN_NAMESPACE=PQCLEAN_$(SCHEME_UPPERCASE)_$(IMPLEMENTATION_UPPERCAS
 # Old settings, PQClean don't need these, but very likely useful
 # SCHEME_DIR=$(SCHEME)/$(IMPL)
 # SCHEME_FILE ?= $(subst /,_,$(SCHEME_DIR))
-# SRC += $(wildcard $(SCHEME_DIR)/*.c)
-# ASRC += $(wildcard $(SCHEME_DIR)/*.S)
