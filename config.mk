@@ -235,14 +235,14 @@ SCHEME_DIR ?= crypto_$(TYPE)/$(SCHEME)/$(IMPLEMENTATION)
 # line 10-11
 SCHEME_UPPERCASE=$(shell echo $(SCHEME) | tr a-z A-Z | sed 's/-//g')
 IMPLEMENTATION_UPPERCASE=$(shell echo $(IMPLEMENTATION) | tr a-z A-Z | sed 's/-//g')
-# line 14-16
+# line 13-15
+TEST_COMMON_DIR=test/common
 COMMON_DIR=common
 COMMON_FILES=$(COMMON_DIR)/aes.c $(COMMON_DIR)/sha2.c $(COMMON_DIR)/fips202.c $(COMMON_DIR)/nistseedexpander.c $(COMMON_DIR)/sp800-185.c
-COMMON_HEADERS=$(COMMON_DIR)/*.h
 # line 20
 SCHEME_FILES=$(wildcard $(SCHEME_DIR)/*.[chsS])
 # 4 occurrences
-CFLAGS+=-I$(SCHEME_DIR)
+CFLAGS+=-I$(SCHEME_DIR) -I$(COMMON_DIR)
 CDEFS+=-DPQCLEAN_NAMESPACE=PQCLEAN_$(SCHEME_UPPERCASE)_$(IMPLEMENTATION_UPPERCASE)
 
 # Old settings, PQClean don't need these, but very likely useful
