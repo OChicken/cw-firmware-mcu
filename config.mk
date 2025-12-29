@@ -227,18 +227,24 @@ include $(FIRMWAREPATH)/hal/hal.mk
 
 SCHEME_PATH=$(SCHEME)/$(IMPL)
 SCHEME_FILE ?= $(subst /,_,$(SCHEME_PATH))
-TESTFILE ?= $(SCHEME_FILE)_$(TEST)
+TESTFILE ?= $(TEST)_$(SCHEME)_$(IMPLEMENTATION)
 
-CFLAGS += -I$(SCHEME_PATH)
 SRC += $(wildcard $(SCHEME_PATH)/*.c)
 ASRC += $(wildcard $(SCHEME_PATH)/*.S)
 
 ###############################################################################
-#                            variables from PQClean                           #
+#                            PQClean/test/Makefile                            #
 ###############################################################################
 
-# PQClean/test/Makefile, line 10-11
+# You should specify 3 variables: TEST, SCHEME, IMPLEMENTATION
+
+# the tested binary name format (functest, nistkat, printparams, testvectors, etc)
+TESTFILE ?= $(TEST)_$(SCHEME)_$(IMPLEMENTATION)
+# line 9
+SCHEME_DIR ?= $(SCHEME)/$(IMPLEMENTATION)
+# line 10-11
 SCHEME_UPPERCASE=$(shell echo $(SCHEME) | tr a-z A-Z | sed 's/-//g')
 IMPLEMENTATION_UPPERCASE=$(shell echo $(IMPLEMENTATION) | tr a-z A-Z | sed 's/-//g')
-# PQClean/test/Makefile, 4 occurrences
+# 4 occurrences
+CFLAGS+=-I$(SCHEME_DIR)
 CDEFS+=-DPQCLEAN_NAMESPACE=PQCLEAN_$(SCHEME_UPPERCASE)_$(IMPLEMENTATION_UPPERCASE)
