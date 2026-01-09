@@ -1,0 +1,3 @@
+[submodule "demo/PQClean"]
+	path = demo/PQClean
+	url = https://github.com/PQClean/PQClean.git
