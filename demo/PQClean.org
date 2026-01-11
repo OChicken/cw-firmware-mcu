@@ -2,7 +2,7 @@
 
 * Test with QEMU
 
-Enable =STANDALONE= in Makefile.
+Enable =STANDALONE= (line 10) in PQClean.mk.
 
 #+begin_src shell
 make -f PQClean.mk TEST=basic SCHEME=hqc-128 IMPLEMENTATION=clean TARGET=mps2 build -B
@@ -12,17 +12,17 @@ qemu.sh build-mps2/basic_hqc-128_clean.elf
 
 * Test with Standalone CW
 
-Enable =STANDALONE= in Makefile.
+Enable =STANDALONE= (line 10) in PQClean.mk.
 
 #+begin_src shell
-make TEST=basic SCHEME=hqc-128 IMPLEMENTATION=clean TARGET=stm32f4 build -B
+make -f PQClean.mk TEST=basic SCHEME=hqc-128 IMPLEMENTATION=clean TARGET=stm32f4 build -B
 run.py build-stm32f4/basic_hqc-128_clean.hex -s 1.0 -p True
 #+end_src
 
 
 * Test With Interactive Session
 
-Disable =STANDALONE= in Makefile.
+Disable =STANDALONE= (line 10) in PQClean.mk.
 
 #+begin_src python :session :results silent
 import os
@@ -43,7 +43,7 @@ TESTFILE = f'{TEST}_{SCHEME}_{IMPLEMENTATION}'
 #+end_src
 
 #+begin_src python :session :results silent
-subprocess.run(["make", "-B", f"TARGET=stm32f4", f"SS_VER={SS_VER}",
+subprocess.run(["make", "-f", "PQClean.mk", "-B", f"TARGET={TARGET}", f"SS_VER={SS_VER}",
                 f"TEST={TEST}", f"SCHEME={SCHEME}", f"IMPLEMENTATION={IMPLEMENTATION}",
                 "build", "-B"])
 #+end_src
@@ -92,7 +92,7 @@ do_test('1', "")
 
 #+RESULTS:
 #+begin_example
-19:59:29.374461
+23:44:44.924094
 {
 	"CRYPTO_SECRETKEYBYTES": 2305,
 	"CRYPTO_PUBLICKEYBYTES": 2249,
@@ -102,7 +102,7 @@ do_test('1', "")
 }
 z00
 How many times to call target.read()?: 1
-19:59:29.701477
+23:44:45.268152
 #+end_example
 
 

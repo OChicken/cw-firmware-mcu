@@ -46,7 +46,8 @@ ifeq ($(TARGET),stm32f4)
   endif
 endif
 
-FIRMWAREPATH = $(HOME)/sca/cw-firmware-mcu
+# change to your actual path
+FIRMWAREPATH = ..
 include $(FIRMWAREPATH)/simpleserial/simpleserial.mk
 include $(FIRMWAREPATH)/tracewhisperer/tracewhisperer.mk
 include $(FIRMWAREPATH)/config.mk
