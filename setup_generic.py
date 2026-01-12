@@ -143,6 +143,22 @@ def tracewhisperer_husky_setup(scope, target):
     return trace
 
 
+def input2hex(x):
+    """Return hex representation of input x."""
+    if isinstance(x, str):
+        return bytes.hex(x.encode())
+    elif isinstance(x, (int, float)):
+        return f"{int(x):08x}"  # = WORDSIZ * 2. Check WORDSIZ in the *.c file.
+    elif isinstance(x, bytes):
+        return bytes.hex(x)
+    elif isinstance(x, (list, tuple)):
+        # Handle int8/uint8 array - convert to bytes then hex
+        byte_values = [val & 0xff for val in x]
+        return bytes(byte_values).hex()
+    else:
+        raise TypeError("Input must be a string, number, byte string, or int8/uint8 array.")
+
+
 ###############################################################################
 #                       AES Model & Hamming Weight Setup                      #
 ###############################################################################
