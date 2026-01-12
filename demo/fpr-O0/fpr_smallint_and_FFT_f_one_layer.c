@@ -13,7 +13,6 @@
 #include "simpleserial.h"
 #include "tracewhisperer.h"
 int8_t sk_f[FALCON_N];
-uint8_t block_id=0;
 // extern uint32_t zv_cycles;
 
 /* BELOW are from sign.c line 36-39, 179-191, resp. **************************/
@@ -205,23 +204,13 @@ PQCLEAN_FALCON512_CLEAN_FFT(fpr *f, unsigned logn) {
  * Attention: in function PQCLEAN_FALCON512_CLEAN_FFT we modified "u < logn" in
  * line 173, to "u < 2", since we only consider the 1st layer. ***************/
 
-static uint8_t transit_sk_f(uint8_t* pt, uint8_t len) {
-    uint8_t ack;
-
-   memcpy(sk_f + block_id * 32, pt, 32);
-
-    if (block_id == (FALCON_N / 32 - 1)) {
-        block_id = 0;
-    } else {
-        block_id++;
-    }
-
-    ack = 1;
-    simpleserial_put('r', 1, &ack);
+static uint8_t transit_sk_f(uint8_t* x, uint32_t len) {
+    memcpy(sk_f, x, len);
+    printf("%s\n", sk_f);
     return 0;
 }
 
-uint8_t do_fpr_scaled(uint8_t *x, uint8_t len)
+uint8_t do_fpr_scaled(uint8_t *x, uint32_t len)
 {
 	uint64_t i;
 	volatile fpr a;
@@ -238,54 +227,18 @@ uint8_t do_fpr_scaled(uint8_t *x, uint8_t len)
 	return SS_ERR_OK;
 }
 
-uint8_t do_fpr_mul(uint8_t *x, uint8_t len)
-{
-	volatile fpr a;
-	char buf[15];
-	memcpy(buf, x, 14);
-	fpr x_fpr = fpr_of((int8_t)x[0]);
-	fpr y = 4604544271217802189U;
-	trigger_high_pcsamp();
-	a = fpr_mul(x_fpr, y);
-	trigger_low_pcsamp();
-	return SS_ERR_OK;
-}
-
-uint8_t get_fpn(uint8_t *x, uint8_t len)
-{
-	
-    uint8_t log_n;
-    fpr b01[FALCON_N];
-
-    log_n = x[0];
-
-	trigger_high_pcsamp();
-	smallints_to_fpr(b01,sk_f,log_n);
-	/* FFT_one_layer(b01, log_n); */
-	PQCLEAN_FALCON512_CLEAN_FFT(b01, log_n);
-	trigger_low_pcsamp();
-	simpleserial_put('r', 1, (uint8_t*)sk_f);
-	/* simpleserial_put('r', 4, (uint8_t*)zv_cycles); */
-	return SS_ERR_OK;
-}
-
 int main(int argc, char *argv[])
 {
-	platform_init();
-	init_uart();
-	trigger_setup();
-	simpleserial_init();
-	simpleserial_addcmd('l', 16,  do_fpr_scaled);
-	simpleserial_addcmd('m', 1, do_fpr_mul);
-	/* simpleserial_addcmd('n', 10, do_fpr_add_store); */
-	simpleserial_addcmd('p', 1,  get_fpn);
-	simpleserial_addcmd('k', 32,  transit_sk_f);
+	hal_setup();
+
+	simpleserial_addcmd('l', do_fpr_scaled);
+	simpleserial_addcmd('k', transit_sk_f);
 
 	/* TraceWhisperer settings */
-	simpleserial_addcmd('c', 4, set_pcsample_params);
-	simpleserial_addcmd('s', 5, setreg);
-	simpleserial_addcmd('g', 5, getreg);
-	simpleserial_addcmd('i', 0, info);
+	simpleserial_addcmd('c', set_pcsample_params);
+	simpleserial_addcmd('s', setreg);
+	simpleserial_addcmd('g', getreg);
+	/* simpleserial_addcmd('i', info); */
 	enable_trace();
 
 	while (1)
