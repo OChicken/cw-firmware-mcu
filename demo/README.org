@@ -2,6 +2,8 @@
 
 * SimpleSerial 1.0 Board test
 
+Checkout dir to =boardtest=.
+
 ** Test With Interactive Session
 
 #+begin_src python :session :results silent
@@ -22,7 +24,7 @@ TESTFILE='boardtest'
 The following "program the target with the test file" is expected to be executed only once, until you change another test file.
 
 #+begin_src python :session :results silent
-subprocess.run(["make", "-C", "boardtest", f"TARGET={TARGET}", f"SS_VER={SS_VER}",
+subprocess.run(["make", f"TARGET={TARGET}", f"SS_VER={SS_VER}",
                 f"TESTFILE={TESTFILE}", "build", "-B"])
 #+end_src
 
@@ -103,13 +105,15 @@ do_test('2', "")
 
 * PQClean =crypto_kem=
 
+Checkout dir to =PQClean-test=.
+
 ** Test with QEMU
 
 Enable =STANDALONE= (line 10) in PQClean.mk.
 
 #+begin_src shell
-make -C PQClean-test TEST=basic SCHEME=hqc-128 IMPLEMENTATION=clean TARGET=mps2 build -B
-qemu.sh PQClean-test/build-mps2/basic_hqc-128_clean.elf
+make TEST=basic SCHEME=hqc-128 IMPLEMENTATION=clean TARGET=mps2 build -B
+qemu.sh build-mps2/basic_hqc-128_clean.elf
 #+end_src
 
 
@@ -118,8 +122,8 @@ qemu.sh PQClean-test/build-mps2/basic_hqc-128_clean.elf
 Enable =STANDALONE= (line 10) in PQClean.mk.
 
 #+begin_src shell
-make -C PQClean-test TEST=basic SCHEME=hqc-128 IMPLEMENTATION=clean TARGET=stm32f4 build -B
-run.py PQClean-test/build-stm32f4/basic_hqc-128_clean.hex -s 1.0 -p True
+make TEST=basic SCHEME=hqc-128 IMPLEMENTATION=clean TARGET=stm32f4 build -B
+run.py build-stm32f4/basic_hqc-128_clean.hex -s 1.0 -p True
 #+end_src
 
 
@@ -146,14 +150,14 @@ TESTFILE = f'{TEST}_{SCHEME}_{IMPLEMENTATION}'
 #+end_src
 
 #+begin_src python :session :results silent
-subprocess.run(["make", "-C", "PQClean-test", f"TARGET={TARGET}", f"SS_VER={SS_VER}",
+subprocess.run(["make", f"TARGET={TARGET}", f"SS_VER={SS_VER}",
                 f"TEST={TEST}", f"SCHEME={SCHEME}", f"IMPLEMENTATION={IMPLEMENTATION}",
                 "build", "-B"])
 #+end_src
 
 #+begin_src python :session :results silent
 PROGRAM = True
-scope, target = hardware_setup(f"PQClean-test/build-{TARGET}/{TESTFILE}.hex", TARGET, SS_VER, PROGRAM)
+scope, target = hardware_setup(f"build-{TARGET}/{TESTFILE}.hex", TARGET, SS_VER, PROGRAM)
 target.flush()
 scope_reset(scope, TARGET)
 clkgen_freq_setup(scope, target, 30000000)
@@ -280,6 +284,8 @@ do_test('5', "")
 
 This is taken from our [[https://eprint.iacr.org/2025/2159][paper]].
 
+Checkout dir to =fpr-O0=.
+
 ** Common code blocks
 
 #+begin_src python :session :results silent
@@ -305,7 +311,7 @@ SS_VER='SS_VER_1_1'
 TESTFILE = 'fpr_smallint_and_FFT_f_one_layer'
 OPT = "-O0"
 
-subprocess.run(["make", "-C", "fpr-O0", "TESTFILE=%s"%TESTFILE, "OPT=%s"%OPT, "build", "-B"])
+subprocess.run(["make", "TESTFILE=%s"%TESTFILE, "OPT=%s"%OPT, "build", "-B"])
 subprocess.run(["bash", "saubere_lss.sh", "build-stm32f4/%s.lss"%TESTFILE, "%s%s.lss"%(TESTFILE, OPT)])
 
 # Should reserve at least 1 cycle as margin to clip (don't ask, or I'll have to punch you 🙂)
