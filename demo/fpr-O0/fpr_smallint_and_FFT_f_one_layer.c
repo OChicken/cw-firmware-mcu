@@ -207,11 +207,8 @@ PQCLEAN_FALCON512_CLEAN_FFT(fpr *f, unsigned logn) {
 uint8_t transit_sk_f(uint8_t* x, uint32_t len) {
     memset(sk_f, 0, FALCON_N);
     memcpy(sk_f, x, len);
-    for (int i = 0; i < 64; i++)
+    for (int i = 0; i < len; i++)
         printf("%02x", sk_f[i]);
-    printf("\n");
-    for (int i = 64; i > 0; i--)
-        printf("%02x", sk_f[len-i]);
     printf("\n");
     return 0;
 }
