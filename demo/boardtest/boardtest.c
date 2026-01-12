@@ -5,6 +5,8 @@
 #include <inttypes.h>
 #include <assert.h>
 #include "hal.h"
+#define FALCON_N 512
+uint8_t sk_f[FALCON_N];
 // #include "randombytes.h"
 #define SS_VER SS_VER_1_0
 #include "simpleserial.h"
@@ -56,6 +58,18 @@ uint8_t test_cycle(__attribute__((unused)) uint8_t* c,
 	return 0;
 }
 
+uint8_t transit_sk_f(uint8_t* x, uint32_t len) {
+    memset(sk_f, 0, FALCON_N);
+    memcpy(sk_f, x, len);
+    for (int i = 0; i < 64; i++)
+	    printf("%02x", sk_f[i]);
+    printf("\n");
+    for (int i = 64; i > 0; i--)
+        printf("%02x", sk_f[len-i]);
+    printf("\n");
+    return 0;
+}
+
 int main(void)
 {
 	hal_setup();
@@ -63,6 +77,7 @@ int main(void)
 	simpleserial_addcmd('0', test_str);
 	simpleserial_addcmd('1', test_num);
 	simpleserial_addcmd('2', test_cycle);
+	simpleserial_addcmd('k', transit_sk_f);
 	while(1)
 		simpleserial_get();
 }
