@@ -19,10 +19,10 @@ TEST ?= printparams
 # default candidates of TEST: printparams, functest, testvectors
 
 # Dir
-ROOT=PQClean
+ROOT=../PQClean
 SCHEME_DIR=$(ROOT)/crypto_$(TYPE)/$(SCHEME)/$(IMPLEMENTATION)
 COMMON_DIR=$(ROOT)/common
-TEST_DIR  =test/crypto_$(TYPE)
+TEST_DIR  =./crypto_$(TYPE)
 
 # Src
 SRC += $(TEST_DIR)/$(TEST).c
@@ -47,7 +47,7 @@ ifeq ($(TARGET),stm32f4)
 endif
 
 # change to your actual path
-FIRMWAREPATH = ..
+FIRMWAREPATH = ../..
 include $(FIRMWAREPATH)/simpleserial/simpleserial.mk
 include $(FIRMWAREPATH)/tracewhisperer/tracewhisperer.mk
 include $(FIRMWAREPATH)/config.mk

@@ -5,9 +5,8 @@
 OPT?=-O3
 TARGET?=stm32f4
 
-ROOT=boardtest
-CFLAGS += -I$(ROOT)/common
-VPATH += $(ROOT) $(ROOT)/common
+CFLAGS += -Icommon
+VPATH += common
 
 SRC += $(TESTFILE).c
 
@@ -26,7 +25,7 @@ SRC += $(TESTFILE).c
 #   SRC += fips202.c keccakf1600.c
 # endif
 
-FIRMWAREPATH = ..
+FIRMWAREPATH = ../..
 include $(FIRMWAREPATH)/simpleserial/simpleserial.mk
 include $(FIRMWAREPATH)/config.mk
 include $(FIRMWAREPATH)/rules.mk
