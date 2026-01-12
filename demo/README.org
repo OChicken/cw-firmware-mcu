@@ -437,11 +437,9 @@ from sca_preprocess import trace_fft, trace_butter_lpf
 from sca_preprocess import calc_snr, calc_ttest, calc_sod
 from sca_preprocess import select_poi_max_rank, select_poi_threshold
 from TA_generative import template_build, template_attack, template_attack_report
-from TA_discriminative import classifier_train, classifier_test
+# from TA_discriminative import classifier_train, classifier_test
 
-MCU_freq = 30e6
-adc_mul = 4
-sample_freq = MCU_freq * adc_mul
+sample_freq = MCU_FREQ * PPC
 cutoff_freq = sample_freq / 8
 
 seed = 42
@@ -609,8 +607,8 @@ print(cycloc)
 Use the start/end indices from the last section:
 
 #+begin_src python :session :results silent
-start_idx = 56
-end_idx = 893
+start_idx = 55
+end_idx = 892
 #+end_src
 
 #+begin_src python :session :results silent
@@ -620,8 +618,8 @@ N_trace = N_trace_train + N_trace_test
 #+end_src
 
 #+begin_src python :session :results silent
-N_sample = (end_idx + INDEX_MARGIN) * 4
-N_sample_clip = (end_idx - start_idx) * 4
+N_sample = (end_idx + INDEX_MARGIN) * PPC
+N_sample_clip = (end_idx - start_idx) * PPC
 scope.adc.samples = N_sample
 traces = []
 labels = []
@@ -632,14 +630,9 @@ for i in trange(len(label_list), desc='Capturing traces'):
     text = num_to_text(num)
     for j in range(N_trace):
         labels.append(num)
-        scope.arm()
-        target.simpleserial_write('l', text)
-        ret = scope.capture()
-        if ret:
-            print('Timeout happened during acquisition at', i, j)
-            continue
+        wave, _ = cw_core_routine('l', text, scope, target, None)
         wave = scope.get_last_trace()
-        traces.append(wave[start_idx*4:end_idx*4])  # (#sample,)
+        traces.append(wave[start_idx*PPC:end_idx*PPC])  # (#sample,)
 #+end_src
 
 Cast to numpy.array and reshape:
@@ -750,16 +743,16 @@ template_attack_report(guess, label_test)
 #+end_src
 
 #+RESULTS:
-: Max t-score: 22147.2541
+: Max t-score: 24074.6925
 : Selected #POI 6 with space 100
-: [25, 1825, 2217, 2574, 3037, 3323]
+: [6, 1802, 2224, 2609, 3045, 3163]
 : #Success: 6600
 : %Success: 100.00%
 : Error guess: []
 : Counter: Counter()
 
 #+begin_src python :session :results output file link :exports both
-name = f'img{OPT}/profile/fpr_scaled_POI.png'
+name = f'fpr_scaled_POI.png'
 plt.figure(figsize=(12,3))
 plt.plot(score)
 for t in poi:
@@ -771,10 +764,8 @@ plt.title(f'fpr_scaled t-test POI (#POI={N_poi}, poi space={poi_space})')
 plt.grid()
 plt.savefig(name)
 plt.close()
-print(name)
+print(f"fpr-O0/{name}")
 #+end_src
 
 #+RESULTS:
-[[file:img-O0/profile/fpr_scaled_POI.png]]
-
-
+[[file:fpr-O0/fpr_scaled_POI.png]]
