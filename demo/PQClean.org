@@ -1,6 +1,109 @@
 #+TITLE: Test PQClean with CW
 
-* Test with QEMU
+* SimpleSerial 1.0 Board test
+
+** Test With Interactive Session
+
+#+begin_src python :session :results silent
+import os
+import time
+import chipwhisperer as cw
+from datetime import datetime
+from tqdm import trange
+import subprocess
+from tqdm.notebook import trange
+from setup_generic import hardware_setup, clkgen_freq_setup, scope_reset
+
+TARGET = 'stm32f4'
+SS_VER = 'SS_VER_1_0'
+TESTFILE='boardtest'
+#+end_src
+
+The following "program the target with the test file" is expected to be executed only once, until you change another test file.
+
+#+begin_src python :session :results silent
+subprocess.run(["make", "-f", "boardtest.mk", f"TARGET={TARGET}", f"SS_VER={SS_VER}",
+                f"TESTFILE={TESTFILE}", "build", "-B"])
+#+end_src
+
+#+begin_src python :session :results silent
+PROGRAM = True
+scope, target = hardware_setup(f"build-{TARGET}/{TESTFILE}.hex", TARGET, SS_VER, PROGRAM)
+target.flush()
+scope_reset(scope, TARGET)
+clkgen_freq_setup(scope, target, 30000000)
+#+end_src
+
+#+begin_src python :session :results silent
+def input2hex(x):
+    """Return hex representation of input x."""
+    if isinstance(x, str):
+        return bytes.hex(x.encode())
+    elif isinstance(x, (int, float)):
+        return f"{int(x):08x}"  # = WORDSIZ * 2. Check WORDSIZ in the *.c file.
+    elif isinstance(x, bytes):
+        return bytes.hex(x)
+    else:
+        raise TypeError("Input must be a string, number, or byte string.")
+
+def do_test(cmd, eingabe, chunk=0xffff):
+    # print(datetime.now().strftime("%H:%M:%S.%f"))
+    target.write(cmd + input2hex(eingabe) + '\n')
+    data = ''
+    it = 0
+    while 'z00\n' not in data:
+        it += 1
+        data = target.read(num_char=chunk)
+        if data:
+            print(data[:-1])
+    # print("How many times to call target.read()?:", it)
+    # print(datetime.now().strftime("%H:%M:%S.%f"))
+#+end_src
+
+*** test_str
+
+#+begin_src python :session :results output :exports both
+do_test('0', "OChicken")
+#+end_src
+
+#+RESULTS:
+: Hello OChicken
+: z00
+
+#+begin_src python :session :results output :exports both
+do_test('0', "........................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................")
+#+end_src
+
+#+RESULTS:
+: Hello ........................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................
+: z00
+
+
+*** test_num
+
+#+begin_src python :session :results output :exports both
+do_test('1', 12)
+#+end_src
+
+#+RESULTS:
+: 12
+: z00
+
+
+*** test_cycle
+
+#+begin_src python :session :results output :exports both
+do_test('2', "")
+#+end_src
+
+#+RESULTS:
+: Cycles: 9
+: z00
+
+
+* PQClean =crypto_kem=
+
+** Test with QEMU
 
 Enable =STANDALONE= (line 10) in PQClean.mk.
 
@@ -10,7 +113,7 @@ qemu.sh build-mps2/basic_hqc-128_clean.elf
 #+end_src
 
 
-* Test with Standalone CW
+** Test with Standalone CW
 
 Enable =STANDALONE= (line 10) in PQClean.mk.
 
@@ -20,7 +123,7 @@ run.py build-stm32f4/basic_hqc-128_clean.hex -s 1.0 -p True
 #+end_src
 
 
-* Test With Interactive Session
+** Test With Interactive Session
 
 Disable =STANDALONE= (line 10) in PQClean.mk.
 
@@ -43,7 +146,7 @@ TESTFILE = f'{TEST}_{SCHEME}_{IMPLEMENTATION}'
 #+end_src
 
 #+begin_src python :session :results silent
-subprocess.run(["make", "-f", "PQClean.mk", "-B", f"TARGET={TARGET}", f"SS_VER={SS_VER}",
+subprocess.run(["make", "-f", "PQClean.mk", f"TARGET={TARGET}", f"SS_VER={SS_VER}",
                 f"TEST={TEST}", f"SCHEME={SCHEME}", f"IMPLEMENTATION={IMPLEMENTATION}",
                 "build", "-B"])
 #+end_src
@@ -81,8 +184,6 @@ def do_test(cmd, eingabe, chunk=0xffff):
     print("How many times to call target.read()?:", it)
     print(datetime.now().strftime("%H:%M:%S.%f"))
 #+end_src
-
-** =crypto_kem=
 
 *** =printparams=
 

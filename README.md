@@ -51,4 +51,6 @@ git clone https://github.com/STMicroelectronics/cmsis-device-f3.git
 git clone https://github.com/STMicroelectronics/cmsis-device-f4.git
 ```
 
-## Step 2: Continue the build 🙂
+### Step 2: Continue the build
+
+Read `demo/README.org` for more details.
