@@ -22,7 +22,7 @@ TESTFILE='boardtest'
 The following "program the target with the test file" is expected to be executed only once, until you change another test file.
 
 #+begin_src python :session :results silent
-subprocess.run(["make", "-f", "boardtest.mk", f"TARGET={TARGET}", f"SS_VER={SS_VER}",
+subprocess.run(["make", "-C", "boardtest", f"TARGET={TARGET}", f"SS_VER={SS_VER}",
                 f"TESTFILE={TESTFILE}", "build", "-B"])
 #+end_src
 
@@ -108,8 +108,8 @@ do_test('2', "")
 Enable =STANDALONE= (line 10) in PQClean.mk.
 
 #+begin_src shell
-make -f PQClean.mk TEST=basic SCHEME=hqc-128 IMPLEMENTATION=clean TARGET=mps2 build -B
-qemu.sh build-mps2/basic_hqc-128_clean.elf
+make -C PQClean-test TEST=basic SCHEME=hqc-128 IMPLEMENTATION=clean TARGET=mps2 build -B
+qemu.sh PQClean-test/build-mps2/basic_hqc-128_clean.elf
 #+end_src
 
 
@@ -118,8 +118,8 @@ qemu.sh build-mps2/basic_hqc-128_clean.elf
 Enable =STANDALONE= (line 10) in PQClean.mk.
 
 #+begin_src shell
-make -f PQClean.mk TEST=basic SCHEME=hqc-128 IMPLEMENTATION=clean TARGET=stm32f4 build -B
-run.py build-stm32f4/basic_hqc-128_clean.hex -s 1.0 -p True
+make -C PQClean-test TEST=basic SCHEME=hqc-128 IMPLEMENTATION=clean TARGET=stm32f4 build -B
+run.py PQClean-test/build-stm32f4/basic_hqc-128_clean.hex -s 1.0 -p True
 #+end_src
 
 
@@ -146,14 +146,14 @@ TESTFILE = f'{TEST}_{SCHEME}_{IMPLEMENTATION}'
 #+end_src
 
 #+begin_src python :session :results silent
-subprocess.run(["make", "-f", "PQClean.mk", f"TARGET={TARGET}", f"SS_VER={SS_VER}",
+subprocess.run(["make", "-C", "PQClean-test", f"TARGET={TARGET}", f"SS_VER={SS_VER}",
                 f"TEST={TEST}", f"SCHEME={SCHEME}", f"IMPLEMENTATION={IMPLEMENTATION}",
                 "build", "-B"])
 #+end_src
 
 #+begin_src python :session :results silent
 PROGRAM = True
-scope, target = hardware_setup(f"build-{TARGET}/{TESTFILE}.hex", TARGET, SS_VER, PROGRAM)
+scope, target = hardware_setup(f"PQClean-test/build-{TARGET}/{TESTFILE}.hex", TARGET, SS_VER, PROGRAM)
 target.flush()
 scope_reset(scope, TARGET)
 clkgen_freq_setup(scope, target, 30000000)
