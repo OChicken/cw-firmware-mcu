@@ -7,12 +7,12 @@
 
 #include "inner.h"
 #define FALCON_N 512
+uint8_t sk_f[FALCON_N];
 
 /* experiment settings *******************************************************/
 #include "hal.h"
 #include "simpleserial.h"
 #include "tracewhisperer.h"
-int8_t sk_f[FALCON_N];
 // extern uint32_t zv_cycles;
 
 /* BELOW are from sign.c line 36-39, 179-191, resp. **************************/
@@ -204,9 +204,15 @@ PQCLEAN_FALCON512_CLEAN_FFT(fpr *f, unsigned logn) {
  * Attention: in function PQCLEAN_FALCON512_CLEAN_FFT we modified "u < logn" in
  * line 173, to "u < 2", since we only consider the 1st layer. ***************/
 
-static uint8_t transit_sk_f(uint8_t* x, uint32_t len) {
+uint8_t transit_sk_f(uint8_t* x, uint32_t len) {
+    memset(sk_f, 0, FALCON_N);
     memcpy(sk_f, x, len);
-    printf("%s\n", sk_f);
+    for (int i = 0; i < 64; i++)
+        printf("%02x", sk_f[i]);
+    printf("\n");
+    for (int i = 64; i > 0; i--)
+        printf("%02x", sk_f[len-i]);
+    printf("\n");
     return 0;
 }
 

@@ -324,6 +324,7 @@ Checkout dir to =fpr-O0=.
 ** Common code blocks
 
 #+begin_src python :session :results silent
+os.chdir("../fpr-O0")
 OPT = "-O0"
 TESTFILE = 'fpr_smallint_and_FFT_f_one_layer'
 
@@ -339,13 +340,9 @@ Collect the traces of two keys =f= and =g= resp, by running the following blocks
 #+begin_src python :session :results silent
 key_name = 'f'  # change 'f' to 'g'
 key_file = f'keys/Falcon512_{key_name}_1000.csv'
+N_key = 100  # We pick the first 100 keys to test the attack
 #+end_src
 
-We pick the first 100 keys to test the attack:
-
-#+begin_src python :session :results silent
-N_key = 100
-#+end_src
 
 *** Collect
 
@@ -368,7 +365,8 @@ SS_VER='SS_VER_1_0'
 TESTFILE = 'fpr_smallint_and_FFT_f_one_layer'
 OPT = "-O0"
 
-subprocess.run(["make", "TESTFILE=%s"%TESTFILE, "OPT=%s"%OPT, "build", "-B"])
+subprocess.run(["make", "TESTFILE=%s"%TESTFILE,
+                "OPT=%s"%OPT, f"SS_VER={SS_VER}", "build", "-B"])
 
 # Should reserve at least 1 cycle as margin to clip (don't ask, or I'll have to punch you 🙂)
 INDEX_MARGIN = 1
@@ -485,6 +483,51 @@ def select_and_split(traces_dict, class_label_map, start_idx, end_idx, test_spli
 
 
 ** fpr_scaled
+
+*** Load keys
+
+#+begin_src python :session :results silent
+N_rows = 100  # read the first 100 rows. 'header=None' b.c. no csv header.
+df = pd.read_csv(key_file, header=None, nrows=N_rows)
+
+# #col/row should be 512
+if df.shape[1] != 512:
+    raise ValueError(f"#col/row is not 512, instead {df.shape[1]}")
+
+key_list = df.values.tolist()
+#+end_src
+
+#+begin_src python :session :results output :exports both
+test_key_list = key_list[0:N_key]
+print(len(key_list))
+
+i = 0
+print(f"this is {i}-th key")
+key = key_list[i]
+
+print("first 64 bytes:\n", input2hex(key[0:64]))
+print("last  64 bytes:\n", input2hex(key[-64:]))
+#+end_src
+
+#+RESULTS:
+: 100
+: this is 0-th key
+: first 64 bytes:
+:  fe0a0302fdfd03fc030301050302fffbfc0404ff07fa0705000202fbfbfffa05ff06fefd02fff900fffe0900ff020103020400fd0302feff020202fcfd06fe00
+: last  64 bytes:
+:  fe06fbfb02060201fc00fd00fe02fd020300fd03050a03fffb09fffc0402fd0104fafcfcfc02f805fdf40303040407fd010506040508fefb01fc030403fffe03
+
+#+begin_src python :session :results output :exports both
+target.write('k' + input2hex(key) + '\n')
+data = target.read(num_char=0xffff)
+print(data)
+#+end_src
+
+#+RESULTS:
+: fe0a0302fdfd03fc030301050302fffbfc0404ff07fa0705000202fbfbfffa05ff06fefd02fff900fffe0900ff020103020400fd0302feff020202fcfd06fe00
+: fe06fbfb02060201fc00fd00fe02fd020300fd03050a03fffb09fffc0402fd0104fafcfcfc02f805fdf40303040407fd010506040508fefb01fc030403fffe03
+: z00
+
 
 *** Address & Cycles & Start/End Indices
 
