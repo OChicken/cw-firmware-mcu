@@ -388,20 +388,33 @@ time.sleep(1)
 #+end_src
 
 #+begin_src python :session :results silent
-def get_addr(text, cmd, addr_shift, addr_rel_start, addr_rel_end, match, scope, target, trace):
-    trace.set_isync_matches(addr_shift + addr_rel_start, addr_shift + addr_rel_end, match=match)
-    trace.arm_trace()
+def cw_core_routine(cmd, text, scope, target, tracewhisperer=None,
+                    addr_global=None, rel_start=None, rel_end=None,
+                    match=None):
+    if tracewhisperer is not None and \
+       (addr_global is None or
+            rel_start is None or rel_end is None or match is None):
+        raise ValueError("If 'tracewhisperer' is provided, "
+                         "you should specified the rest parameters.")
+    if tracewhisperer is not None:
+        tracewhisperer.set_isync_matches(addr_global + rel_start,
+                                         addr_global + rel_end, match=match)
+        tracewhisperer.arm_trace()
     scope.arm()
-    target.simpleserial_write(cmd, text)
+    target.write(cmd + input2hex(text) + '\n')
     ret = scope.capture()
     if ret:
         print('Timeout happened during acquisition')
-    # response = target.simpleserial_read('r', 1)
     # print(response)
-    scope.get_last_trace()
-    raw = trace.read_capture_data()
-    times = trace.get_rule_match_times(raw, rawtimes=False, verbose=True)
-    return times
+    wave = scope.get_last_trace()
+    if tracewhisperer is not None:
+        raw = tracewhisperer.read_capture_data()
+        cycle_loc = tracewhisperer.get_rule_match_times(raw,
+                                                        rawtimes=False,
+                                                        verbose=True)
+    else:
+        cycle_loc = None
+    return wave, cycle_loc
 #+end_src
 
 
@@ -538,27 +551,57 @@ def num_to_text(num):
     """
     prefix = '000000000000'  # 12 zeros (
     if(num >= 0):
-        text = (prefix+f"{num:02}"+f"{0:02}").encode('utf8')
+        text = (prefix+f"{num:02}"+f"{0:02}")  #.encode('utf8')
     else:
-        text = (prefix+f"{abs(num):02}"+f"{1:02}").encode('utf8')
+        text = (prefix+f"{abs(num):02}"+f"{1:02}")#.encode('utf8')
     return text
+#+end_src
+
+Check =build-stm32f4/fpr_smallint_and_FFT_f_one_layer.sym=, find =PQCLEAN_FALCON512_CLEAN_fpr_scaled=, the addr is =0x0800108c=.
+
+Do
+
+#+begin_src shell
+# <
+arm-none-eabi-objdump -hS build-stm32f4/obj/fpr.o > fpr-O0.lss
 #+end_src
 
 The address shift in the whole executable, and relative start/end in =fpr.o= are
 
+#+begin_src txt
+
+        (m) ^= ((m) ^ ((m) <<  1)) & ((uint64_t)nt - 1); \
+        (e) += (int)(nt); \
+    } while (0)
+
+fpr
+fpr_scaled(int64_t i, int sc) {
+   0:	e92d 4fb0 	stmdb	sp!, {r4, r5, r7, r8, r9, sl, fp, lr}
+
+...}
+
+    return FPR(s, e, m);
+ 57a:	e9d7 2358 	ldrd	r2, r3, [r7, #352]	@ 0x160
+#+end_src
+
+=0x00= and =0x57a=, resp.
+
 #+begin_src python :session :results output :exports both
 text = num_to_text(-31)
-get_addr(text, 'l', 0x8000b44, 0x00, 0x57a, 'both', scope, target, trace)
+wave, cycloc = cw_core_routine('l', text, scope, target, tracewhisperer,
+               addr_global=0x0800108c, rel_start=0x00, rel_end=0x57a, match='both')
+print(cycloc)
 #+end_src
 
 #+RESULTS:
-:       56 rule # 0, delta = 56
-:      893 rule # 0, delta = 837
+:       55 rule # 0, delta = 55
+:      892 rule # 0, delta = 837
+: [[55, 0], [892, 0]]
 
 |        | start |  end | diff |
 |--------+-------+------+------|
-| cycle  |    56 |  893 |  837 |
-| sample |   224 | 3572 | 3348 |
+| cycle  |    55 |  892 |  837 |
+| sample |   220 | 3568 | 3348 |
 
 
 *** Collect traces
