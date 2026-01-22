@@ -822,15 +822,22 @@ except:
         raise
 #+end_src
 
-** 2. Configure Channel (equivalent to scope.gain.db in CW)
+** 2. Configure Channels (equivalent to scope.gain.db in CW)
 
 #+begin_src python :session :results silent
+coupling = ps.PS5000A_COUPLING["PS5000A_DC"]
+
 # Channel A for power trace
 channelA = ps.PS5000A_CHANNEL["PS5000A_CHANNEL_A"]
-coupling = ps.PS5000A_COUPLING["PS5000A_DC"]
 chARange = ps.PS5000A_RANGE["PS5000A_500MV"]  # Adjust based on signal amplitude
 status["setChA"] = ps.ps5000aSetChannel(chandle, channelA, 1, coupling, chARange, 0)
 assert_pico_ok(status["setChA"])
+
+# Channel B for trigger signal (GPIO from target, typically 3.3V)
+channelB = ps.PS5000A_CHANNEL["PS5000A_CHANNEL_B"]
+chBRange = ps.PS5000A_RANGE["PS5000A_5V"]  # 3.3V GPIO fits in ±5V range
+status["setChB"] = ps.ps5000aSetChannel(chandle, channelB, 1, coupling, chBRange, 0)
+assert_pico_ok(status["setChB"])
 
 # Get max ADC value for conversion
 maxADC = ctypes.c_int16()
@@ -841,16 +848,15 @@ assert_pico_ok(status["maximumValue"])
 ** 3. Configure Trigger (equivalent to trigger_high()/trigger_low() in CW)
 
 #+begin_src python :session :results silent
-# Option A: Trigger on Channel A threshold (if using power trace itself)
-# Option B: Use external trigger input
-# Option C: Use Channel B for dedicated trigger signal from target
-
-# Example: Trigger on Channel A rising edge at 100mV
-triggerChannel = ps.PS5000A_CHANNEL["PS5000A_CHANNEL_A"]
-threshold = int(mV2adc(100, chARange, maxADC))
+# Trigger on Channel B (GPIO trigger from target) rising edge
+# Threshold at ~1.5V (half of 3.3V GPIO high level)
+triggerChannel = ps.PS5000A_CHANNEL["PS5000A_CHANNEL_B"]
+threshold = int(mV2adc(1500, chBRange, maxADC))
 direction = 2  # PS5000A_RISING
+delay = 0      # No delay after trigger
+autoTrigger_ms = 0  # 0 = wait indefinitely for trigger (no auto-trigger)
 status["trigger"] = ps.ps5000aSetSimpleTrigger(
-    chandle, 1, triggerChannel, threshold, direction, 0, 1000)
+    chandle, 1, triggerChannel, threshold, direction, delay, autoTrigger_ms)
 assert_pico_ok(status["trigger"])
 #+end_src
 
@@ -880,7 +886,7 @@ print(f"Sample rate: {1e9/timeIntervalns.value/1e6:.2f} MS/s")
 ** 5. Capture Loop (equivalent to CW capture loop)
 
 #+begin_src python :session :results silent
-N_trace = 10
+N_trace = 15
 traces = []
 
 # Prepare data buffers (reusable)
