@@ -98,28 +98,65 @@ void platform_init(void)
 	HAL_RCC_ClockConfig(&RCC_ClkInitStruct, flash_latency);
 
 #else
-#pragma message "init by default settings"
+#pragma message "init by default settings, MCU FREQ = scope.clock.clkgen_freq"
+	/* Clock path:
+	 *   HSE (external) --> SYSCLK --> [AHB Divider] --> HCLK (CPU core clock)
+	 *
+	 * When BOTH of the following are set:
+	 *   RCC_ClkInitStruct.SYSCLKSource   = RCC_SYSCLKSOURCE_HSE;  // SYSCLK = HSE
+	 *   RCC_ClkInitStruct.AHBCLKDivider  = RCC_SYSCLK_DIV1;       // HCLK = SYSCLK / 1
+	 *
+	 * the following equality holds:
+	 *   scope.clock.clkgen_freq = HSE = SYSCLK = HCLK = MCU core cycles per second
+	 *
+	 * This configuration is essential for side-channel analysis because it ensures
+	 * the ADC sampling (derived from clkgen_freq) stays perfectly synchronized
+	 * with the MCU's internal operations.
+	 *
+	 * Note: PLL is enabled separately for peripherals (RNG, USB, SDIO) but does
+	 * not affect the CPU core clock:
+	 *
+	 *             +----------------------------------+
+	 *             |              PLL                 |
+	 *     HSE -+->| /PLLM -> *PLLN -> /PLLP, /PLLQ   |--> Peripherals (RNG, USB)
+	 *          |  +----------------------------------+
+	 *          |
+	 *          +-> SYSCLK --> HCLK --> CPU core   <-- Your path (direct, no PLL)
+	 *
+	 * (Assumes scope.io.hs2 = "clkgen" and HS2 is connected to MCU clock input)
+	 */
+
+	/* ===== Oscillator Configuration ===== */
 	RCC_OscInitTypeDef RCC_OscInitStruct;
 	RCC_OscInitStruct.OscillatorType = RCC_OSCILLATORTYPE_HSE | RCC_OSCILLATORTYPE_HSI;
+	/* HSE (High Speed External): External clock from ChipWhisperer HS2 pin.
+	 * RCC_HSE_BYPASS means we use an external clock signal, not a crystal. */
 	RCC_OscInitStruct.HSEState       = RCC_HSE_BYPASS;
 	RCC_OscInitStruct.HSIState       = RCC_HSI_ON;  // HSI is needed for the RNG
-	RCC_OscInitStruct.PLL.PLLState   = RCC_PLL_ON;  // we need PLL to use RNG
+	/* PLL configuration (fed from HSE, but NOT used for CPU clock).
+	 * PLL output = HSE / PLLM * PLLN / PLLP
+	 * PLLQ output (for RNG/USB/SDIO) = HSE / PLLM * PLLN / PLLQ */
+	RCC_OscInitStruct.PLL.PLLState   = RCC_PLL_ON;  // PLL ON for RNG peripheral
 	RCC_OscInitStruct.PLL.PLLSource  = RCC_PLLSOURCE_HSE;
-	RCC_OscInitStruct.PLL.PLLM       = 12;  // Internal clock is 16MHz
+	RCC_OscInitStruct.PLL.PLLM       = 12;
 	RCC_OscInitStruct.PLL.PLLN       = 196;
 	RCC_OscInitStruct.PLL.PLLP       = RCC_PLLP_DIV4;
 	RCC_OscInitStruct.PLL.PLLQ       = 7;  // divisor for RNG, USB and SDIO
 	if (HAL_RCC_OscConfig(&RCC_OscInitStruct) != HAL_OK) {
-        for(;;);
-    }
+		for(;;);
+	}
 
+	/* ===== Clock Configuration ===== */
 	RCC_ClkInitTypeDef RCC_ClkInitStruct;
 	RCC_ClkInitStruct.ClockType      = (RCC_CLOCKTYPE_SYSCLK | RCC_CLOCKTYPE_HCLK | RCC_CLOCKTYPE_PCLK1 | RCC_CLOCKTYPE_PCLK2);
+	/* SYSCLKSource: Select HSE directly (NOT RCC_SYSCLKSOURCE_PLLCLK!)
+	 * This is the key setting that makes MCU freq = scope.clock.clkgen_freq */
 	RCC_ClkInitStruct.SYSCLKSource   = RCC_SYSCLKSOURCE_HSE;
+	/* AHBCLKDivider = DIV1: No division, so HCLK = SYSCLK = HSE */
 	RCC_ClkInitStruct.AHBCLKDivider  = RCC_SYSCLK_DIV1;
 	RCC_ClkInitStruct.APB1CLKDivider = RCC_HCLK_DIV1;
 	RCC_ClkInitStruct.APB2CLKDivider = RCC_HCLK_DIV1;
-	HAL_RCC_ClockConfig(&RCC_ClkInitStruct, FLASH_ACR_LATENCY_0WS); //wait states not needed for HSE
+	HAL_RCC_ClockConfig(&RCC_ClkInitStruct, FLASH_ACR_LATENCY_0WS); // 0 wait states OK for HSE
 #endif
 
 	// Configure and starts the RNG
