@@ -3,9 +3,17 @@
 """Helper scripts generic setup."""
 
 import chipwhisperer as cw
-# import matplotlib.pyplot as plt
 import time
 
+import ctypes
+from picosdk.ps5000a import ps5000a as ps
+from picosdk.functions import assert_pico_ok
+from picosdk.errors import PicoSDKCtypesError
+
+
+###############################################################################
+#                                ChipWhisperer                                #
+###############################################################################
 
 def target_set(scope, SS_VER):
     """Set target according to SS version (SS_VER)."""
@@ -157,6 +165,45 @@ def input2hex(x):
         return bytes(byte_values).hex()
     else:
         raise TypeError("Input must be a string, number, byte string, or int8/uint8 array.")
+
+
+###############################################################################
+#                                  Pico Scope                                 #
+###############################################################################
+
+def pico_open():
+    """Open PicoScope (12-bit resolution).
+
+    CW chipwhisperer/capture/scopes/OpenADC.py defines the default "Bits per ADC
+    sample":
+    > self.adc.bits_per_sample = 12
+    This is the synonyms of "resolution". So in Pico we should use the same.
+    """
+    chandle = ctypes.c_int16()
+    status = {}
+
+    # Open PicoScope (12-bit resolution)
+    resolution = ps.PS5000A_DEVICE_RESOLUTION["PS5000A_DR_12BIT"]
+    status["openunit"] = ps.ps5000aOpenUnit(ctypes.byref(chandle), None, resolution)
+
+    try:
+        assert_pico_ok(status["openunit"])
+    except PicoSDKCtypesError:
+        powerStatus = status["openunit"]
+        if powerStatus in [282, 286]:
+            status["changePowerSource"] = ps.ps5000aChangePowerSource(chandle, powerStatus)
+            assert_pico_ok(status["changePowerSource"])
+            print(f"    Power source changed (status {powerStatus})")
+        else:
+            raise
+    return chandle, status
+
+def pico_close(chandle, status):
+    status["stop"] = ps.ps5000aStop(chandle)
+    assert_pico_ok(status["stop"])
+
+    status["close"] = ps.ps5000aCloseUnit(chandle)
+    assert_pico_ok(status["close"])
 
 
 ###############################################################################
