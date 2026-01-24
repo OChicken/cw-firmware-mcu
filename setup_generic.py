@@ -7,7 +7,7 @@ import time
 
 import ctypes
 from picosdk.ps5000a import ps5000a as ps
-from picosdk.functions import assert_pico_ok
+from picosdk.functions import assert_pico_ok, mV2adc
 from picosdk.errors import PicoSDKCtypesError
 
 
@@ -196,7 +196,54 @@ def pico_open():
             print(f"    Power source changed (status {powerStatus})")
         else:
             raise
+    print("Device opened")
     return chandle, status
+
+
+def pico_chA(chandle, status):
+    """Channel A: Power trace (data capture enabled)."""
+    # For power trace capture, AC coupling is usually better.
+    coupling_type = ps.PS5000A_COUPLING["PS5000A_AC"]
+    channelA = ps.PS5000A_CHANNEL["PS5000A_CHANNEL_A"]
+    chARange = ps.PS5000A_RANGE["PS5000A_1V"]
+    status["setChA"] = ps.ps5000aSetChannel(chandle, channelA, 1, coupling_type, chARange, 0)
+    assert_pico_ok(status["setChA"])
+    print("Channel A: enabled (power trace, AC coupling, ±1V)")
+    return chandle, status
+
+
+def pico_chB(chandle, status, enable=1):
+    """Channel B: Trigger only (data capture DISABLED to keep faster sampling)."""
+    # For trigger signal (GPIO), require DC coupling to see the actual voltage.
+    coupling_type = ps.PS5000A_COUPLING["PS5000A_DC"]
+    channelB = ps.PS5000A_CHANNEL["PS5000A_CHANNEL_B"]
+    chBRange = ps.PS5000A_RANGE["PS5000A_5V"]  # 3.3V GPIO fits in ±5V range
+    # enabled=0 means no data capture, but trigger still works
+    status["setChB"] = ps.ps5000aSetChannel(chandle, channelB, 0, coupling_type, chBRange, 0)
+    assert_pico_ok(status["setChB"])
+    print("Channel B: trigger only (data capture disabled, DC coupling, ±5V)")
+
+    # Get max ADC value
+    maxADC = ctypes.c_int16()
+    status["maximumValue"] = ps.ps5000aMaximumValue(chandle, ctypes.byref(maxADC))
+    assert_pico_ok(status["maximumValue"])
+    print(f"    Max ADC value: {maxADC.value}")
+
+    # Channel B: the trigger channel.
+    threshold = int(mV2adc(1500, chBRange, maxADC))  # 1.5V threshold (half of 3.3V GPIO)
+    status["trigger"] = ps.ps5000aSetSimpleTrigger(
+        chandle,
+        enable,    # enable the trigger or not (disable the trigger when in primitive test)
+        channelB,  # trigger source (works even if channel disabled for data)
+        threshold, # threshold in ADC counts
+        2,         # PS5000A_RISING
+        0,         # no delay after trigger
+        0          # autoTrigger_ms. 0: wait forever; ≠0: will capture even without trigger
+    )
+    assert_pico_ok(status["trigger"])
+    print(f"Trigger: Channel B, rising edge, 1500mV threshold. Enabled {bool(enable)}")
+    return chandle, status
+
 
 def pico_close(chandle, status):
     status["stop"] = ps.ps5000aStop(chandle)
