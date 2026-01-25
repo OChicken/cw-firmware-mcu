@@ -423,6 +423,40 @@ class PicoScope:
         assert_pico_ok(self.status["close"])
         print("Device closed")
 
+    def debug(self):
+        """Print debug information about the captured trace."""
+        import numpy as np
+
+        trace = self.trace_mV
+
+        print("\n[Debug Info]")
+        print(f"    Overflow flag: {self.overflow.value} (0 = OK, non-zero = clipping)")
+        print(f"    Samples retrieved: {self.cmaxSamples.value}")
+        print(f"    Raw ADC (first 5): {list(self.bufferAMax[:5])}")
+        print(f"    Raw ADC (last 5):  {list(self.bufferAMax[-5:])}")
+        print(f"    mV (first 5): {trace[:5]}")
+        print(f"    mV (last 5):  {trace[-5:]}")
+        print(f"    mV min: {trace.min():.2f}")
+        print(f"    mV max: {trace.max():.2f}")
+        print(f"    mV mean: {trace.mean():.2f}")
+        print(f"    mV std: {trace.std():.2f}")
+
+        # Check for suspicious constant values
+        # Voltage range lookup (mV full scale for each PS5000A_RANGE index)
+        RANGE_MV = [10, 20, 50, 100, 200, 500, 1000, 2000, 5000, 10000, 20000]
+        range_max_mV = RANGE_MV[self.chARange]  # Get actual range in mV
+        saturation_threshold = range_max_mV * 0.99  # 99% of full scale
+
+        unique_values = len(np.unique(trace))
+        print(f"    Unique values: {unique_values}")
+        print(f"    Range: ±{range_max_mV} mV, saturation threshold: ±{saturation_threshold:.0f} mV")
+
+        if unique_values < 10:
+            print("    WARNING: Very few unique values - signal may be constant or saturated!")
+        if trace.std() < 1.0:
+            print("    WARNING: Very low standard deviation - signal may be constant!")
+        if abs(trace.max()) >= saturation_threshold or abs(trace.min()) >= saturation_threshold:
+            print("    WARNING: Signal near range limit - may be saturating!")
 
 ###############################################################################
 #                       AES Model & Hamming Weight Setup                      #
