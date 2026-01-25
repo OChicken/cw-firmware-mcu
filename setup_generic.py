@@ -169,6 +169,32 @@ def input2hex(x):
 def cw_core_routine(cmd, text, scope, target, tracewhisperer=None,
                     addr_global=None, rel_start=None, rel_end=None,
                     match=None):
+    """Core routine for ChipWhisperer trace capture with optional TraceWhisperer.
+
+    Sends a command to the target, captures a power trace, and optionally
+    records cycle-accurate timing information via TraceWhisperer.
+
+    Args:
+        cmd: SimpleSerial command character (e.g., 'k', 'l')
+        text: Data to send (will be converted to hex via input2hex)
+        scope: ChipWhisperer scope object
+        target: ChipWhisperer target object
+        tracewhisperer: Optional TraceWhisperer object for cycle timing
+        addr_global: Global address offset in executable (required if tracewhisperer)
+        rel_start: Relative start address in object file (required if tracewhisperer)
+        rel_end: Relative end address in object file (required if tracewhisperer)
+        match: Match mode for TraceWhisperer, e.g., 'both' (required if tracewhisperer)
+
+    Returns:
+        tuple: (wave, cycle_loc)
+            - wave: numpy array of power trace samples
+            - cycle_loc: List of [cycle, rule] pairs if tracewhisperer, else None
+
+    Note:
+        The ordering is critical: scope.arm() and scope.capture() MUST be called
+        BEFORE tracewhisperer.read_capture_data(), even though TraceWhisperer
+        doesn't directly interact with the scope's trace capture.
+    """
     if tracewhisperer is not None and \
        (addr_global is None or
             rel_start is None or rel_end is None or match is None):
