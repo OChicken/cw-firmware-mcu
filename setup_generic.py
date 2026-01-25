@@ -380,21 +380,6 @@ class PicoScope:
         print(f"Total samples: {self.maxSamples} "
               f"({self.preTriggerSamples} pre + {self.postTriggerSamples} post)")
 
-    def set_buffer(self):
-        """Allocate buffers."""
-        self.bufferAMax = (ctypes.c_int16 * self.maxSamples)()
-        self.bufferAMin = (ctypes.c_int16 * self.maxSamples)()
-
-        source = ps.PS5000A_CHANNEL["PS5000A_CHANNEL_A"]
-        self.status["setDataBuffersA"] = ps.ps5000aSetDataBuffers(
-            self.chandle, source,
-            ctypes.byref(self.bufferAMax),
-            ctypes.byref(self.bufferAMin),
-            self.maxSamples,
-            0, 0)
-        assert_pico_ok(self.status["setDataBuffersA"])
-        print("Data buffers allocated")
-
     def adc_offset(self, offset):
         """Set delay between trigger and capture start (equivalent to scope.adc.offset in CW).
 
@@ -436,6 +421,20 @@ class PicoScope:
         while ready.value == check.value:
             self.status["isReady"] = ps.ps5000aIsReady(
                 self.chandle, ctypes.byref(ready))
+
+    def set_buffer(self):
+        """Allocate buffers."""
+        self.bufferAMax = (ctypes.c_int16 * self.maxSamples)()
+        self.bufferAMin = (ctypes.c_int16 * self.maxSamples)()
+
+        source = ps.PS5000A_CHANNEL["PS5000A_CHANNEL_A"]
+        self.status["setDataBuffersA"] = ps.ps5000aSetDataBuffers(
+            self.chandle, source,
+            ctypes.byref(self.bufferAMax),
+            ctypes.byref(self.bufferAMin),
+            self.maxSamples,
+            0, 0)
+        assert_pico_ok(self.status["setDataBuffersA"])
 
     def get_trace(self):
         """Get the captured trace as numpy array in mV.

@@ -324,6 +324,7 @@ Checkout dir to =fpr-O0=.
 ** Common code blocks
 
 #+begin_src python :session :results silent
+import os
 os.chdir("../fpr-O0")
 OPT = "-O0"
 TESTFILE = 'fpr_smallint_and_FFT_f_one_layer'
@@ -344,7 +345,7 @@ N_key = 100  # We pick the first 100 keys to test the attack
 #+end_src
 
 
-*** Collect
+** Collect
 
 #+begin_src python :session :results silent
 import os
@@ -359,6 +360,7 @@ from setup_generic import hardware_setup, scope_reset, tracewhisperer_husky_setu
 from setup_generic import hardware_setup, clkgen_freq_setup, scope_reset, \
     tracewhisperer_husky_setup
 from setup_generic import input2hex, cw_core_routine
+from setup_generic import PicoScope
 
 TARGET = 'stm32f4'
 SS_VER='SS_VER_1_0'
