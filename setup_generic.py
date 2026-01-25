@@ -366,6 +366,26 @@ class PicoScope:
         assert_pico_ok(self.status["setDataBuffersA"])
         print("Data buffers allocated")
 
+    def adc_offset(self, offset):
+        """Set delay between trigger and capture start (equivalent to scope.adc.offset in CW).
+
+        Args:
+            offset: Number of samples to skip AFTER trigger before recording starts.
+                          This shifts the capture window later in time.
+
+        Note:
+            - scope.adc.offset (CW) = samples to skip after trigger
+            - preTriggerSamples (Pico) = samples to record before trigger (different!)
+
+        Example:
+            # Skip first 1000 samples after trigger
+            pico.adc_offset(1000)
+        """
+        self.status["setTriggerDelay"] = ps.ps5000aSetTriggerDelay(
+            self.chandle, offset)
+        assert_pico_ok(self.status["setTriggerDelay"])
+        print(f"Trigger delay: {offset} samples")
+
     def arm(self):
         """Arm the scope for capture (equivalent to scope.arm() in CW)."""
         self.status["runBlock"] = ps.ps5000aRunBlock(
