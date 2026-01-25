@@ -392,83 +392,6 @@ time.sleep(1)
 #+end_src
 
 
-*** Analysis
-
-#+begin_src python :session :results silent
-import os
-import gc
-import time
-import numpy as np
-import pandas as pd
-import matplotlib.pyplot as plt
-import torch
-import torch.nn as nn
-
-import importlib
-from sklearn.model_selection import train_test_split
-from sca_preprocess import trace_categorize
-from sca_preprocess import trace_fft, trace_butter_lpf
-from sca_preprocess import calc_snr, calc_ttest, calc_sod
-from sca_preprocess import select_poi_max_rank, select_poi_threshold
-from TA_generative import template_build, template_attack, template_attack_report
-# from TA_discriminative import classifier_train, classifier_test
-
-sample_freq = MCU_FREQ * PPC
-cutoff_freq = sample_freq / 8
-
-seed = 42
-#+end_src
-
-#+begin_src python :session :results silent
-def select_traces_accto_class(traces_dict, class_label_map):
-    final_traces = []
-    label = []
-    for cls in range(len(class_label_map.keys())):
-        N_trace = class_label_map[cls]['num_to_select']
-        label_range = class_label_map[cls]['labels']
-        traces_in_class = []
-        for l in label_range:
-            traces_in_class.append(traces_dict[l])
-            # print(l, traces_in_class[-1].shape)
-        combined = np.concatenate(traces_in_class, axis=0)  # ((1/2/4/8/16) x #trace, #sample)
-        # (1/2/4/8/16) x #trace ⪭ #trace，random pick #trace from it
-        selected_idx = np.random.choice(combined.shape[0], N_trace, replace=False)
-        selected = combined[selected_idx]
-        final_traces.append(selected)
-        label += [cls] * N_trace
-    traces = np.vstack(final_traces)  # shape (#class * #trace, #sample)
-    label = np.array(label)  # (#class * #trace,)
-    return traces, label
-#+end_src
-
-#+begin_src python :session :results silent
-def select_and_split(traces_dict, class_label_map, start_idx, end_idx, test_split,
-                     seed=seed, sample_freq=sample_freq, cutoff_freq=cutoff_freq):
-    # select traces in class
-    np.random.seed(seed)
-    traces, label = select_traces_accto_class(traces_dict, class_label_map)
-    traces = traces[:, start_idx:end_idx]
-    traces_lpf = trace_butter_lpf(traces, sample_freq, cutoff_freq)
-    # traces_dict = trace_categorize(traces, label)
-    print(f"traces.shape: {traces.shape}")
-    print(f"label.shape: {label.shape}")
-
-    # train/test split
-    traces_train, traces_test, label_train, label_test = \
-        train_test_split(traces_lpf, label,
-                         test_size=test_split,
-                         stratify=label,
-                         shuffle=True,
-                         random_state=seed)
-    print(f"traces_train.shape: {traces_train.shape}")
-    print(f"traces_test.shape: {traces_test.shape}")
-
-    return traces_train, traces_test, label_train, label_test
-#+end_src
-
-
-** fpr_scaled
-
 *** Load keys
 
 #+begin_src python :session :results silent
@@ -683,7 +606,79 @@ And we impose a =N_sample_clip= to tighten the range, so the start/end position 
 | cycle |            56 |         893 |             0 |         837 |  837 |
 
 
-*** Build template
+** Analysis: build template
+
+#+begin_src python :session :results silent
+import os
+import gc
+import time
+import numpy as np
+import pandas as pd
+import matplotlib.pyplot as plt
+import torch
+import torch.nn as nn
+
+import importlib
+from sklearn.model_selection import train_test_split
+from sca_preprocess import trace_categorize
+from sca_preprocess import trace_fft, trace_butter_lpf
+from sca_preprocess import calc_snr, calc_ttest, calc_sod
+from sca_preprocess import select_poi_max_rank, select_poi_threshold
+from TA_generative import template_build, template_attack, template_attack_report
+# from TA_discriminative import classifier_train, classifier_test
+
+sample_freq = MCU_FREQ * PPC
+cutoff_freq = sample_freq / 8
+
+seed = 42
+#+end_src
+
+#+begin_src python :session :results silent
+def select_traces_accto_class(traces_dict, class_label_map):
+    final_traces = []
+    label = []
+    for cls in range(len(class_label_map.keys())):
+        N_trace = class_label_map[cls]['num_to_select']
+        label_range = class_label_map[cls]['labels']
+        traces_in_class = []
+        for l in label_range:
+            traces_in_class.append(traces_dict[l])
+            # print(l, traces_in_class[-1].shape)
+        combined = np.concatenate(traces_in_class, axis=0)  # ((1/2/4/8/16) x #trace, #sample)
+        # (1/2/4/8/16) x #trace ⪭ #trace，random pick #trace from it
+        selected_idx = np.random.choice(combined.shape[0], N_trace, replace=False)
+        selected = combined[selected_idx]
+        final_traces.append(selected)
+        label += [cls] * N_trace
+    traces = np.vstack(final_traces)  # shape (#class * #trace, #sample)
+    label = np.array(label)  # (#class * #trace,)
+    return traces, label
+#+end_src
+
+#+begin_src python :session :results silent
+def select_and_split(traces_dict, class_label_map, start_idx, end_idx, test_split,
+                     seed=seed, sample_freq=sample_freq, cutoff_freq=cutoff_freq):
+    # select traces in class
+    np.random.seed(seed)
+    traces, label = select_traces_accto_class(traces_dict, class_label_map)
+    traces = traces[:, start_idx:end_idx]
+    traces_lpf = trace_butter_lpf(traces, sample_freq, cutoff_freq)
+    # traces_dict = trace_categorize(traces, label)
+    print(f"traces.shape: {traces.shape}")
+    print(f"label.shape: {label.shape}")
+
+    # train/test split
+    traces_train, traces_test, label_train, label_test = \
+        train_test_split(traces_lpf, label,
+                         test_size=test_split,
+                         stratify=label,
+                         shuffle=True,
+                         random_state=seed)
+    print(f"traces_train.shape: {traces_train.shape}")
+    print(f"traces_test.shape: {traces_test.shape}")
+
+    return traces_train, traces_test, label_train, label_test
+#+end_src
 
 #+begin_src python :session :results silent
 N_trace_dict = {'train': 200, 'test': 600}
