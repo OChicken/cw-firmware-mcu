@@ -8,6 +8,7 @@ Checkout dir to =boardtest=.
 
 #+begin_src python :session :results silent
 import os
+os.chdir("../boardtest")
 import time
 import chipwhisperer as cw
 from datetime import datetime
@@ -537,7 +538,7 @@ def num_to_text(num):
     return text
 #+end_src
 
-Check =build-stm32f4/fpr_smallint_and_FFT_f_one_layer.sym=, find =PQCLEAN_FALCON512_CLEAN_fpr_scaled=, the addr is =0x0800108c=.
+Check =build-stm32f4/fpr_smallint_and_FFT_f_one_layer.sym=, find =PQCLEAN_FALCON512_CLEAN_fpr_scaled=, the addr is =0x080010ec=.
 
 Do
 
@@ -569,7 +570,7 @@ fpr_scaled(int64_t i, int sc) {
 #+begin_src python :session :results output :exports both
 text = num_to_text(-31)
 wave, cycloc = cw_core_routine('l', text, scope, target, tracewhisperer,
-               addr_global=0x0800108c, rel_start=0x00, rel_end=0x57a, match='both')
+               addr_global=0x080010ec, rel_start=0x00, rel_end=0x57a, match='both')
 print(cycloc)
 #+end_src
 
@@ -589,8 +590,8 @@ print(cycloc)
 Use the start/end indices from the last section:
 
 #+begin_src python :session :results silent
-start_idx = 55
-end_idx = 892
+start_idx = cycloc[0][0]
+end_idx = cycloc[0][1]
 #+end_src
 
 #+begin_src python :session :results silent
