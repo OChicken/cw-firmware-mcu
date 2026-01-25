@@ -213,6 +213,17 @@ uint8_t transit_sk_f(uint8_t* x, uint32_t len) {
     return 0;
 }
 
+uint8_t check_sk(uint8_t* x, uint32_t len) {
+    int i = 0;
+    if (x[0] == '0')
+        for (i = 0; i < 40; i++)
+            printf("%02x", sk_f[i]);
+    if (x[0] == '1')
+        for (i = 0; i < 40; i++)
+            printf("%02x", sk_f[FALCON_N - 40 + i]);
+    printf("\n");
+}
+
 uint8_t do_fpr_scaled(uint8_t *x, uint32_t len)
 {
 	uint64_t i;
@@ -236,6 +247,7 @@ int main(int argc, char *argv[])
 
 	simpleserial_addcmd('l', do_fpr_scaled);
 	simpleserial_addcmd('k', transit_sk_f);
+	simpleserial_addcmd('m', check_sk);
 
 	/* TraceWhisperer settings */
 	simpleserial_addcmd('c', set_pcsample_params);
