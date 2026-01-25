@@ -245,12 +245,43 @@ def pico_chB(chandle, status, enable=1):
     return chandle, status
 
 
+def pico_clock(preTriggerSamples, postTriggerSamples, chandle, status):
+    maxSamples = preTriggerSamples + postTriggerSamples
+    print("    Probing valid timebases...")
+    timeIntervalns = ctypes.c_float()
+    returnedMaxSamples = ctypes.c_int32()
+
+    for tb in reversed(range(10)):
+        result = ps.ps5000aGetTimebase2(
+            chandle, tb, maxSamples,
+            ctypes.byref(timeIntervalns), ctypes.byref(returnedMaxSamples), 0)
+        if result == 0:  # PICO_OK
+            rate_mhz = 1e9 / timeIntervalns.value / 1e6
+            print(f"      timebase={tb}: {timeIntervalns.value:.1f} ns = {rate_mhz:.2f} MS/s ✓")
+            min_valid_timebase = tb
+        else:
+            print(f"      timebase={tb}: INVALID")
+    timebase = min_valid_timebase
+
+    # Get timing for selected timebase
+    status["getTimebase2"] = ps.ps5000aGetTimebase2(
+        chandle, timebase, maxSamples,
+        ctypes.byref(timeIntervalns), ctypes.byref(returnedMaxSamples), 0)
+    ti = timeIntervalns.value
+    print(f"Set timebase {timebase}")
+    print(f"Sample interval: {ti:.1f} ns")
+    print(f"Sample rate: {1e9/ti/1e6:.2f} MS/s")
+    print(f"Total samples: {maxSamples} ({preTriggerSamples} pre + {postTriggerSamples} post)")
+    assert_pico_ok(status["getTimebase2"])
+    return chandle, status
+
 def pico_close(chandle, status):
     status["stop"] = ps.ps5000aStop(chandle)
     assert_pico_ok(status["stop"])
 
     status["close"] = ps.ps5000aCloseUnit(chandle)
     assert_pico_ok(status["close"])
+    print("Device closed")
 
 
 ###############################################################################
