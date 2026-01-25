@@ -316,6 +316,100 @@ do_test('5', "")
 ** others
 
 
+* simpleserial-aes
+
+This is the example from =CW/firmware/mcu/simpleserial-aes/=.
+
+#+begin_src python :session :results silent
+import os
+os.chdir("../aes")
+TESTFILE = 'ss-aes'
+#+end_src
+
+#+begin_src python :session :results silent
+import os
+import time
+import math
+import numpy as np
+import pandas as pd
+import chipwhisperer as cw
+import subprocess
+from tqdm import trange, tnrange
+from setup_generic import hardware_setup, scope_reset, tracewhisperer_husky_setup
+from setup_generic import hardware_setup, clkgen_freq_setup, scope_reset, \
+    tracewhisperer_husky_setup
+from setup_generic import input2hex, cw_core_routine
+from setup_generic import PicoScope
+
+TARGET = 'stm32f4'
+SS_VER='SS_VER_1_0'
+MCU_FREQ = 30E6
+
+subprocess.run(["make", "TESTFILE=%s"%TESTFILE,
+                f"SS_VER={SS_VER}", "build", "-B"])
+#+end_src
+
+#+begin_src python :session :results silent
+PROGRAM = True
+scope, target = hardware_setup(f"build-{TARGET}/{TESTFILE}.hex", TARGET, SS_VER, PROGRAM)
+target.flush()
+scope_reset(scope, TARGET)
+clkgen_freq_setup(scope, target, MCU_FREQ)
+
+# scope.clock.adc_mul = 4
+# scope.adc.samples = 5000
+scope.gain.db = 12
+#+end_src
+
+#+begin_src python :session :results output :exports both
+aeskey = [0x2b,0x7e,0x15,0x16,0x28,0xae,0xd2,0xa6,0xab,0xf7,0x15,0x88,0x09,0xcf,0x4f,0x3c]
+target.write('k' + input2hex(aeskey) + '\n')
+time.sleep(0.5)
+data = target.read()
+print(data)
+#+end_src
+
+#+RESULTS:
+: 2b7e151628aed2a6abf7158809cf4f3c
+: z00
+
+#+begin_src python :session :results output :exports both
+pt = [0x6b,0xc1,0xbe,0xe2,0x2e,0x40,0x9f,0x96,0xe9,0x3d,0x7e,0x11,0x73,0x93,0x17,0x2a]
+wave, _ = cw_core_routine('p', pt, scope, target)
+time.sleep(0.5)
+print(target.read())
+#+end_src
+
+#+RESULTS:
+: 3ad77bb40d7a3660a89ecaf32466ef97
+: z00
+
+#+begin_src python :session :results silent
+pico = PicoScope()
+pico.open()
+#+end_src
+
+#+begin_src python :session :results silent
+pico.set_chA()
+pico.set_chB(autoTrigger_ms=2000)
+pico.set_chC()
+pico.set_chD()
+pico.set_DigitalPort()
+#+end_src
+
+#+begin_src python :session :results silent
+pico.set_timebase(0, 5000)
+pico.arm()
+# scope.arm()
+target.write('p' + input2hex(pt) + '\n')
+pico.wait_ready()
+pico.set_buffer()
+pico.get_trace()
+trace_pico = pico.trace_mV
+print(target.read())
+#+end_src
+
+
 * fpr Template O0
 
 This is taken from our [[https://eprint.iacr.org/2025/2159][paper]].

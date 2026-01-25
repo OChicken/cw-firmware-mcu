@@ -3,7 +3,7 @@
 
 OPT?=-O0
 TARGET?=stm32f4
-SS_VER=SS_VER_1_0
+SS_VER?=SS_VER_1_0
 
 SRC += $(TESTFILE).c
 SRC += fpr.c
