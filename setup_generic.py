@@ -339,18 +339,19 @@ class PicoScope:
         print(f"    Max ADC value: {self.maxADC.value}")
 
         # Channel B: the trigger channel.
-        threshold = int(mV2adc(1500, chBRange, self.maxADC))  # 1.5V (half of 3.3V GPIO)
+        threshold_adc = int(mV2adc(threshold_mV, self.chBRange, self.maxADC))
         self.status["trigger"] = ps.ps5000aSetSimpleTrigger(
             self.chandle,
-            enable_trigger,  # enable the trigger or not
-            channelB,        # trigger source (works even if channel disabled for data)
-            threshold,       # threshold in ADC counts
-            2,               # PS5000A_RISING
-            0,               # no delay after trigger
-            0                # autoTrigger_ms. 0: wait forever; ≠0: auto-trigger
+            enable_trigger,   # enable the trigger or not
+            channelB,         # trigger source
+            threshold_adc,    # threshold in ADC counts
+            2,                # PS5000A_RISING
+            0,                # no delay after trigger
+            autoTrigger_ms    # 0: wait forever; >0: auto-trigger after timeout
         )
         assert_pico_ok(self.status["trigger"])
-        print(f"Trigger: Channel B, rising edge, 1500mV threshold. Enabled {bool(enable_trigger)}")
+        print(f"Trigger: Channel B, rising edge, {threshold_mV}mV ({threshold_adc} ADC counts)")
+        print(f"    Enabled: {bool(enable_trigger)}, autoTrigger: {autoTrigger_ms}ms {'(wait forever)' if autoTrigger_ms == 0 else ''}")
 
     def set_chC(self):
         chC = ps.PS5000A_CHANNEL["PS5000A_CHANNEL_C"]
@@ -450,7 +451,7 @@ class PicoScope:
                 self.chandle, ctypes.byref(ready))
 
     def set_buffer(self):
-        """Allocate buffers."""
+        """Allocate buffers for captured data (the trace)."""
         self.bufferAMax = (ctypes.c_int16 * self.maxSamples)()
         self.bufferAMin = (ctypes.c_int16 * self.maxSamples)()
 
