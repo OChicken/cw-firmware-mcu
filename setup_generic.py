@@ -7,8 +7,7 @@ import time
 
 import ctypes
 from picosdk.ps5000a import ps5000a as ps
-from picosdk.functions import assert_pico_ok, mV2adc
-from picosdk.errors import PicoSDKCtypesError
+from picosdk.functions import assert_pico_ok
 
 
 ###############################################################################
@@ -211,6 +210,10 @@ class PicoScope:
         self.bufferAMax = None
         self.bufferAMin = None
 
+        # trace
+        self.time_ns = None
+        self.trace_mV = None
+
     def open(self):
         """Open PicoScope (12-bit resolution).
 
@@ -219,6 +222,7 @@ class PicoScope:
         > self.adc.bits_per_sample = 12
         This is the synonyms of "resolution". So in Pico we should use the same.
         """
+        from picosdk.errors import PicoSDKCtypesError
         resolution = ps.PS5000A_DEVICE_RESOLUTION["PS5000A_DR_12BIT"]
         self.status["openunit"] = ps.ps5000aOpenUnit(
             ctypes.byref(self.chandle), None, resolution)
@@ -261,6 +265,7 @@ class PicoScope:
         Args:
             enable_trigger: 1 to enable trigger, 0 to disable (for standalone test)
         """
+        from picosdk.functions import mV2adc
         # For trigger signal (GPIO), require DC coupling to see the actual voltage.
         coupling_type = ps.PS5000A_COUPLING["PS5000A_DC"]
         channelB = ps.PS5000A_CHANNEL["PS5000A_CHANNEL_B"]
@@ -403,7 +408,11 @@ class PicoScope:
         assert_pico_ok(self.status["getValues"])
 
         trace_mV = adc2mV(self.bufferAMax, self.chARange, self.maxADC)
-        return np.array(trace_mV)
+        self.trace_mV = np.array(trace_mV)
+        self.time_ns = \
+            np.linspace(0,
+                        (self.cmaxSamples.value - 1) * self.timeIntervalns.value,
+                        self.cmaxSamples.value)
 
     def close(self):
         """Close the PicoScope (equivalent to scope.dis() in CW)."""
