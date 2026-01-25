@@ -166,6 +166,35 @@ def input2hex(x):
         raise TypeError("Input must be a string, number, byte string, or int8/uint8 array.")
 
 
+def cw_core_routine(cmd, text, scope, target, tracewhisperer=None,
+                    addr_global=None, rel_start=None, rel_end=None,
+                    match=None):
+    if tracewhisperer is not None and \
+       (addr_global is None or
+            rel_start is None or rel_end is None or match is None):
+        raise ValueError("If 'tracewhisperer' is provided, "
+                         "you should specified the rest parameters.")
+    if tracewhisperer is not None:
+        tracewhisperer.set_isync_matches(addr_global + rel_start,
+                                         addr_global + rel_end, match=match)
+        tracewhisperer.arm_trace()
+    scope.arm()
+    target.write(cmd + input2hex(text) + '\n')
+    ret = scope.capture()
+    if ret:
+        print('Timeout happened during acquisition')
+    # print(response)
+    wave = scope.get_last_trace()
+    if tracewhisperer is not None:
+        raw = tracewhisperer.read_capture_data()
+        cycle_loc = tracewhisperer.get_rule_match_times(raw,
+                                                        rawtimes=False,
+                                                        verbose=True)
+    else:
+        cycle_loc = None
+    return wave, cycle_loc
+
+
 ###############################################################################
 #                                  Pico Scope                                 #
 ###############################################################################
