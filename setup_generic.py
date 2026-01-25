@@ -251,6 +251,7 @@ class PicoScope:
         self.chandle = ctypes.c_int16()
         self.maxADC = ctypes.c_int16()
         self.chARange = None
+        self.threshold_mV = 1500  # default 1500mV for 3.3V GPIO
 
         # Timebase parameters
         self.timebase = 0
@@ -312,37 +313,37 @@ class PicoScope:
         self.status["setChA"] = ps.ps5000aSetChannel(
             self.chandle, channelA, 1, coupling_type, self.chARange, 0)
         assert_pico_ok(self.status["setChA"])
-        print(f"Channel A: enabled (power trace, {coupling_str[8:]} coupling, ±{range_str[8:]})")
+        print(f"Channel A: power trace, {coupling_str[8:]} coupling, ±{range_str[8:]}")
 
-    def set_chB(self, enable_trigger=1):
-        """Channel B: Trigger only (data capture DISABLED to keep faster sampling).
+    def set_chB(self, autoTrigger_ms=0):
+        """Channel B: Trigger channel.
 
         Args:
             enable_trigger: 1 to enable trigger, 0 to disable (for standalone test)
+            autoTrigger_ms: Auto-trigger timeout in ms. 0=wait forever, >0=auto-trigger
+                            after timeout (useful for debugging trigger issues)
         """
         from picosdk.functions import mV2adc
         # For trigger signal (GPIO), require DC coupling to see the actual voltage.
         coupling_type = ps.PS5000A_COUPLING["PS5000A_DC"]
         channelB = ps.PS5000A_CHANNEL["PS5000A_CHANNEL_B"]
-        chBRange = ps.PS5000A_RANGE["PS5000A_5V"]  # 3.3V GPIO fits in ±5V range
+        self.chBRange = ps.PS5000A_RANGE["PS5000A_5V"]  # 3.3V GPIO fits in ±5V range
         # When trigger enabled, channel must also be enabled to avoid PICO_TRIGGER_ERROR
-        ch_enabled = 1 if enable_trigger else 0
         self.status["setChB"] = ps.ps5000aSetChannel(
-            self.chandle, channelB, ch_enabled, coupling_type, chBRange, 0)
+            self.chandle, channelB, 1, coupling_type, self.chBRange, 0)
         assert_pico_ok(self.status["setChB"])
-        print(f"Channel B: trigger channel (data capture {'enabled' if ch_enabled else 'disabled'}, DC coupling, ±5V)")
+        print(f"Channel B: rising edge trigger, DC coupling, ±5V")
 
         # Get max ADC value
         self.status["maximumValue"] = ps.ps5000aMaximumValue(
             self.chandle, ctypes.byref(self.maxADC))
         assert_pico_ok(self.status["maximumValue"])
-        print(f"    Max ADC value: {self.maxADC.value}")
 
         # Channel B: the trigger channel.
-        threshold_adc = int(mV2adc(threshold_mV, self.chBRange, self.maxADC))
+        threshold_adc = int(mV2adc(self.threshold_mV, self.chBRange, self.maxADC))
         self.status["trigger"] = ps.ps5000aSetSimpleTrigger(
             self.chandle,
-            enable_trigger,   # enable the trigger or not
+            1,                # enable the trigger or not
             channelB,         # trigger source
             threshold_adc,    # threshold in ADC counts
             2,                # PS5000A_RISING
@@ -350,8 +351,8 @@ class PicoScope:
             autoTrigger_ms    # 0: wait forever; >0: auto-trigger after timeout
         )
         assert_pico_ok(self.status["trigger"])
-        print(f"Trigger: Channel B, rising edge, {threshold_mV}mV ({threshold_adc} ADC counts)")
-        print(f"    Enabled: {bool(enable_trigger)}, autoTrigger: {autoTrigger_ms}ms {'(wait forever)' if autoTrigger_ms == 0 else ''}")
+        print(f"Trigger: Channel B, rising edge, {self.threshold_mV}mV ({threshold_adc} ADC counts)")
+        print(f"    autoTrigger: {autoTrigger_ms}ms {'(wait forever)' if autoTrigger_ms == 0 else ''}")
 
     def set_chC(self):
         chC = ps.PS5000A_CHANNEL["PS5000A_CHANNEL_C"]
@@ -506,7 +507,9 @@ class PicoScope:
         trace = self.trace_mV
 
         print("\n[Debug Info]")
+        print(f"    Trigger threshold: {self.threshold_mV}mV")
         print(f"    Overflow flag: {self.overflow.value} (0 = OK, non-zero = clipping)")
+        print(f"    Max ADC value: {self.maxADC.value}")
         print(f"    Samples retrieved: {self.cmaxSamples.value}")
         print(f"    Raw ADC (first 5): {list(self.bufferAMax[:5])}")
         print(f"    Raw ADC (last 5):  {list(self.bufferAMax[-5:])}")
