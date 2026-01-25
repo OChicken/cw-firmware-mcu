@@ -598,16 +598,18 @@ end_idx = cycloc[0][1]
 N_trace_train = 200
 N_trace_test = 600
 N_trace = N_trace_train + N_trace_test
-#+end_src
 
-#+begin_src python :session :results silent
 N_sample = (end_idx + INDEX_MARGIN) * PPC
 N_sample_clip = (end_idx - start_idx) * PPC
-scope.adc.samples = N_sample
 traces = []
 labels = []
 
 label_list = list(range(-31, 32))
+#+end_src
+
+#+begin_src python :session :results silent
+scope.adc.samples = N_sample
+
 for i in trange(len(label_list), desc='Capturing traces'):
     num = label_list[i]
     text = num_to_text(num)
@@ -616,6 +618,37 @@ for i in trange(len(label_list), desc='Capturing traces'):
         wave, _ = cw_core_routine('l', text, scope, target, None)
         wave = scope.get_last_trace()
         traces.append(wave[start_idx*PPC:end_idx*PPC])  # (#sample,)
+scope.dis()
+#+end_src
+
+#+begin_src python :session :results silent
+pico = PicoScope()
+pico.open()
+pico.set_chA()
+pico.set_chB()
+pico.set_chC()
+pico.set_chD()
+pico.set_DigitalPort()
+#+end_src
+
+#+begin_src python :session :results silent
+pico.set_timebase(0, N_sample)
+
+for i in trange(len(label_list), desc='Capturing traces'):
+    num = label_list[i]
+    text = num_to_text(num)
+    for j in range(N_trace):
+        labels.append(num)
+        pico.arm()
+        target.write('l' + input2hex(text) + '\n')
+        pico.wait_ready()
+        pico.set_buffer()
+        pico.get_trace()
+        wave = pico.trace_mV
+        # wave, _ = cw_core_routine('l', text, scope, target, None)
+        # wave = scope.get_last_trace()
+        traces.append(wave[start_idx*PPC:end_idx*PPC])  # (#sample,)
+pico.close()
 #+end_src
 
 Cast to numpy.array and reshape:
@@ -753,192 +786,3 @@ print(f"fpr-O0/{name}")
 #+RESULTS:
 [[file:fpr-O0/fpr_scaled_POI.png]]
 
-
-* Pico Scope Capture + ChipWhisperer Husky Target Hybrid Setup: fpr Template O0
-
-For best of both worlds, you can use ChipWhisperer for target communication and programming, while using PicoScope for higher-resolution capture.
-
-** Hardware Connections
-
-- ChipWhisperer -> Target: SimpleSerial communication + programming
-- Target GPIO (trigger) -> PicoScope Channel B (or EXT trigger)
-- Target power trace -> PicoScope Channel A
-
-** Code Structure
-
-#+begin_src python :session :results silent
-import chipwhisperer as cw
-import ctypes
-import numpy as np
-from picosdk.ps5000a import ps5000a as ps
-from picosdk.functions import adc2mV, assert_pico_ok, mV2adc
-#+end_src
-
-#+begin_src python :session :results silent
-from setup_generic import hardware_setup, scope_reset, tracewhisperer_husky_setup
-from setup_generic import input2hex
-
-TARGET = 'stm32f4'
-SS_VER='SS_VER_1_0'
-TESTFILE = 'fpr_smallint_and_FFT_f_one_layer'
-OPT = "-O0"
-
-# --- Setup ChipWhisperer (for target only) ---
-PROGRAM = True
-scope, target = hardware_setup(f"build-{TARGET}/{TESTFILE}.hex", TARGET, SS_VER, PROGRAM)
-scope_reset(scope, TARGET)
-tracewhisperer = tracewhisperer_husky_setup(scope, target)
-#+end_src
-
-** 1. Open PicoScope
-
-#+begin_src python :session :results silent
-# --- Setup PicoScope (for capture) ---
-chandle = ctypes.c_int16()
-status = {}
-# ... (PicoScope setup code as shown above)
-resolution = ps.PS5000A_DEVICE_RESOLUTION["PS5000A_DR_12BIT"]
-status["openunit"] = ps.ps5000aOpenUnit(ctypes.byref(chandle), None, resolution)
-
-try:
-    assert_pico_ok(status["openunit"])
-except:
-    powerStatus = status["openunit"]
-    if powerStatus in [282, 286]:
-        status["changePowerSource"] = ps.ps5000aChangePowerSource(chandle, powerStatus)
-        assert_pico_ok(status["changePowerSource"])
-    else:
-        raise
-#+end_src
-
-** 2. Configure Channels (equivalent to scope.gain.db in CW)
-
-#+begin_src python :session :results silent
-coupling = ps.PS5000A_COUPLING["PS5000A_DC"]
-
-# Channel A for power trace
-channelA = ps.PS5000A_CHANNEL["PS5000A_CHANNEL_A"]
-chARange = ps.PS5000A_RANGE["PS5000A_500MV"]  # Adjust based on signal amplitude
-status["setChA"] = ps.ps5000aSetChannel(chandle, channelA, 1, coupling, chARange, 0)
-assert_pico_ok(status["setChA"])
-
-# Channel B for trigger signal (GPIO from target, typically 3.3V)
-channelB = ps.PS5000A_CHANNEL["PS5000A_CHANNEL_B"]
-chBRange = ps.PS5000A_RANGE["PS5000A_5V"]  # 3.3V GPIO fits in ±5V range
-status["setChB"] = ps.ps5000aSetChannel(chandle, channelB, 1, coupling, chBRange, 0)
-assert_pico_ok(status["setChB"])
-
-# Get max ADC value for conversion
-maxADC = ctypes.c_int16()
-status["maximumValue"] = ps.ps5000aMaximumValue(chandle, ctypes.byref(maxADC))
-assert_pico_ok(status["maximumValue"])
-#+end_src
-
-** 3. Configure Trigger (equivalent to trigger_high()/trigger_low() in CW)
-
-#+begin_src python :session :results silent
-# Trigger on Channel B (GPIO trigger from target) rising edge
-# Threshold at ~1.5V (half of 3.3V GPIO high level)
-triggerChannel = ps.PS5000A_CHANNEL["PS5000A_CHANNEL_B"]
-threshold = int(mV2adc(1500, chBRange, maxADC))
-direction = 2  # PS5000A_RISING
-delay = 0      # No delay after trigger
-autoTrigger_ms = 0  # 0 = wait indefinitely for trigger (no auto-trigger)
-status["trigger"] = ps.ps5000aSetSimpleTrigger(
-    chandle, 1, triggerChannel, threshold, direction, delay, autoTrigger_ms)
-assert_pico_ok(status["trigger"])
-#+end_src
-
-** 4. Configure Timebase (equivalent to scope.clock and scope.adc.samples in CW)
-
-#+begin_src python :session :results silent
-preTriggerSamples = 0
-postTriggerSamples = 5000  # Equivalent to scope.adc.samples
-maxSamples = preTriggerSamples + postTriggerSamples
-
-# Timebase determines sample rate:
-# timebase=0: 1 GS/s, timebase=1: 500 MS/s, timebase=2: 250 MS/s, etc.
-# Formula: sample_interval = (timebase - 2) / 125MHz for timebase >= 3
-timebase = 8  # ~80 ns per sample
-
-timeIntervalns = ctypes.c_float()
-returnedMaxSamples = ctypes.c_int32()
-status["getTimebase2"] = ps.ps5000aGetTimebase2(
-    chandle, timebase, maxSamples,
-    ctypes.byref(timeIntervalns), ctypes.byref(returnedMaxSamples), 0)
-assert_pico_ok(status["getTimebase2"])
-
-print(f"Sample interval: {timeIntervalns.value} ns")
-print(f"Sample rate: {1e9/timeIntervalns.value/1e6:.2f} MS/s")
-#+end_src
-
-** 5. Capture Loop (equivalent to CW capture loop)
-
-#+begin_src python :session :results silent
-N_trace = 15
-traces = []
-
-# Prepare data buffers (reusable)
-bufferA = (ctypes.c_int16 * maxSamples)()
-bufferAMin = (ctypes.c_int16 * maxSamples)()
-
-source = ps.PS5000A_CHANNEL["PS5000A_CHANNEL_A"]
-status["setDataBuffersA"] = ps.ps5000aSetDataBuffers(
-    chandle, source, ctypes.byref(bufferA), ctypes.byref(bufferAMin),
-    maxSamples, 0, 0)
-assert_pico_ok(status["setDataBuffersA"])
-
-# Open serial port for target communication (adjust port as needed)
-# target_serial = serial.Serial('/dev/ttyUSB0', 115200, timeout=1)
-cmd = 'l'
-text = num_to_text(-31)
-
-for i in range(N_trace):
-    # --- ARM (equivalent to scope.arm()) ---
-    status["runBlock"] = ps.ps5000aRunBlock(
-        chandle, preTriggerSamples, postTriggerSamples,
-        timebase, None, 0, None, None)
-    assert_pico_ok(status["runBlock"])
-
-    # --- TRIGGER TARGET (equivalent to target.simpleserial_write()) ---
-    # target_serial.write(b'p' + text.encode() + b'\n')
-    target.write(cmd + input2hex(text) + '\n')
-    # For now, just wait for external trigger or use auto-trigger
-
-    # --- WAIT FOR CAPTURE (equivalent to scope.capture()) ---
-    ready = ctypes.c_int16(0)
-    while ready.value == 0:
-        status["isReady"] = ps.ps5000aIsReady(chandle, ctypes.byref(ready))
-
-    # --- GET TRACE (equivalent to scope.get_last_trace()) ---
-    overflow = ctypes.c_int16()
-    cmaxSamples = ctypes.c_int32(maxSamples)
-    status["getValues"] = ps.ps5000aGetValues(
-        chandle, 0, ctypes.byref(cmaxSamples), 0, 0, 0, ctypes.byref(overflow))
-    assert_pico_ok(status["getValues"])
-
-    # Convert to mV and store
-    trace_mV = adc2mV(bufferA, chARange, maxADC)
-    traces.append(np.array(trace_mV))
-
-    if (i + 1) % 10 == 0:
-        print(f"Captured {i + 1}/{N_trace} traces")
-
-# target_serial.close()
-traces = np.array(traces)
-print(f"Captured {len(traces)} traces, shape: {traces.shape}")
-#+end_src
-
-** 6. Cleanup (equivalent to scope.dis())
-
-#+begin_src python :session :results silent
-status["stop"] = ps.ps5000aStop(chandle)
-assert_pico_ok(status["stop"])
-
-status["close"] = ps.ps5000aCloseUnit(chandle)
-assert_pico_ok(status["close"])
-print("Device closed")
-
-target.dis()
-scope.dis()
-#+end_src
