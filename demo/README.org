@@ -382,6 +382,7 @@ scope_reset(scope, TARGET)
 tracewhisperer = tracewhisperer_husky_setup(scope, target)
 
 target.read()
+target.flush()
 scope_reset(scope, TARGET)
 clkgen_freq_setup(scope, target, MCU_FREQ)
 scope.clock.adc_mul = PPC
