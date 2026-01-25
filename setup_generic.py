@@ -325,11 +325,12 @@ class PicoScope:
         coupling_type = ps.PS5000A_COUPLING["PS5000A_DC"]
         channelB = ps.PS5000A_CHANNEL["PS5000A_CHANNEL_B"]
         chBRange = ps.PS5000A_RANGE["PS5000A_5V"]  # 3.3V GPIO fits in ±5V range
-        # enabled=0 means no data capture, but trigger still works
+        # When trigger enabled, channel must also be enabled to avoid PICO_TRIGGER_ERROR
+        ch_enabled = 1 if enable_trigger else 0
         self.status["setChB"] = ps.ps5000aSetChannel(
-            self.chandle, channelB, 0, coupling_type, chBRange, 0)
+            self.chandle, channelB, ch_enabled, coupling_type, chBRange, 0)
         assert_pico_ok(self.status["setChB"])
-        print("Channel B: trigger only (data capture disabled, DC coupling, ±5V)")
+        print(f"Channel B: trigger channel (data capture {'enabled' if ch_enabled else 'disabled'}, DC coupling, ±5V)")
 
         # Get max ADC value
         self.status["maximumValue"] = ps.ps5000aMaximumValue(
