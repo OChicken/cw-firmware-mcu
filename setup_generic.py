@@ -284,6 +284,224 @@ def pico_close(chandle, status):
     print("Device closed")
 
 
+class PicoScope:
+    """PicoScope 5000a wrapper for side-channel analysis.
+
+    Usage:
+        picoscope = PicoScope()
+        picoscope.open()
+        picoscope.setup_chA()
+        picoscope.setup_chB()
+        picoscope.setup_timebase(preTriggerSamples=0, postTriggerSamples=5000)
+
+        # Capture loop
+        for i in range(N_trace):
+            picoscope.arm()
+            target.write(cmd + input2hex(text) + '\\n')
+            picoscope.wait_ready()
+            trace = picoscope.get_trace()
+            traces.append(trace)
+
+        picoscope.close()
+    """
+
+    def __init__(self):
+        self.status = {}
+        self.chandle = ctypes.c_int16()
+        self.maxADC = ctypes.c_int16()
+        self.chARange = None
+
+        # Timebase parameters
+        self.timebase = 0
+        self.preTriggerSamples = 0
+        self.postTriggerSamples = 0
+        self.maxSamples = 0
+
+        # Capture buffers and results
+        self.overflow = ctypes.c_int16()
+        self.cmaxSamples = ctypes.c_int32()
+        self.bufferA = None
+        self.bufferAMin = None
+
+    def open(self):
+        """Open PicoScope (12-bit resolution).
+
+        CW chipwhisperer/capture/scopes/OpenADC.py defines the default "Bits per ADC
+        sample":
+        > self.adc.bits_per_sample = 12
+        This is the synonyms of "resolution". So in Pico we should use the same.
+        """
+        resolution = ps.PS5000A_DEVICE_RESOLUTION["PS5000A_DR_12BIT"]
+        self.status["openunit"] = ps.ps5000aOpenUnit(
+            ctypes.byref(self.chandle), None, resolution)
+
+        try:
+            assert_pico_ok(self.status["openunit"])
+        except PicoSDKCtypesError:
+            powerStatus = self.status["openunit"]
+            if powerStatus in [282, 286]:
+                self.status["changePowerSource"] = ps.ps5000aChangePowerSource(
+                    self.chandle, powerStatus)
+                assert_pico_ok(self.status["changePowerSource"])
+                print(f"    Power source changed (status {powerStatus})")
+            else:
+                raise
+        print("Device opened")
+
+    def setup_chA(self, range_str="PS5000A_1V", coupling_str="PS5000A_AC"):
+        """Channel A: Power trace (data capture enabled).
+
+        Args:
+            range_str: Voltage range string, e.g. "PS5000A_500MV", "PS5000A_1V", "PS5000A_2V"
+            coupling_str: "PS5000A_AC" (recommended for power trace) or "PS5000A_DC"
+        """
+        coupling_type = ps.PS5000A_COUPLING[coupling_str]
+        channelA = ps.PS5000A_CHANNEL["PS5000A_CHANNEL_A"]
+        self.chARange = ps.PS5000A_RANGE[range_str]
+        self.status["setChA"] = ps.ps5000aSetChannel(
+            self.chandle, channelA, 1, coupling_type, self.chARange, 0)
+        assert_pico_ok(self.status["setChA"])
+        print(f"Channel A: enabled (power trace, {coupling_str}, {range_str})")
+
+    def setup_chB(self, enable_trigger=1):
+        """Channel B: Trigger only (data capture DISABLED to keep faster sampling).
+
+        Args:
+            enable_trigger: 1 to enable trigger, 0 to disable (for standalone test)
+        """
+        # For trigger signal (GPIO), require DC coupling to see the actual voltage.
+        coupling_type = ps.PS5000A_COUPLING["PS5000A_DC"]
+        channelB = ps.PS5000A_CHANNEL["PS5000A_CHANNEL_B"]
+        chBRange = ps.PS5000A_RANGE["PS5000A_5V"]  # 3.3V GPIO fits in ±5V range
+        # enabled=0 means no data capture, but trigger still works
+        self.status["setChB"] = ps.ps5000aSetChannel(
+            self.chandle, channelB, 0, coupling_type, chBRange, 0)
+        assert_pico_ok(self.status["setChB"])
+        print("Channel B: trigger only (data capture disabled, DC coupling, ±5V)")
+
+        # Get max ADC value
+        self.status["maximumValue"] = ps.ps5000aMaximumValue(
+            self.chandle, ctypes.byref(self.maxADC))
+        assert_pico_ok(self.status["maximumValue"])
+        print(f"    Max ADC value: {self.maxADC.value}")
+
+        # Channel B: the trigger channel.
+        threshold = int(mV2adc(1500, chBRange, self.maxADC))  # 1.5V (half of 3.3V GPIO)
+        self.status["trigger"] = ps.ps5000aSetSimpleTrigger(
+            self.chandle,
+            enable_trigger,  # enable the trigger or not
+            channelB,        # trigger source (works even if channel disabled for data)
+            threshold,       # threshold in ADC counts
+            2,               # PS5000A_RISING
+            0,               # no delay after trigger
+            0                # autoTrigger_ms. 0: wait forever; ≠0: auto-trigger
+        )
+        assert_pico_ok(self.status["trigger"])
+        print(f"Trigger: Channel B, rising edge, 1500mV threshold. Enabled {bool(enable_trigger)}")
+
+    def setup_timebase(self, preTriggerSamples=0, postTriggerSamples=5000):
+        """Configure timebase and allocate buffers.
+
+        Args:
+            preTriggerSamples: Number of samples before trigger
+            postTriggerSamples: Number of samples after trigger
+        """
+        self.preTriggerSamples = preTriggerSamples
+        self.postTriggerSamples = postTriggerSamples
+        self.maxSamples = preTriggerSamples + postTriggerSamples
+
+        print("    Probing valid timebases...")
+        timeIntervalns = ctypes.c_float()
+        returnedMaxSamples = ctypes.c_int32()
+
+        min_valid_timebase = None
+        for tb in reversed(range(10)):
+            result = ps.ps5000aGetTimebase2(
+                self.chandle, tb, self.maxSamples,
+                ctypes.byref(timeIntervalns), ctypes.byref(returnedMaxSamples), 0)
+            if result == 0:  # PICO_OK
+                rate_mhz = 1e9 / timeIntervalns.value / 1e6
+                print(f"      timebase={tb}: {timeIntervalns.value:.1f} ns = {rate_mhz:.2f} MS/s ✓")
+                min_valid_timebase = tb
+            else:
+                print(f"      timebase={tb}: INVALID")
+
+        self.timebase = min_valid_timebase
+
+        # Get timing for selected timebase
+        self.status["getTimebase2"] = ps.ps5000aGetTimebase2(
+            self.chandle, self.timebase, self.maxSamples,
+            ctypes.byref(timeIntervalns), ctypes.byref(returnedMaxSamples), 0)
+        assert_pico_ok(self.status["getTimebase2"])
+
+        ti = timeIntervalns.value
+        print(f"Set timebase {self.timebase}")
+        print(f"Sample interval: {ti:.1f} ns")
+        print(f"Sample rate: {1e9/ti/1e6:.2f} MS/s")
+        print(f"Total samples: {self.maxSamples} "
+              f"({self.preTriggerSamples} pre + {self.postTriggerSamples} post)")
+
+        # Allocate buffers
+        self.bufferA = (ctypes.c_int16 * self.maxSamples)()
+        self.bufferAMin = (ctypes.c_int16 * self.maxSamples)()
+
+        source = ps.PS5000A_CHANNEL["PS5000A_CHANNEL_A"]
+        self.status["setDataBuffersA"] = ps.ps5000aSetDataBuffers(
+            self.chandle, source,
+            ctypes.byref(self.bufferA), ctypes.byref(self.bufferAMin),
+            self.maxSamples, 0, 0)
+        assert_pico_ok(self.status["setDataBuffersA"])
+        print("Data buffers allocated")
+
+    def arm(self):
+        """Arm the scope for capture (equivalent to scope.arm() in CW)."""
+        self.status["runBlock"] = ps.ps5000aRunBlock(
+            self.chandle,
+            self.preTriggerSamples,
+            self.postTriggerSamples,
+            self.timebase,
+            None,  # timeIndisposedMs
+            0,     # segmentIndex
+            None,  # lpReady callback
+            None   # pParameter
+        )
+        assert_pico_ok(self.status["runBlock"])
+
+    def wait_ready(self):
+        """Wait for capture to complete (equivalent to scope.capture() in CW)."""
+        ready = ctypes.c_int16(0)
+        while ready.value == 0:
+            self.status["isReady"] = ps.ps5000aIsReady(
+                self.chandle, ctypes.byref(ready))
+
+    def get_trace(self):
+        """Get the captured trace as numpy array in mV.
+
+        Returns:
+            numpy array of voltage values in mV
+        """
+        from picosdk.functions import adc2mV
+        import numpy as np
+
+        self.cmaxSamples = ctypes.c_int32(self.maxSamples)
+        self.status["getValues"] = ps.ps5000aGetValues(
+            self.chandle, 0, ctypes.byref(self.cmaxSamples),
+            0, 0, 0, ctypes.byref(self.overflow))
+        assert_pico_ok(self.status["getValues"])
+
+        trace_mV = adc2mV(self.bufferA, self.chARange, self.maxADC)
+        return np.array(trace_mV)
+
+    def close(self):
+        """Close the PicoScope (equivalent to scope.dis() in CW)."""
+        self.status["stop"] = ps.ps5000aStop(self.chandle)
+        assert_pico_ok(self.status["stop"])
+
+        self.status["close"] = ps.ps5000aCloseUnit(self.chandle)
+        assert_pico_ok(self.status["close"])
+        print("Device closed")
+
+
 ###############################################################################
 #                       AES Model & Hamming Weight Setup                      #
 ###############################################################################
