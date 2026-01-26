@@ -341,9 +341,15 @@ from setup_generic import hardware_setup, clkgen_freq_setup, scope_reset, \
 from setup_generic import input2hex, cw_core_routine
 from setup_generic import PicoScope
 
+import importlib
+import setup_generic
+importlib.reload(setup_generic)
+from setup_generic import PicoScope
+
 TARGET = 'stm32f4'
 SS_VER='SS_VER_1_0'
-MCU_FREQ = 30E6
+PPC = 8
+MCU_FREQ = 25E6
 
 subprocess.run(["make", "TESTFILE=%s"%TESTFILE,
                 f"SS_VER={SS_VER}", "build", "-B"])
@@ -354,9 +360,9 @@ PROGRAM = True
 scope, target = hardware_setup(f"build-{TARGET}/{TESTFILE}.hex", TARGET, SS_VER, PROGRAM)
 target.flush()
 scope_reset(scope, TARGET)
+scope.clock.adc_mul = PPC
 clkgen_freq_setup(scope, target, MCU_FREQ)
 
-# scope.clock.adc_mul = 4
 # scope.adc.samples = 5000
 scope.gain.db = 12
 n_trace = 200
@@ -391,17 +397,11 @@ traces = np.array(traces)
 np.save("data-CW/trace.npy", traces)
 #+end_src
 
-#+RESULTS:
-: 3ad77bb40d7a3660a89ecaf32466ef97
-: z00
-:
-: 3ad77bb40d7a3660a89ecaf32466ef97
-: z00
-
 
 ** Collect by Pico
 
 #+begin_src python :session :results silent
+PPC = 10
 pico = PicoScope()
 pico.open()
 #+end_src
@@ -412,6 +412,7 @@ pico.set_chB()
 pico.set_chC()
 pico.set_chD()
 pico.set_DigitalPort()
+pico.set_trigger_digital()
 pico.set_timebase(0, 5000)
 #+end_src
 
@@ -439,12 +440,15 @@ from scipy.stats import pearsonr
 
 traces_cw = np.load("data-CW/trace.npy",   mmap_mode='r')
 mean_cw = traces_cw.mean(axis=0)
+print(traces_cw.std(axis=0))
 for i in range(n_trace):
     corr, _ = pearsonr(mean_cw, traces_cw[i])
     print(corr)
 #+end_src
 
 #+begin_src python :session :results silent
+from scipy.stats import pearsonr
+
 traces_pico = np.load("data-Pico/trace.npy", mmap_mode='r')
 mean_pico = traces_pico.mean(axis=0)
 for i in range(n_trace):
@@ -521,17 +525,15 @@ INDEX_MARGIN = 1
 #+begin_src python :session :results silent
 PROGRAM = True
 scope, target = hardware_setup(f"build-{TARGET}/{TESTFILE}.hex", TARGET, SS_VER, PROGRAM)
+target.flush()
 scope_reset(scope, TARGET)
 tracewhisperer = tracewhisperer_husky_setup(scope, target)
 
-target.read()
 target.flush()
-scope_reset(scope, TARGET)
 clkgen_freq_setup(scope, target, MCU_FREQ)
 scope.clock.adc_mul = PPC
 scope.adc.samples = HUSKY_MAX_SAMPLES
 scope.gain.db = 12
-time.sleep(1)
 #+end_src
 
 
@@ -631,13 +633,15 @@ fpr_scaled(int64_t i, int sc) {
     return FPR(s, e, m);
  57a:	e9d7 2358 	ldrd	r2, r3, [r7, #352]	@ 0x160
 #+end_src
+)
 
 =0x00= and =0x57a=, resp.
 
 #+begin_src python :session :results output :exports both
 text = num_to_text(-31)
 wave, cycloc = cw_core_routine('l', text, scope, target, tracewhisperer,
-               addr_global=0x080010ec, rel_start=0x00, rel_end=0x57a, match='both')
+               addr_global=0x080010ec, rel_start=0x00, rel_end=0x57a, match='both',
+               verbose=True)
 print(cycloc)
 #+end_src
 
@@ -658,7 +662,7 @@ Use the start/end indices from the last section:
 
 #+begin_src python :session :results silent
 start_idx = cycloc[0][0]
-end_idx = cycloc[0][1]
+end_idx = cycloc[1][0]
 #+end_src
 
 #+begin_src python :session :results silent
@@ -674,6 +678,8 @@ labels = []
 label_list = list(range(-31, 32))
 #+end_src
 
+Use CW to collect:
+
 #+begin_src python :session :results silent
 scope.adc.samples = N_sample
 
@@ -687,6 +693,8 @@ for i in trange(len(label_list), desc='Capturing traces'):
         traces.append(wave[start_idx*PPC:end_idx*PPC])  # (#sample,)
 scope.dis()
 #+end_src
+
+Use Pico to collect:
 
 #+begin_src python :session :results silent
 pico = PicoScope()
@@ -728,8 +736,11 @@ traces = traces.reshape(-1, N_sample_clip)  # (#class x #trace, #sample)
 labels = labels.flatten()                   # (#class x #trace,)
 #+end_src
 
+Save data. Use either "CW" or "Pico" suffix!
+
 #+begin_src python :session :results silent
-name = f'data{OPT}/profile/fpr_scaled'
+name = f'data-Pico/profile/fpr_scaled'
+name = f'data-CW/profile/fpr_scaled'
 np.save(name + '.npy', traces)
 np.savetxt(name + '.csv', labels, delimiter=',', fmt='%d')
 #+end_src
