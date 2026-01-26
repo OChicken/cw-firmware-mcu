@@ -314,6 +314,10 @@ class PicoScope:
             self.chandle, channelA, 1, coupling_type, self.chARange, 0)
         assert_pico_ok(self.status["setChA"])
         print(f"Channel A: power trace, {coupling_str[8:]} coupling, ±{range_str[8:]}")
+        # Get max ADC value. For 5000A, threshold range is typically -32767 to +32767.
+        self.status["maximumValue"] = ps.ps5000aMaximumValue(
+            self.chandle, ctypes.byref(self.maxADC))
+        assert_pico_ok(self.status["maximumValue"])
 
     def set_chB(self, autoTrigger_ms=0):
         """Channel B: Trigger channel.
@@ -323,6 +327,9 @@ class PicoScope:
             autoTrigger_ms: Auto-trigger timeout in ms. 0=wait forever, >0=auto-trigger
                             after timeout (useful for debugging trigger issues)
         """
+        # channelB = ps.PS5000A_CHANNEL["PS5000A_CHANNEL_B"]
+        # ps.ps5000aSetChannel(self.chandle, channelB, 0, 0, 0, 0)
+        # """
         from picosdk.functions import mV2adc
         # For trigger signal (GPIO), require DC coupling to see the actual voltage.
         coupling_type = ps.PS5000A_COUPLING["PS5000A_DC"]
@@ -333,11 +340,6 @@ class PicoScope:
             self.chandle, channelB, 1, coupling_type, self.chBRange, 0)
         assert_pico_ok(self.status["setChB"])
         print(f"Channel B: rising edge trigger, DC coupling, ±5V")
-
-        # Get max ADC value
-        self.status["maximumValue"] = ps.ps5000aMaximumValue(
-            self.chandle, ctypes.byref(self.maxADC))
-        assert_pico_ok(self.status["maximumValue"])
 
         # Channel B: the trigger channel.
         threshold_adc = int(mV2adc(self.threshold_mV, self.chBRange, self.maxADC))
@@ -353,6 +355,7 @@ class PicoScope:
         assert_pico_ok(self.status["trigger"])
         print(f"Trigger: Channel B, rising edge, {self.threshold_mV}mV ({threshold_adc} ADC counts)")
         print(f"    autoTrigger: {autoTrigger_ms}ms {'(wait forever)' if autoTrigger_ms == 0 else ''}")
+        # """
 
     def set_chC(self):
         chC = ps.PS5000A_CHANNEL["PS5000A_CHANNEL_C"]
@@ -368,7 +371,6 @@ class PicoScope:
         port1 = ps.PS5000A_CHANNEL["PS5000A_DIGITAL_PORT1"]
 
         # Threshold is in ADC counts, need to convert from mV
-        # For 5000A, threshold range is typically -32767 to +32767
         # representing the full input range
         # For a simple 3.3V trigger, 1500mV is about halfway
         threshold_adc = int((self.threshold_mV / 5000.0) * self.maxADC.value)
@@ -385,33 +387,15 @@ class PicoScope:
         print(f"Digital Port 0 (D0-D7): enabled, threshold={self.threshold_mV}mV")
         ps.ps5000aSetDigitalPort(self.chandle, port1, 0, 0)  # Disable Port 1 (D8-D15)
 
-    def set_trigger_digital(self, channel=0, autoTrigger_ms=0):
+    def set_trigger_digital(self, autoTrigger_ms=0):
         """Set trigger on digital channel.
 
         Args:
-            channel: Digital channel number (0-7 for D0-D7)
             autoTrigger_ms: Auto-trigger timeout (0 = wait forever)
         """
         # Define digital direction for trigger
-        # PS5000A_DIGITAL_DIRECTION: DONT_CARE=0, LOW=1, HIGH=2, RISING=3, FALLING=4, RISING_OR_FALLING=5
 
-        # Create direction array for all 8 channels in port 0
-        # Set desired channel to RISING (3), others to DONT_CARE (0)
-
-        # First, create a ctypes structure for digital directions
-        class PS5000A_DIGITAL_CHANNEL_DIRECTIONS(ctypes.Structure):
-            _fields_ = [
-                ("channel", ctypes.c_int32),
-                ("direction", ctypes.c_int32)
-            ]
-
-        # PS5000A_DIGITAL_CHANNEL_0 = 0x80
-        digital_channel = channel  # D0 = 0x80, D1 = 0x81, etc.
-
-        # directions = PS5000A_DIGITAL_CHANNEL_DIRECTIONS(
-        #     channel=digital_channel,
-        #     direction=ps.PS5000A_DIGITAL_DIRECTION["PS5000A_DIGITAL_DIRECTION_RISING"]
-        # )
+        digital_channel = ps.PS5000A_DIGITAL_CHANNEL["PS5000A_DIGITAL_CHANNEL_0"]
         directions = ps.PS5000A_DIGITAL_CHANNEL_DIRECTIONS(
             channel=digital_channel,
             direction=ps.PS5000A_DIGITAL_DIRECTION["PS5000A_DIGITAL_DIRECTION_RISING"]
@@ -432,7 +416,7 @@ class PicoScope:
                 autoTrigger_ms * 1000  # Convert ms to µs
             )
         assert_pico_ok(self.status["autoTriggerus"])
-        print(f"Digital trigger: D{channel} rising edge, autoTrigger={autoTrigger_ms}ms")
+        print(f"Digital trigger: D{digital_channel} rising edge, autoTrigger={autoTrigger_ms}ms")
 
     def set_timebase(self, preTriggerSamples=0, postTriggerSamples=5000):
         """Configure timebase and allocate buffers.
@@ -567,9 +551,12 @@ class PicoScope:
         """Print debug information about the captured trace."""
         import numpy as np
 
+        timeIntervalns = self.timeIntervalns
+        rate_mhz = 1e9 / timeIntervalns.value / 1e6
         trace = self.trace_mV
 
         print("\n[Debug Info]")
+        print(f"    timebase: {self.timebase}, {timeIntervalns.value:.1f} ns = {rate_mhz:.2f} MS/s")
         print(f"    Trigger threshold: {self.threshold_mV}mV")
         print(f"    Overflow flag: {self.overflow.value} (0 = OK, non-zero = clipping)")
         print(f"    Max ADC value: {self.maxADC.value}")
