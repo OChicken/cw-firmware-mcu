@@ -53,7 +53,7 @@ def prog_set(platform):
         return None
 
 
-def scope_reset(scope, platform):
+def scope_reset(scope, platform="stm32f4"):
     """Reset target."""
     if platform in ("CW303" "CWLITEXMEGA"):
         scope.io.pdic = 'low'
@@ -168,7 +168,7 @@ def input2hex(x):
 
 def cw_core_routine(cmd, text, scope, target, tracewhisperer=None,
                     addr_global=None, rel_start=None, rel_end=None,
-                    match=None):
+                    match=None, verbose=False):
     """Core routine for ChipWhisperer trace capture with optional TraceWhisperer.
 
     Sends a command to the target, captures a power trace, and optionally
@@ -215,7 +215,7 @@ def cw_core_routine(cmd, text, scope, target, tracewhisperer=None,
         raw = tracewhisperer.read_capture_data()
         cycle_loc = tracewhisperer.get_rule_match_times(raw,
                                                         rawtimes=False,
-                                                        verbose=True)
+                                                        verbose=verbose)
     else:
         cycle_loc = None
     return wave, cycle_loc
