@@ -364,12 +364,75 @@ class PicoScope:
 
     def set_DigitalPort(self):
         """Disable digital ports (MSO-specific)."""
-        try:
-            ps.ps5000aSetDigitalPort(self.chandle, 0x80, 0, 0)  # Disable Port 0 (D0-D7)
-            ps.ps5000aSetDigitalPort(self.chandle, 0x81, 0, 0)  # Disable Port 1 (D8-D15)
-            print("Digital ports: disabled")
-        except Exception as e:
-            print(f"Could not disable digital ports: {e}")
+        port0 = ps.PS5000A_CHANNEL["PS5000A_DIGITAL_PORT0"]
+        port1 = ps.PS5000A_CHANNEL["PS5000A_DIGITAL_PORT1"]
+
+        # Threshold is in ADC counts, need to convert from mV
+        # For 5000A, threshold range is typically -32767 to +32767
+        # representing the full input range
+        # For a simple 3.3V trigger, 1500mV is about halfway
+        threshold_adc = int((self.threshold_mV / 5000.0) * self.maxADC.value)
+
+        # Enable Port 0 (D0-D7), set logic threshold
+        # Parameters: handle, port, enabled, logicThresholdLevel
+        self.status["SetDigitalPort"] = ps.ps5000aSetDigitalPort(
+            self.chandle,
+            port0,
+            1,      # enabled
+            threshold_adc
+        )
+        assert_pico_ok(self.status["SetDigitalPort"])
+        print(f"Digital Port 0 (D0-D7): enabled, threshold={self.threshold_mV}mV")
+        ps.ps5000aSetDigitalPort(self.chandle, port1, 0, 0)  # Disable Port 1 (D8-D15)
+
+    def set_trigger_digital(self, channel=0, autoTrigger_ms=0):
+        """Set trigger on digital channel.
+
+        Args:
+            channel: Digital channel number (0-7 for D0-D7)
+            autoTrigger_ms: Auto-trigger timeout (0 = wait forever)
+        """
+        # Define digital direction for trigger
+        # PS5000A_DIGITAL_DIRECTION: DONT_CARE=0, LOW=1, HIGH=2, RISING=3, FALLING=4, RISING_OR_FALLING=5
+
+        # Create direction array for all 8 channels in port 0
+        # Set desired channel to RISING (3), others to DONT_CARE (0)
+
+        # First, create a ctypes structure for digital directions
+        class PS5000A_DIGITAL_CHANNEL_DIRECTIONS(ctypes.Structure):
+            _fields_ = [
+                ("channel", ctypes.c_int32),
+                ("direction", ctypes.c_int32)
+            ]
+
+        # PS5000A_DIGITAL_CHANNEL_0 = 0x80
+        digital_channel = channel  # D0 = 0x80, D1 = 0x81, etc.
+
+        # directions = PS5000A_DIGITAL_CHANNEL_DIRECTIONS(
+        #     channel=digital_channel,
+        #     direction=ps.PS5000A_DIGITAL_DIRECTION["PS5000A_DIGITAL_DIRECTION_RISING"]
+        # )
+        directions = ps.PS5000A_DIGITAL_CHANNEL_DIRECTIONS(
+            channel=digital_channel,
+            direction=ps.PS5000A_DIGITAL_DIRECTION["PS5000A_DIGITAL_DIRECTION_RISING"]
+        )
+
+        self.status["setTriggerDigitalPortProperties"] = \
+            ps.ps5000aSetTriggerDigitalPortProperties(
+                self.chandle,
+                ctypes.byref(directions),
+                1  # nDirections
+            )
+        assert_pico_ok(self.status["setTriggerDigitalPortProperties"])
+
+        # Set auto-trigger
+        self.status["autoTriggerus"] = \
+            ps.ps5000aSetAutoTriggerMicroSeconds(
+                self.chandle,
+                autoTrigger_ms * 1000  # Convert ms to µs
+            )
+        assert_pico_ok(self.status["autoTriggerus"])
+        print(f"Digital trigger: D{channel} rising edge, autoTrigger={autoTrigger_ms}ms")
 
     def set_timebase(self, preTriggerSamples=0, postTriggerSamples=5000):
         """Configure timebase and allocate buffers.
