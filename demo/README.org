@@ -359,6 +359,7 @@ clkgen_freq_setup(scope, target, MCU_FREQ)
 # scope.clock.adc_mul = 4
 # scope.adc.samples = 5000
 scope.gain.db = 12
+n_trace = 200
 #+end_src
 
 #+begin_src python :session :results output :exports both
@@ -373,16 +374,32 @@ print(data)
 : 2b7e151628aed2a6abf7158809cf4f3c
 : z00
 
-#+begin_src python :session :results output :exports both
+
+** Collect by CW
+
+#+begin_src python :session :results silent
 pt = [0x6b,0xc1,0xbe,0xe2,0x2e,0x40,0x9f,0x96,0xe9,0x3d,0x7e,0x11,0x73,0x93,0x17,0x2a]
-wave, _ = cw_core_routine('p', pt, scope, target)
-time.sleep(0.5)
-print(target.read())
+
+traces = []
+for _ in trange(n_trace, desc="CW traces"):
+    wave, _ = cw_core_routine('p', pt, scope, target)
+    time.sleep(0.5)
+    ct = target.read()
+    # print(ct)
+    traces.append(wave)
+traces = np.array(traces)
+np.save("data-CW/trace.npy", traces)
 #+end_src
 
 #+RESULTS:
 : 3ad77bb40d7a3660a89ecaf32466ef97
 : z00
+:
+: 3ad77bb40d7a3660a89ecaf32466ef97
+: z00
+
+
+** Collect by Pico
 
 #+begin_src python :session :results silent
 pico = PicoScope()
@@ -391,22 +408,54 @@ pico.open()
 
 #+begin_src python :session :results silent
 pico.set_chA()
-pico.set_chB(autoTrigger_ms=2000)
+pico.set_chB()
 pico.set_chC()
 pico.set_chD()
 pico.set_DigitalPort()
+pico.set_timebase(0, 5000)
 #+end_src
 
 #+begin_src python :session :results silent
-pico.set_timebase(0, 5000)
-pico.arm()
-# scope.arm()
-target.write('p' + input2hex(pt) + '\n')
-pico.wait_ready()
-pico.set_buffer()
-pico.get_trace()
-trace_pico = pico.trace_mV
-print(target.read())
+traces = []
+for _ in trange(n_trace, desc="Pico traces"):
+    pico.arm()
+    target.write('p' + input2hex(pt) + '\n')
+    pico.wait_ready()
+    pico.set_buffer()
+    pico.get_trace()
+    wave = pico.trace_mV
+    ct = target.read()
+    # print(ct)
+    traces.append(wave)
+traces = np.array(traces)
+np.save("data-Pico/trace.npy", traces)
+#+end_src
+
+
+** Analysis
+
+#+begin_src python :session :results silent
+from scipy.stats import pearsonr
+
+traces_cw = np.load("data-CW/trace.npy",   mmap_mode='r')
+mean_cw = traces_cw.mean(axis=0)
+for i in range(n_trace):
+    corr, _ = pearsonr(mean_cw, traces_cw[i])
+    print(corr)
+#+end_src
+
+#+begin_src python :session :results silent
+traces_pico = np.load("data-Pico/trace.npy", mmap_mode='r')
+mean_pico = traces_pico.mean(axis=0)
+for i in range(n_trace):
+    corr, _ = pearsonr(mean_pico, traces_pico[i])
+    print(corr)
+#+end_src
+
+#+begin_src python :session :results silent
+# May need to align/resample first if different lengths
+corr, _ = pearsonr(mean_cw, mean_pico)
+print(f"Correlation: {corr}")  # Should be close to 1.0
 #+end_src
 
 
