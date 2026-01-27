@@ -381,6 +381,18 @@ print(data)
 : z00
 
 
+** dry run
+
+#+begin_src python :session :results silent
+target.flush()
+for _ in range(n_trace):
+    target.write('p' + input2hex(pt) + '\n')
+    time.sleep(0.007)  # reserve for serial
+    ct = target.read()
+    print(ct[:-5])
+#+end_src
+
+
 ** Collect by CW
 
 #+begin_src python :session :results silent
