@@ -388,7 +388,7 @@ print(data)
 target.flush()
 for _ in range(n_trace):
     target.write('p' + input2hex(pt) + '\n')
-    time.sleep(0.007)  # reserve for serial
+    time.sleep(0.007)  # reserve for serial, at least 0.007
     ct = target.read()
     print(ct[:-5])
 #+end_src
@@ -401,12 +401,15 @@ PPC = 8
 scope.clock.adc_mul = PPC
 
 traces = []
+start = time.time()
 for _ in trange(n_trace, desc="CW traces"):
     wave, _ = cw_core_routine('p', pt, scope, target)
-    time.sleep(0.5)
+    time.sleep(0.003)  # reserve for serial, at least 0.003
     ct = target.read()
-    # print(ct)
+    assert ct[:-5] == '3ad77bb40d7a3660a89ecaf32466ef97'
     traces.append(wave)
+end = time.time()
+print(end - start)
 traces = np.array(traces)
 np.save("data-CW/trace.npy", traces)
 #+end_src
@@ -432,6 +435,7 @@ pico.set_timebase(0, 5000)
 
 #+begin_src python :session :results silent
 traces = []
+start = time.time()
 for _ in trange(n_trace, desc="Pico traces"):
     pico.arm()
     target.write('p' + input2hex(pt) + '\n')
@@ -439,9 +443,12 @@ for _ in trange(n_trace, desc="Pico traces"):
     pico.set_buffer()
     pico.get_trace()
     wave = pico.trace_mV
+    time.sleep(0.001)  # reserve for serial, at least 0.001
     ct = target.read()
-    # print(ct)
+    assert ct[:-5] == '3ad77bb40d7a3660a89ecaf32466ef97'
     traces.append(wave)
+end = time.time()
+print(end - start)
 traces = np.array(traces)
 np.save("data-Pico/trace.npy", traces)
 #+end_src
