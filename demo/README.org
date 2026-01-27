@@ -348,11 +348,8 @@ from setup_generic import PicoScope
 
 TARGET = 'stm32f4'
 SS_VER='SS_VER_1_0'
-PPC = 8
-MCU_FREQ = 25E6
 
-subprocess.run(["make", "TESTFILE=%s"%TESTFILE,
-                f"SS_VER={SS_VER}", "build", "-B"])
+subprocess.run(["make", "TESTFILE=%s"%TESTFILE, f"SS_VER={SS_VER}", "build"])
 #+end_src
 
 #+begin_src python :session :results silent
@@ -360,7 +357,10 @@ PROGRAM = True
 scope, target = hardware_setup(f"build-{TARGET}/{TESTFILE}.hex", TARGET, SS_VER, PROGRAM)
 target.flush()
 scope_reset(scope, TARGET)
-scope.clock.adc_mul = PPC
+#+end_src
+
+#+begin_src python :session :results silent
+MCU_FREQ = 25E6
 clkgen_freq_setup(scope, target, MCU_FREQ)
 
 # scope.adc.samples = 5000
@@ -370,6 +370,7 @@ n_trace = 200
 
 #+begin_src python :session :results output :exports both
 aeskey = [0x2b,0x7e,0x15,0x16,0x28,0xae,0xd2,0xa6,0xab,0xf7,0x15,0x88,0x09,0xcf,0x4f,0x3c]
+pt = [0x6b,0xc1,0xbe,0xe2,0x2e,0x40,0x9f,0x96,0xe9,0x3d,0x7e,0x11,0x73,0x93,0x17,0x2a]
 target.write('k' + input2hex(aeskey) + '\n')
 time.sleep(0.5)
 data = target.read()
@@ -396,7 +397,8 @@ for _ in range(n_trace):
 ** Collect by CW
 
 #+begin_src python :session :results silent
-pt = [0x6b,0xc1,0xbe,0xe2,0x2e,0x40,0x9f,0x96,0xe9,0x3d,0x7e,0x11,0x73,0x93,0x17,0x2a]
+PPC = 8
+scope.clock.adc_mul = PPC
 
 traces = []
 for _ in trange(n_trace, desc="CW traces"):
