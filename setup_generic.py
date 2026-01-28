@@ -367,8 +367,8 @@ class PicoScope:
 
     def set_DigitalPort(self):
         """Disable digital ports (MSO-specific)."""
-        port0 = ps.PS5000A_CHANNEL["PS5000A_DIGITAL_PORT0"]
-        port1 = ps.PS5000A_CHANNEL["PS5000A_DIGITAL_PORT1"]
+        digital_port0 = ps.PS5000A_CHANNEL["PS5000A_DIGITAL_PORT0"]
+        digital_port1 = ps.PS5000A_CHANNEL["PS5000A_DIGITAL_PORT1"]
 
         # Threshold is in ADC counts, need to convert from mV
         # representing the full input range
@@ -379,13 +379,13 @@ class PicoScope:
         # Parameters: handle, port, enabled, logicThresholdLevel
         self.status["SetDigitalPort"] = ps.ps5000aSetDigitalPort(
             self.chandle,
-            port0,
+            digital_port0,
             1,      # enabled
             threshold_adc
         )
         assert_pico_ok(self.status["SetDigitalPort"])
         print(f"Digital Port 0 (D0-D7): enabled, threshold={self.threshold_mV}mV")
-        ps.ps5000aSetDigitalPort(self.chandle, port1, 0, 0)  # Disable Port 1 (D8-D15)
+        ps.ps5000aSetDigitalPort(self.chandle, digital_port1, 0, 0)  # Disable Port 1 (D8-D15)
 
     def set_trigger_digital(self, autoTrigger_ms=0):
         """Set trigger on digital channel.
