@@ -414,15 +414,7 @@ class PicoScope:
                 1  # nDirections
             )
         assert_pico_ok(self.status["setTriggerDigitalPortProperties"])
-
-        # Set auto-trigger
-        self.status["autoTriggerus"] = \
-            ps.ps5000aSetAutoTriggerMicroSeconds(
-                self.chandle,
-                0
-            )
-        assert_pico_ok(self.status["autoTriggerus"])
-        print(f"Digital trigger: D{digital_channel} rising edge, autoTrigger=0ms")
+        print(f"Digital trigger: D{digital_channel} rising edge")
 
     def set_timebase(self, preTriggerSamples=0, postTriggerSamples=5000):
         """Configure timebase and allocate buffers.
