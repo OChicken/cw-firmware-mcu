@@ -393,7 +393,7 @@ class PicoScope:
         print(f"Channel B: rising edge trigger, DC coupling, ±5V")
         print(f"Trigger: Channel B, rising edge, {self.threshold_mV}mV ({threshold_adc} ADC counts)")
 
-    def set_trigger_digital(self, autoTrigger_ms=0):
+    def set_trigger_digital(self):
         """Set trigger on digital channel.
 
         Args:
@@ -419,10 +419,10 @@ class PicoScope:
         self.status["autoTriggerus"] = \
             ps.ps5000aSetAutoTriggerMicroSeconds(
                 self.chandle,
-                autoTrigger_ms * 1000  # Convert ms to µs
+                0
             )
         assert_pico_ok(self.status["autoTriggerus"])
-        print(f"Digital trigger: D{digital_channel} rising edge, autoTrigger={autoTrigger_ms}ms")
+        print(f"Digital trigger: D{digital_channel} rising edge, autoTrigger=0ms")
 
     def set_timebase(self, preTriggerSamples=0, postTriggerSamples=5000):
         """Configure timebase and allocate buffers.
