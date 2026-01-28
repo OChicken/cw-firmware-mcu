@@ -86,7 +86,7 @@ def hardware_setup(filename, platform, ss_ver, program):
     if scope.latest_fw_str > scope.fw_version_str:
         scope.upgrade_firmware()
 
-    print("PLATFORM:", platform)
+    print("target:", platform)
     print("SS_VER:", ss_ver)
     scope_reset(scope, platform)
     target = target_set(scope, ss_ver)
@@ -308,10 +308,10 @@ class PicoScope:
             signal may clip at the range limit (constant 500mV readings).
         """
         coupling_type = ps.PS5000A_COUPLING[coupling_str]
-        channelA = ps.PS5000A_CHANNEL["PS5000A_CHANNEL_A"]
+        channel = ps.PS5000A_CHANNEL["PS5000A_CHANNEL_A"]
         self.chARange = ps.PS5000A_RANGE[range_str]
         self.status["setChA"] = ps.ps5000aSetChannel(
-            self.chandle, channelA, 1, coupling_type, self.chARange, 0)
+            self.chandle, channel, 1, coupling_type, self.chARange, 0)
         assert_pico_ok(self.status["setChA"])
         print(f"Channel A: power trace, {coupling_str[8:]} coupling, ±{range_str[8:]}")
         # Get max ADC value. For 5000A, threshold range is typically -32767 to +32767.
@@ -333,11 +333,11 @@ class PicoScope:
         from picosdk.functions import mV2adc
         # For trigger signal (GPIO), require DC coupling to see the actual voltage.
         coupling_type = ps.PS5000A_COUPLING["PS5000A_DC"]
-        channelB = ps.PS5000A_CHANNEL["PS5000A_CHANNEL_B"]
+        channel = ps.PS5000A_CHANNEL["PS5000A_CHANNEL_B"]
         self.chBRange = ps.PS5000A_RANGE["PS5000A_5V"]  # 3.3V GPIO fits in ±5V range
         # When trigger enabled, channel must also be enabled to avoid PICO_TRIGGER_ERROR
         self.status["setChB"] = ps.ps5000aSetChannel(
-            self.chandle, channelB, 1, coupling_type, self.chBRange, 0)
+            self.chandle, channel, 1, coupling_type, self.chBRange, 0)
         assert_pico_ok(self.status["setChB"])
         print(f"Channel B: rising edge trigger, DC coupling, ±5V")
 
@@ -358,12 +358,12 @@ class PicoScope:
         # """
 
     def set_chC(self):
-        chC = ps.PS5000A_CHANNEL["PS5000A_CHANNEL_C"]
-        ps.ps5000aSetChannel(self.chandle, chC, 0, 0, 0, 0)
+        channel = ps.PS5000A_CHANNEL["PS5000A_CHANNEL_C"]
+        ps.ps5000aSetChannel(self.chandle, channel, 0, 0, 0, 0)
 
     def set_chD(self):
-        chD = ps.PS5000A_CHANNEL["PS5000A_CHANNEL_D"]
-        ps.ps5000aSetChannel(self.chandle, chD, 0, 0, 0, 0)
+        channel = ps.PS5000A_CHANNEL["PS5000A_CHANNEL_D"]
+        ps.ps5000aSetChannel(self.chandle, channel, 0, 0, 0, 0)
 
     def set_DigitalPort(self):
         """Disable digital ports (MSO-specific)."""
