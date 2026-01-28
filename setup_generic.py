@@ -319,15 +319,19 @@ class PicoScope:
             self.chandle, ctypes.byref(self.maxADC))
         assert_pico_ok(self.status["maximumValue"])
 
-    def set_chB(self):
+    def set_chB(self, enabled):
         channel = ps.PS5000A_CHANNEL["PS5000A_CHANNEL_B"]
+        # For trigger signal (GPIO), require DC coupling to see the actual voltage.
+        coupling_type = ps.PS5000A_COUPLING["PS5000A_DC"]
+        self.chBRange = ps.PS5000A_RANGE["PS5000A_5V"]  # 3.3V GPIO fits in ±5V range
         self.status["setChB"] = \
             ps.ps5000aSetChannel(self.chandle, channel,
-                                 0,  # enabled
-                                 0,  # type: AC is 0, DC is 1
-                                 0,  # range
+                                 enabled,  # enabled
+                                 coupling_type,  # AC (0) or DC (1), but in practice doesn't matter
+                                 self.chBRange,  # range
                                  0)  # analogOffset
         assert_pico_ok(self.status["setChB"])
+        print("Channel B: rising edge trigger, DC coupling, ±5V")
 
     def set_chC(self):
         channel = ps.PS5000A_CHANNEL["PS5000A_CHANNEL_C"]
@@ -371,41 +375,23 @@ class PicoScope:
         print(f"Digital Port 0 (D0-D7): enabled, threshold={self.threshold_mV}mV")
         ps.ps5000aSetDigitalPort(self.chandle, digital_port1, 0, 0)  # Disable Port 1 (D8-D15)
 
-    def set_simplechannel(self, autoTrigger_ms=0):
-        """Channel B: Trigger channel.
-
-        Args:
-            enable_trigger: 1 to enable trigger, 0 to disable (for standalone test)
-            autoTrigger_ms: Auto-trigger timeout in ms. 0=wait forever, >0=auto-trigger
-                            after timeout (useful for debugging trigger issues)
-        """
-        """
-        # For trigger signal (GPIO), require DC coupling to see the actual voltage.
-        coupling_type = ps.PS5000A_COUPLING["PS5000A_DC"]
-        channel = ps.PS5000A_CHANNEL["PS5000A_CHANNEL_B"]
-        self.chBRange = ps.PS5000A_RANGE["PS5000A_5V"]  # 3.3V GPIO fits in ±5V range
-        # When trigger enabled, channel must also be enabled to avoid PICO_TRIGGER_ERROR
-        self.status["setChB"] = ps.ps5000aSetChannel(
-            self.chandle, channel, 1, coupling_type, self.chBRange, 0)
-        print(f"Channel B: rising edge trigger, DC coupling, ±5V")
-        """
+    def set_simpletrigger(self, enabled=1):
         from picosdk.functions import mV2adc
         channel = ps.PS5000A_CHANNEL["PS5000A_CHANNEL_B"]
         # Channel B: the trigger channel.
         threshold_adc = int(mV2adc(self.threshold_mV, self.chBRange, self.maxADC))
         self.status["trigger"] = ps.ps5000aSetSimpleTrigger(
             self.chandle,
-            1,                # enable the trigger or not
+            enabled,                # enable the trigger or not
             channel,         # trigger source
             threshold_adc,    # threshold in ADC counts
             2,                # PS5000A_RISING
             0,                # no delay after trigger
-            autoTrigger_ms    # 0: wait forever; >0: auto-trigger after timeout
+            0                 # 0: wait forever; >0: auto-trigger after timeout
         )
         assert_pico_ok(self.status["trigger"])
         print(f"Channel B: rising edge trigger, DC coupling, ±5V")
         print(f"Trigger: Channel B, rising edge, {self.threshold_mV}mV ({threshold_adc} ADC counts)")
-        print(f"    autoTrigger: {autoTrigger_ms}ms {'(wait forever)' if autoTrigger_ms == 0 else ''}")
 
     def set_trigger_digital(self, autoTrigger_ms=0):
         """Set trigger on digital channel.
