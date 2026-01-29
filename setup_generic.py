@@ -393,6 +393,22 @@ class PicoScope:
         print(f"Channel B: rising edge trigger, DC coupling, ±5V")
         print(f"Trigger: Channel B, rising edge, {self.threshold_mV}mV ({threshold_adc} ADC counts)")
 
+    """
+    def set_simpletrigger_digital(self):
+        digital_port0 = ps.PS5000A_CHANNEL["PS5000A_DIGITAL_PORT0"]
+        self.status["trigger"] = ps.ps5000aSetSimpleTrigger(
+            self.chandle,
+            1,  # enabled
+            digital_port0,  # source = DIGITAL_PORT0
+            1,              # threshold: port value > 0 means D0 is HIGH
+            ps.PS5000A_THRESHOLD_DIRECTION["PS5000A_RISING"],
+            0,              # no delay after trigger
+            0               # 0: wait forever; >0: auto-trigger after timeout
+        )
+        assert_pico_ok(self.status["trigger"])
+        print("Trigger: Digital Port 0 (D0), rising edge.")
+    """
+
     def set_trigger_digital(self):
         """Set trigger on digital channel.
 

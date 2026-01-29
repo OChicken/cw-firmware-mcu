@@ -431,6 +431,7 @@ pico.set_chD()
 pico.set_DigitalPort()
 pico.set_trigger_digital()
 pico.set_simpletrigger(enabled=0)
+pico.set_simpletrigger_digital()
 pico.set_timebase(0, 5000)
 #+end_src
 
