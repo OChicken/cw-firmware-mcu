@@ -423,19 +423,65 @@ pico = PicoScope()
 pico.open()
 #+end_src
 
+You have several ways
+
+*** Use channel B
+
+Use at least one analog channel to capture the trigger. This halves the bandwidth.
+
+Connect the black prober from channel B to GPIO4 and GND.
+
 #+begin_src python :session :results silent
+no_trigger = False
 pico.set_chA()
-pico.set_chB()
-# if pico.set_chB(enabled=1), then do pico.set_simpletrigger()
+pico.set_chB(enabled=1)
+pico.set_chC()
+pico.set_chD()
+pico.set_simpletrigger()
+pico.set_timebase(0, 5000)
+#+end_src
+
+
+*** Use digital port
+
+Use digital port to capture the trigger. This still halves the bandwidth.
+
+Connect D0 to GPIO4 on HDR5, and pick one GND line to the GND on HDR5.
+
+#+begin_src python :session :results silent
+no_trigger = False
+pico.set_chA()
+pico.set_chB(enabled=0)
 pico.set_chC()
 pico.set_chD()
 pico.set_DigitalPort()
 pico.set_trigger_digital()
-# pico.set_simpletrigger_digital()
 pico.set_timebase(0, 5000)
 #+end_src
 
+
+*** No trigger
+
+Read the trigger voltage jump from the trace. The jump is very obvious.
+
 #+begin_src python :session :results silent
+no_trigger = True
+pico.set_chA()
+pico.set_chB()
+pico.set_chC()
+pico.set_chD()
+pico.set_timebase(0, 7500000)
+#+end_src
+
+
+*** Now enter the capture loop
+
+#+begin_src python :session :results silent
+if no_trigger == False:
+    n_trace = 200
+else:
+    n_trace = 1
+
 traces = []
 start = time.time()
 for _ in trange(n_trace, desc="Pico traces"):
@@ -483,6 +529,15 @@ for i in range(n_trace):
 # May need to align/resample first if different lengths
 corr, _ = pearsonr(mean_cw, mean_pico)
 print(f"Correlation: {corr}")  # Should be close to 1.0
+#+end_src
+
+If use no trigger scheme, plot the trace:
+
+#+begin_src python :session :results silent
+import matplotlib.pyplot as plt
+
+plt.plot(traces_pico[0])
+plt.show()
 #+end_src
 
 
