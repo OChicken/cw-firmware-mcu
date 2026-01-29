@@ -258,6 +258,7 @@ class PicoScope:
         self.preTriggerSamples = 0
         self.postTriggerSamples = 0
         self.maxSamples = 0
+        self.returnedMaxSamples = 0
         self.timeIntervalns = ctypes.c_float()
 
         # Capture buffers and results
@@ -446,21 +447,21 @@ class PicoScope:
 
         print("    Probing valid timebases...")
         timeIntervalns = ctypes.c_float()
-        returnedMaxSamples = ctypes.c_int32()
+        self.returnedMaxSamples = ctypes.c_int32()
 
         for tb in reversed(range(10)):
             re = ps.ps5000aGetTimebase2(
                 self.chandle, tb, self.maxSamples,
-                ctypes.byref(timeIntervalns), ctypes.byref(returnedMaxSamples), 0)
+                ctypes.byref(timeIntervalns), ctypes.byref(self.returnedMaxSamples), 0)
             if re == 0:  # PICO_OK
                 rate_mhz = 1e9 / timeIntervalns.value / 1e6
-                print(f"      timebase={tb}: {timeIntervalns.value:.1f} ns = {rate_mhz:.2f} MS/s ✓")
+                print(f"      timebase={tb}: {timeIntervalns.value:.1f} ns = {rate_mhz:.2f} MS/s MaxSamples={self.returnedMaxSamples.value} ✓")
                 self.timebase = tb
             else:
                 print(f"      timebase={tb}: INVALID")
         self.status["getTimebase2"] = ps.ps5000aGetTimebase2(
             self.chandle, self.timebase, self.maxSamples,
-            ctypes.byref(self.timeIntervalns), ctypes.byref(returnedMaxSamples), 0)
+            ctypes.byref(self.timeIntervalns), ctypes.byref(self.returnedMaxSamples), 0)
         assert_pico_ok(self.status["getTimebase2"])
 
         print(f"timeIntervalns: {self.timeIntervalns.value}")

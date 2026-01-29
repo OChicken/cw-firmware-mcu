@@ -433,6 +433,8 @@ Connect the black prober from channel B to GPIO4 and GND.
 
 #+begin_src python :session :results silent
 no_trigger = False
+
+PPC = 10
 pico.set_chA()
 pico.set_chB(enabled=1)
 pico.set_chC()
@@ -450,6 +452,8 @@ Connect D0 to GPIO4 on HDR5, and pick one GND line to the GND on HDR5.
 
 #+begin_src python :session :results silent
 no_trigger = False
+
+PPC = 10
 pico.set_chA()
 pico.set_chB(enabled=0)
 pico.set_chC()
@@ -466,6 +470,8 @@ Read the trigger voltage jump from the trace. The jump is very obvious.
 
 #+begin_src python :session :results silent
 no_trigger = True
+
+PPC = 20  # we can use double
 pico.set_chA()
 pico.set_chB()
 pico.set_chC()
