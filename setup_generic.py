@@ -377,11 +377,14 @@ class PicoScope:
         assert_pico_ok(self.status["SetDigitalPort"])
         print(f"Digital Port 0 (D0-D7): enabled, threshold={self.threshold_mV}mV")
 
-    def set_simpletrigger(self, enabled=1):
+    def set_simpletrigger(self, ch='B', enabled=1):
         from picosdk.functions import mV2adc
-        channel = ps.PS5000A_CHANNEL["PS5000A_CHANNEL_B"]
-        # Channel B: the trigger channel.
-        threshold_adc = int(mV2adc(self.threshold_mV, self.chBRange, self.maxADC))
+        channel = ps.PS5000A_CHANNEL[f"PS5000A_CHANNEL_{ch}"]
+        if ch == 'A':
+            Range = self.chARange
+        if ch == 'B':
+            Range = self.chBRange
+        threshold_adc = int(mV2adc(self.threshold_mV, Range, self.maxADC))
         self.status["trigger"] = ps.ps5000aSetSimpleTrigger(
             self.chandle,
             enabled,                # enable the trigger or not
@@ -392,8 +395,6 @@ class PicoScope:
             0                 # 0: wait forever; >0: auto-trigger after timeout
         )
         assert_pico_ok(self.status["trigger"])
-        print(f"Channel B: rising edge trigger, DC coupling, ±5V")
-        print(f"Trigger: Channel B, rising edge, {self.threshold_mV}mV ({threshold_adc} ADC counts)")
 
     def set_trigger_digital(self):
         """Set trigger on digital channel.
