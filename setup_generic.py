@@ -319,14 +319,14 @@ class PicoScope:
             self.chandle, ctypes.byref(self.maxADC))
         assert_pico_ok(self.status["maximumValue"])
 
-    def set_chB(self, enabled):
+    def set_chB(self, enabled=0):
         channel = ps.PS5000A_CHANNEL["PS5000A_CHANNEL_B"]
         # For trigger signal (GPIO), require DC coupling to see the actual voltage.
         coupling_type = ps.PS5000A_COUPLING["PS5000A_DC"]
         self.chBRange = ps.PS5000A_RANGE["PS5000A_5V"]  # 3.3V GPIO fits in ±5V range
         self.status["setChB"] = \
             ps.ps5000aSetChannel(self.chandle, channel,
-                                 enabled,  # enabled
+                                 enabled,
                                  coupling_type,  # AC (0) or DC (1), but in practice doesn't matter
                                  self.chBRange,  # range
                                  0)  # analogOffset
@@ -353,8 +353,8 @@ class PicoScope:
                                  0)  # analogOffset
         assert_pico_ok(self.status["setChD"])
 
-    def set_DigitalPort(self):
-        """Disable digital ports (MSO-specific)."""
+    def set_DigitalPort(self, enabled=1):
+        """Enable digital ports 0 (MSO-specific)."""
         digital_port0 = ps.PS5000A_CHANNEL["PS5000A_DIGITAL_PORT0"]
         digital_port1 = ps.PS5000A_CHANNEL["PS5000A_DIGITAL_PORT1"]
 
@@ -365,15 +365,17 @@ class PicoScope:
 
         # Enable Port 0 (D0-D7), set logic threshold
         # Parameters: handle, port, enabled, logicThresholdLevel
-        self.status["SetDigitalPort"] = ps.ps5000aSetDigitalPort(
-            self.chandle,
-            digital_port0,
-            1,      # enabled
-            threshold_adc
-        )
+        self.status["SetDigitalPort"] = \
+            ps.ps5000aSetDigitalPort(
+                self.chandle,
+                digital_port0,
+                enabled,
+                threshold_adc  # logicLevel
+            )
+        # Disable Port 1 (D8-D15)
+        ps.ps5000aSetDigitalPort(self.chandle, digital_port1, 0, 0)
         assert_pico_ok(self.status["SetDigitalPort"])
         print(f"Digital Port 0 (D0-D7): enabled, threshold={self.threshold_mV}mV")
-        ps.ps5000aSetDigitalPort(self.chandle, digital_port1, 0, 0)  # Disable Port 1 (D8-D15)
 
     def set_simpletrigger(self, enabled=1):
         from picosdk.functions import mV2adc
@@ -385,7 +387,7 @@ class PicoScope:
             enabled,                # enable the trigger or not
             channel,         # trigger source
             threshold_adc,    # threshold in ADC counts
-            2,                # PS5000A_RISING
+            ps.PS5000A_THRESHOLD_DIRECTION["PS5000A_RISING"],
             0,                # no delay after trigger
             0                 # 0: wait forever; >0: auto-trigger after timeout
         )
@@ -393,44 +395,42 @@ class PicoScope:
         print(f"Channel B: rising edge trigger, DC coupling, ±5V")
         print(f"Trigger: Channel B, rising edge, {self.threshold_mV}mV ({threshold_adc} ADC counts)")
 
-    """
-    def set_simpletrigger_digital(self):
-        digital_port0 = ps.PS5000A_CHANNEL["PS5000A_DIGITAL_PORT0"]
-        self.status["trigger"] = ps.ps5000aSetSimpleTrigger(
-            self.chandle,
-            1,  # enabled
-            digital_port0,  # source = DIGITAL_PORT0
-            1,              # threshold: port value > 0 means D0 is HIGH
-            ps.PS5000A_THRESHOLD_DIRECTION["PS5000A_RISING"],
-            0,              # no delay after trigger
-            0               # 0: wait forever; >0: auto-trigger after timeout
-        )
-        assert_pico_ok(self.status["trigger"])
-        print("Trigger: Digital Port 0 (D0), rising edge.")
-    """
-
     def set_trigger_digital(self):
         """Set trigger on digital channel.
 
-        Args:
-            autoTrigger_ms: Auto-trigger timeout (0 = wait forever)
+        Ref: picosdk-python-wrappers/ps5000aExamples/ps5000aBlockMSOTriggerExample.py line 105-122.
         """
         # Define digital direction for trigger
-
-        digital_channel = ps.PS5000A_DIGITAL_CHANNEL["PS5000A_DIGITAL_CHANNEL_0"]
-        directions = ps.PS5000A_DIGITAL_CHANNEL_DIRECTIONS(
-            channel=digital_channel,
-            direction=ps.PS5000A_DIGITAL_DIRECTION["PS5000A_DIGITAL_DIRECTION_RISING"]
+        # Step 1: Set trigger CONDITIONS - tell PicoScope to trigger on digital port
+        condition = ps.PS5000A_CONDITION(
+            ps.PS5000A_CHANNEL["PS5000A_DIGITAL_PORT0"],
+            ps.PS5000A_TRIGGER_STATE["PS5000A_CONDITION_TRUE"]
         )
+        nConditions = 1
+        clear = ps.PS5000AConditionsInfo['PS5000A_CLEAR']
+        add = ps.PS5000AConditionsInfo['PS5000A_ADD']
+        self.status["setTriggerChannelConditionsV2"] = \
+            ps.ps5000aSetTriggerChannelConditionsV2(
+                self.chandle,
+                ctypes.byref(condition),
+                nConditions,
+                (clear | add)
+            )
+        assert_pico_ok(self.status["setTriggerChannelConditionsV2"])
 
+        # Step 2: Set trigger DIRECTION on D0
+        directions = ps.PS5000A_DIGITAL_CHANNEL_DIRECTIONS(
+            ps.PS5000A_DIGITAL_CHANNEL["PS5000A_DIGITAL_CHANNEL_0"],
+            ps.PS5000A_DIGITAL_DIRECTION["PS5000A_DIGITAL_DIRECTION_RISING"]
+        )
+        nDirections = 1
         self.status["setTriggerDigitalPortProperties"] = \
             ps.ps5000aSetTriggerDigitalPortProperties(
                 self.chandle,
                 ctypes.byref(directions),
-                1  # nDirections
+                nDirections
             )
         assert_pico_ok(self.status["setTriggerDigitalPortProperties"])
-        print(f"Digital trigger: D{digital_channel} rising edge")
 
     def set_timebase(self, preTriggerSamples=0, postTriggerSamples=5000):
         """Configure timebase and allocate buffers.

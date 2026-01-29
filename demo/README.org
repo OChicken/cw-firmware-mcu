@@ -425,13 +425,13 @@ pico.open()
 
 #+begin_src python :session :results silent
 pico.set_chA()
-pico.set_chB(enabled=0)
+pico.set_chB()
+# if pico.set_chB(enabled=1), then do pico.set_simpletrigger()
 pico.set_chC()
 pico.set_chD()
 pico.set_DigitalPort()
 pico.set_trigger_digital()
-pico.set_simpletrigger(enabled=0)
-pico.set_simpletrigger_digital()
+# pico.set_simpletrigger_digital()
 pico.set_timebase(0, 5000)
 #+end_src
 
