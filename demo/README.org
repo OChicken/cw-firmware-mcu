@@ -315,6 +315,7 @@ do_test('5', "")
 
 ** others
 
+
 * fpr Template O0
 
 This is taken from our [[https://eprint.iacr.org/2025/2159][paper]].
@@ -360,7 +361,6 @@ from setup_generic import hardware_setup, scope_reset, tracewhisperer_husky_setu
 from setup_generic import hardware_setup, clkgen_freq_setup, scope_reset, \
     tracewhisperer_husky_setup
 from setup_generic import input2hex, cw_core_routine
-from setup_generic import PicoScope
 
 TARGET = 'stm32f4'
 SS_VER='SS_VER_1_0'
@@ -377,15 +377,16 @@ INDEX_MARGIN = 1
 #+begin_src python :session :results silent
 PROGRAM = True
 scope, target = hardware_setup(f"build-{TARGET}/{TESTFILE}.hex", TARGET, SS_VER, PROGRAM)
-target.flush()
 scope_reset(scope, TARGET)
 tracewhisperer = tracewhisperer_husky_setup(scope, target)
+clkgen_freq_setup(scope, target, MCU_FREQ)
 
 target.flush()
-clkgen_freq_setup(scope, target, MCU_FREQ)
+scope_reset(scope)
 scope.clock.adc_mul = PPC
 scope.adc.samples = HUSKY_MAX_SAMPLES
 scope.gain.db = 12
+target.flush()
 #+end_src
 
 
