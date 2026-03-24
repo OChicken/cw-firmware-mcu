@@ -18,14 +18,14 @@ extern uint8_t test_fips_shake(uint8_t* c, uint32_t len);
 
 #define WORDSIZ 4
 
-uint32_t get_int(uint8_t *x, uint32_t len)
+int32_t get_int(uint8_t *x, uint32_t len)
 {
 	assert(len <= WORDSIZ);
 	uint32_t n = 0;
 	uint32_t i = 0;
 	for (i = 0; i < len; i++)
 		n += x[len - i - 1] << (i * 8);
-	return n;
+	return (int32_t)n;
 }
 
 uint8_t test_str(uint8_t* x, uint32_t len)
@@ -39,7 +39,7 @@ uint8_t test_str(uint8_t* x, uint32_t len)
 uint8_t test_num(uint8_t* x, uint32_t len)
 {
 	int num = get_int(x, len);
-	printf("%u\n", num);
+	printf("%d\n", num);
 	return 0;
 }
 

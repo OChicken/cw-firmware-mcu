@@ -150,7 +150,7 @@ def input2hex(x):
     if isinstance(x, str):
         return bytes.hex(x.encode())
     elif isinstance(x, (int, float)):
-        return f"{int(x):08x}"  # = WORDSIZ * 2. Check WORDSIZ in the *.c file.
+        return f"{int(x) & 0xffffffff:08x}"  # = WORDSIZ * 2. Check WORDSIZ in the *.c file.
     elif isinstance(x, bytes):
         return bytes.hex(x)
     elif isinstance(x, (list, tuple)):

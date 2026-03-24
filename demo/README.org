@@ -40,7 +40,7 @@ clkgen_freq_setup(scope, target, 30000000)
 
 #+begin_src python :session :results silent
 def do_test(cmd, eingabe, chunk=0xffff):
-    print(datetime.now().strftime("%H:%M:%S.%f"))
+    # print(datetime.now().strftime("%H:%M:%S.%f"))
     target.write(cmd + input2hex(eingabe) + '\n')
     data = ''
     it = 0
@@ -49,8 +49,8 @@ def do_test(cmd, eingabe, chunk=0xffff):
         data = target.read(num_char=chunk)
         if data:
             print(data[:-1])
-    print("How many times to call target.read()?:", it)
-    print(datetime.now().strftime("%H:%M:%S.%f"))
+    # print("How many times to call target.read()?:", it)
+    # print(datetime.now().strftime("%H:%M:%S.%f"))
 #+end_src
 
 *** test_str
@@ -104,11 +104,11 @@ print(data[:-1])
 *** test_num
 
 #+begin_src python :session :results output :exports both
-do_test('1', 12)
+do_test('1', -12)
 #+end_src
 
 #+RESULTS:
-: 12
+: -12
 : z00
 
 
