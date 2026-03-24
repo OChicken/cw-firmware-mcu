@@ -375,7 +375,7 @@ INDEX_MARGIN = 1
 #+end_src
 
 #+begin_src python :session :results silent
-PROGRAM = True
+PROGRAM = False
 scope, target = hardware_setup(f"build-{TARGET}/{TESTFILE}.hex", TARGET, SS_VER, PROGRAM)
 scope_reset(scope, TARGET)
 tracewhisperer = tracewhisperer_husky_setup(scope, target)
@@ -460,7 +460,7 @@ def num_to_text(num):
     return text
 #+end_src
 
-Check =build-stm32f4/fpr_smallint_and_FFT_f_one_layer.sym=, find =PQCLEAN_FALCON512_CLEAN_fpr_scaled=, the addr is =0x080010ec=.
+Check =build-stm32f4/fpr_smallint_and_FFT_f_one_layer.sym=, find =PQCLEAN_FALCON512_CLEAN_fpr_scaled=, the addr is =0x080010fc=.
 
 Do
 
@@ -491,22 +491,21 @@ fpr_scaled(int64_t i, int sc) {
 =0x00= and =0x57a=, resp.
 
 #+begin_src python :session :results output :exports both
-text = num_to_text(-31)
-wave, cycloc = cw_core_routine('l', text, scope, target, tracewhisperer,
-               addr_global=0x080010ec, rel_start=0x00, rel_end=0x57a, match='both',
+wave, cycloc = cw_core_routine('l', -31, scope, target, tracewhisperer,
+               addr_global=0x080010fc, rel_start=0x00, rel_end=0x57a, match='both',
                verbose=True)
 print(cycloc)
 #+end_src
 
 #+RESULTS:
-:       55 rule # 0, delta = 55
-:      892 rule # 0, delta = 837
-: [[55, 0], [892, 0]]
+:       59 rule # 0, delta = 59
+:      896 rule # 0, delta = 837
+: [[59, 0], [896, 0]]
 
 |        | start |  end | diff |
 |--------+-------+------+------|
-| cycle  |    55 |  892 |  837 |
-| sample |   220 | 3568 | 3348 |
+| cycle  |    59 |  896 |  837 |
+| sample |   236 | 3584 | 3348 |
 
 
 *** Collect traces
@@ -538,10 +537,9 @@ scope.adc.samples = N_sample
 
 for i in trange(len(label_list), desc='Capturing traces'):
     num = label_list[i]
-    text = num_to_text(num)
     for j in range(N_trace):
         labels.append(num)
-        wave, _ = cw_core_routine('l', text, scope, target, None)
+        wave, _ = cw_core_routine('l', num, scope, target, None)
         wave = scope.get_last_trace()
         traces.append(wave[start_idx*PPC:end_idx*PPC])  # (#sample,)
 scope.dis()
@@ -592,8 +590,8 @@ labels = labels.flatten()                   # (#class x #trace,)
 Save data. Use either "CW" or "Pico" suffix!
 
 #+begin_src python :session :results silent
-name = f'data-Pico/profile/fpr_scaled'
-name = f'data-CW/profile/fpr_scaled'
+#name = f'data-Pico/profile/fpr_scaled'
+name = f'data-O0/profile/fpr_scaled'
 np.save(name + '.npy', traces)
 np.savetxt(name + '.csv', labels, delimiter=',', fmt='%d')
 #+end_src
@@ -762,9 +760,9 @@ template_attack_report(guess, label_test)
 #+end_src
 
 #+RESULTS:
-: Max t-score: 24074.6925
+: Max t-score: 14939.9443
 : Selected #POI 6 with space 100
-: [6, 1802, 2224, 2609, 3045, 3163]
+: [2, 1806, 2217, 2626, 3044, 3345]
 : #Success: 6600
 : %Success: 100.00%
 : Error guess: []

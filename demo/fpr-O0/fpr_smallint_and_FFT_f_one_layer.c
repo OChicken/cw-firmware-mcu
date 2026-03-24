@@ -4,6 +4,7 @@
 #include <string.h>
 #include <inttypes.h>
 #include <string.h>
+#include <assert.h>
 
 #include "inner.h"
 #define FALCON_N 512
@@ -13,6 +14,7 @@ uint8_t sk_f[FALCON_N];
 #include "hal.h"
 #include "simpleserial.h"
 #include "tracewhisperer.h"
+#define WORDSIZ 4
 // extern uint32_t zv_cycles;
 
 /* BELOW are from sign.c line 36-39, 179-191, resp. **************************/
@@ -224,19 +226,22 @@ uint8_t check_sk(uint8_t* x, uint32_t len) {
     printf("\n");
 }
 
+int32_t get_int(uint8_t *x, uint32_t len)
+{
+	assert(len <= WORDSIZ);
+	uint32_t n = 0;
+	uint32_t i = 0;
+	for (i = 0; i < len; i++)
+		n += x[len - i - 1] << (i * 8);
+	return (int32_t)n;
+}
+
 uint8_t do_fpr_scaled(uint8_t *x, uint32_t len)
 {
-	uint64_t i;
 	volatile fpr a;
-	char buf[15];
-	memcpy(buf, x, 14);
-	buf[14]='\0';
-	i = atoll(buf);
-	/* Use '1' to indicate whether m is negative */
-	if (x[15] == '1')
-	    i = -i;
+	int num = get_int(x, len);
 	trigger_high_pcsamp();
-	a = fpr_scaled(i, 0);
+	a = fpr_scaled(num, 0);
 	trigger_low_pcsamp();
 	return SS_ERR_OK;
 }
