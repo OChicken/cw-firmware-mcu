@@ -36,6 +36,9 @@ void simpleserial_init(void);
 // - Returns 1 if either of these fail; otherwise 0
 // - The callback function returns a number in [0x00, 0xFF] as a status code;
 //   in protocol v1.1, this status code is returned through a "z" message
+#if (SS_VER == SS_VER_2_1) || (SS_VER == SS_VER_1_1)
+int hex_decode(int len, char* ascii_buf, uint8_t* data_buf);
+#endif
 #if SS_VER == SS_VER_2_1
 int simpleserial_addcmd(char c, unsigned int len, uint8_t (*fp)(uint8_t, uint8_t, uint8_t, uint8_t*));
 

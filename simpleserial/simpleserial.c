@@ -348,7 +348,7 @@ void simpleserial_get(void)
 }
 
 
-#else
+#else  /* SS_VER == SS_VER_1_1 */
 
 typedef struct ss_cmd
 {
