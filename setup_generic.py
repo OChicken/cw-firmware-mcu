@@ -80,6 +80,11 @@ def hardware_setup(filename, platform, ss_ver, program):
     scope.default_setup()
     if scope.latest_fw_str > scope.fw_version_str:
         scope.upgrade_firmware()
+        scope.dis()
+        time.sleep(3)
+        scope = cw.scope()
+        scope.con()
+        scope.default_setup()
 
     print("target:", platform)
     print("SS_VER:", ss_ver)
