@@ -203,13 +203,15 @@ def cw_core_routine(cmd, text, scope, target, tracewhisperer=None,
     if tracewhisperer is not None:
         tracewhisperer.set_isync_matches(addr_global + rel_start,
                                          addr_global + rel_end, match=match)
+        # buf = target.read(num_char=0xffff)
+        # print(buf)  # TW does write('s'+...), which produce "z00\n"
+        target.flush()
         tracewhisperer.arm_trace()
     scope.arm()
     target.write(cmd + input2hex(text) + '\n')
     ret = scope.capture()
     if ret:
         print('Timeout happened during acquisition')
-    # print(response)
     wave = scope.get_last_trace()
     if tracewhisperer is not None:
         raw = tracewhisperer.read_capture_data()
