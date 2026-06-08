@@ -118,7 +118,7 @@ endif
 CFLAGS +=  -Wno-unused-function -Wno-unused-variable
 CFLAGS += -Wno-unused-value
 CFLAGS += -fdiagnostics-color=always
-CFLAGS += -fno-strict-aliasing
+#CFLAGS += -fno-strict-aliasing
 
 
 #Flags that must come at end of list can be specified with CFLAGS_LAST
