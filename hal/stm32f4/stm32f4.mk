@@ -26,16 +26,20 @@ MCU_FLAGS = -mcpu=cortex-m4
 FORMAT = binary
 
 #FPUUSE=AAAAA
+$(info +--------------------------------------------------------)
 ifeq ($(FPUUSE),)
+  $(info + soft float branch)
   CFLAGS += -mthumb -mfloat-abi=soft -fmessage-length=0 -ffunction-sections
   CPPFLAGS += -mthumb -mfloat-abi=soft -fmessage-length=0 -ffunction-sections
   ASFLAGS += -mthumb -mfloat-abi=soft -fmessage-length=0 -ffunction-sections
 else
+  $(info + hard float branch)
   CDEFS += -DSTM32F4FPU
   CFLAGS += -mthumb -mfloat-abi=hard -mfpu=fpv4-sp-d16 -fmessage-length=0 -ffunction-sections
   CPPFLAGS += -mthumb -mfloat-abi=hard -mfpu=fpv4-sp-d16 -fmessage-length=0 -ffunction-sections
   ASFLAGS += -mthumb -mfloat-abi=hard -mfpu=fpv4-sp-d16 -fmessage-length=0 -ffunction-sections
 endif
+$(info +--------------------------------------------------------)
 
 ifeq ($(MCU_CLK), INT)
   CFLAGS += -DUSE_INTERNAL_CLK
