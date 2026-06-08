@@ -25,9 +25,11 @@ endif
 #Output Format = Binary for this target
 FORMAT = binary
 
-CFLAGS += -mthumb -mfloat-abi=soft -fmessage-length=0 -ffunction-sections
-CPPFLAGS += -mthumb -mfloat-abi=soft -fmessage-length=0 -ffunction-sections
-ASFLAGS += -mthumb -mfloat-abi=soft -fmessage-length=0 -ffunction-sections
+COMMON_FLAGS = -mthumb -fmessage-length=0 -ffunction-sections
+FLOAT_FLAGS = -mfloat-abi=soft
+CFLAGS   += $(COMMON_FLAGS) $(FLOAT_FLAGS)
+CPPFLAGS += $(COMMON_FLAGS) $(FLOAT_FLAGS)
+ASFLAGS  += $(COMMON_FLAGS) $(FLOAT_FLAGS)
 
 CDEFS += -DSTM32F303x8 -DSTM32F3 -DSTM32 -DDEBUG
 CPPDEFS += -DSTM32F303x8 -DSTM32F3 -DSTM32 -DDEBUG
