@@ -4,6 +4,8 @@
 
 import chipwhisperer as cw
 import time
+import subprocess
+from pathlib import Path
 
 ###############################################################################
 #                                ChipWhisperer                                #
@@ -96,8 +98,25 @@ def hardware_setup(filename, platform, ss_ver, program):
         print("Program the target success 🎉")
     else:
         print("The target is NOT programmed; it's original setting is kept 😗")
+    ring_bell()
 
     return scope, target
+
+
+def ring_bell():
+    """Play the notification sound; warn (don't crash) if it fails."""
+    bell_file = Path(__file__).resolve().with_name("ura.mp3")
+    if not bell_file.exists():
+        print(f"🔔 bell: file not found: {bell_file}")
+        return
+    try:
+        r = subprocess.run(["paplay", str(bell_file)],
+                           capture_output=True, text=True)
+    except FileNotFoundError as e:
+        print(f"🔔 bell: player not found: {e}")
+        return
+    if r.returncode != 0:
+        print(f"🔔 bell: paplay exited {r.returncode}: {r.stderr.strip()}")
 
 
 def clkgen_freq_setup(scope, target, mcu_freq):
