@@ -138,9 +138,9 @@ char getch(void);  // Receive single char, blocking
 #elif HAL_TYPE == HAL_k82f
 #include "chipwhisperer-fw-extra/k82f/k82f_hal.h"
 #elif HAL_TYPE == HAL_nrf52840
-    #include "chipwhisperer-fw-extra/nrf52840/nrf52840_hal.h"   
+    #include "chipwhisperer-fw-extra/nrf52840/nrf52840_hal.h"
 #elif HAL_TYPE == HAL_stm32f0_nano
-    #include "stm32f0/stm32f0_hal.h" 
+    #include "stm32f0/stm32f0_hal.h"
     void led_error(unsigned int status);
     void led_ok(unsigned int status);
 #elif HAL_TYPE == HAL_aurix
@@ -187,7 +187,7 @@ char getch(void);  // Receive single char, blocking
     #define trigger_setup() DDRD |= 0x02
     #define trigger_high()  PORTD |= 0x02
     #define trigger_low()   PORTD &= ~(0x02)
-    
+
     #define HW_AES128_Init();      AES_CTRL = 0x00;
 
     #define HW_AES128_LoadKey(key);  for (uint8_t i = 0; i < 16; i++){ \
@@ -208,7 +208,7 @@ char getch(void);  // Receive single char, blocking
                                 for (uint8_t i = 0; i < 16; i++){ \
                                     *(pt+i) = AES_STATE; \
                                 }
-    
+
 #endif
 #endif
 
@@ -232,7 +232,7 @@ uint32_t hal_get_stack_size(void);
 void hal_spraystack(void);
 size_t hal_checkstack(void);
 
-#if HAL_TYPE != HAL_mps2
+#if (HAL_TYPE == HAL_stm32f3) || (HAL_TYPE == HAL_stm32f4)
 #define HAL_CYCCNT() (__extension__ ({ \
 	__asm__ volatile("" ::: "memory"); \
         uint32_t _t = DWT->CYCCNT; \

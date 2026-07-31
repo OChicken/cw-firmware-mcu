@@ -1,6 +1,6 @@
 /* 2015 Petteri Aimonen <jpa@git.mail.kapsi.fi>
  * Public domain. */
- 
+
 #ifndef ARM_ETM_H
 #define ARM_ETM_H
 
