@@ -76,6 +76,11 @@ $(OBJDIR)/%.o : %.S | $(OBJDIR)
 	@[ -d $(@D) ] || mkdir -p $(@D)
 	@$(CC) -c $(ALL_ASFLAGS) $< -o $@
 
+$(OBJDIR)/%.o : %.s | $(OBJDIR)
+	@echo "   AS    $@ $<"
+	@[ -d $(@D) ] || mkdir -p $(@D)
+	@$(CC) -c $(ALL_ASFLAGS) $< -o $@
+
 # Link: create ELF output file from object files.
 $(BUILD)/%.elf: $(OBJ)
 	@echo "   LD    $@ $(OBJDIR)/*.o $(if $(VERBOSE), $(LDFLAGS),)"

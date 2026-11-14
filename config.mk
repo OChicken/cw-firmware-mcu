@@ -14,7 +14,7 @@ OBJDIR = $(BUILD)/obj
 # Define all object files.
 OBJ += $(addprefix $(OBJDIR)/,$(SRC:.c=.o))
 OBJ += $(addprefix $(OBJDIR)/,$(CPPSRC:.cpp=.o))
-OBJ += $(addprefix $(OBJDIR)/,$(ASRC:.S=.o))
+OBJ += $(addprefix $(OBJDIR)/,$(addsuffix .o,$(basename $(ASRC))))
 
 # List C source files here. (C dependencies are automatically generated.)
 SRC +=
