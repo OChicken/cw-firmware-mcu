@@ -140,7 +140,9 @@ CFLAGS += $(CFLAGS_LAST)
 #-adhlns=$(<:%.S=$(OBJDIR)/%.lst),
 #,--listing-cont-lines=100
 
-ASFLAGS += $(ADEFS) -Wa,-gstabs,-adhlns=$(addprefix $(OBJDIR)/,$(notdir $(<:%.S=%.lst)))
+ASFLAGS += $(ADEFS)
+ASFLAGS += -Wa,-gstabs,-adhlns=$(addprefix $(OBJDIR)/,$(notdir $(<:%.S=%.lst)))
+ASFLAGS += -Wa,-g$(DEBUG)
 # ASFLAGS += $(patsubst %,-I%,$(EXTRAINCDIRS))
 
 
