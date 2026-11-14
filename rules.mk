@@ -82,7 +82,7 @@ $(OBJDIR)/%.o : %.s | $(OBJDIR)
 	@$(CC) -c $(ALL_ASFLAGS) $< -o $@
 
 # Link: create ELF output file from object files.
-$(BUILD)/%.elf: $(OBJ)
+$(BUILD)/%.elf: $(OBJ) | $(BUILD)/ldscript.ld
 	@echo "   LD    $@ $(OBJDIR)/*.o $(if $(VERBOSE), $(LDFLAGS),)"
 	@$(LD) $(ALL_CFLAGS) $^ --output $@ $(LDFLAGS)
 
