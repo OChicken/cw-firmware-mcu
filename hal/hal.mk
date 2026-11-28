@@ -13,14 +13,14 @@ ifeq ($(MCU_CLK), INT)
   CFLAGS += -DUSE_INTERNAL_CLK
 endif
 
-ST_DRV := $(HOME)/arm/$(TARGET)xx-hal-driver
+ST_DRV := $(FIRMWAREPATH)/$(TARGET)xx-hal-driver
 CW_DRV := $(FIRMWAREPATH)/hal/driver/$(TARGET)
 
 VPATH += $(FIRMWAREPATH)/hal
 VPATH += $(FIRMWAREPATH)/hal/$(TARGET)
 
 # Default stuff
-CFLAGS += -I$(HOME)/arm/CMSIS_6/CMSIS/Core/Include/
+CFLAGS += -I$(FIRMWAREPATH)/CMSIS_6/CMSIS/Core/Include/
 CFLAGS += -I$(FIRMWAREPATH)/hal
 CFLAGS += -I$(FIRMWAREPATH)/hal/$(TARGET)
 CFLAGS += -I$(ST_DRV)/Inc
