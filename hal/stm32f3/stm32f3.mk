@@ -1,17 +1,19 @@
 # SPDX-License-Identifier: Apache-2.0 or CC0-1.0
 
-CFLAGS  += -I$(HOME)/arm/cmsis-device-f3/Include/
-SRC +=  stm32f3_hal.c \
-	stm32f3_sysmem.c \
-	stm32f3xx_hal.c \
-	stm32f3xx_hal_cortex.c \
-	stm32f3xx_hal_gpio.c \
-	stm32f3xx_hal_rcc.c \
-	stm32f3xx_hal_uart.c
+CFLAGS  += -I$(FIRMWAREPATH)/cmsis-device-f3/Include/
 
-ifeq ($(DEMO),SECCAN)
-	SRC += stm32f3_hal_seccan.c stm32f3xx_hal_adc_ex.c stm32f3xx_hal_tim.c stm32f3xx_hal_can.c
-endif
+# taken verbatim from ST
+SRC_ST := stm32f3xx_hal_cortex.c \
+          stm32f3xx_hal_gpio.c
+$(foreach f,$(SRC_ST),$(eval vpath $(f) $(ST_DRV)/Src))
+
+# modified by the CW team
+SRC_CW := stm32f3xx_hal.c \
+          stm32f3xx_hal_rcc.c \
+          stm32f3xx_hal_uart.c
+$(foreach f,$(SRC_CW),$(eval vpath $(f) $(CW_DRV)/Src))
+
+SRC += stm32f3_hal.c stm32f3_sysmem.c $(SRC_ST) $(SRC_CW)
 
 ASRC += stm32f3_startup.S
 LDSCRIPT = stm32f3.ld

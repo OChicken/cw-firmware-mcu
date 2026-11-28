@@ -5,10 +5,6 @@ ifndef F_CPU
 F_CPU = 7372800
 endif
 
-ifeq ($(DEMO),SECCAN)
-	CFLAGS += -DSECCAN
-endif
-
 ifeq ($(MCU_CLK), INT)
   CFLAGS += -DUSE_INTERNAL_CLK
 endif

@@ -9,9 +9,11 @@ HAL_StatusTypeDef HAL_InitTick(uint32_t TickPriority)
 	hal_sys_tick = 0;
 	return HAL_OK;
 }
+/* Always 0: HAL timeouts never expire. The upstream timeout values are in ms
+   (e.g. PLL_TIMEOUT_VALUE = 2), so a per-call counter would time out too early. */
 uint32_t HAL_GetTick(void)
 {
-	return hal_sys_tick++;
+	return 0;
 }
 void HAL_IncTick(void)
 {

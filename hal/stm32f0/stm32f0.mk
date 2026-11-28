@@ -2,12 +2,18 @@
 
 CDEFS   += -DSTM32F071xB -DSTM32F071RBTX -DSTM32F0 -DSTM32 -DDEBUG
 CPPDEFS += -DSTM32F071xB -DSTM32F071RBTX -DSTM32F0 -DSTM32 -DDEBUG
-CFLAGS  += -I$(HOME)/arm/cmsis-device-f0/Include/
+CFLAGS  += -I$(FIRMWAREPATH)/cmsis-device-f0/Include/
 
-SRC +=  stm32f0_hal.c \
-	stm32f0xx_hal_gpio.c \
-	stm32f0xx_hal_rcc.c \
-	stm32f0xx_hal_uart.c
+# taken verbatim from ST
+SRC_ST := stm32f0xx_hal_gpio.c \
+          stm32f0xx_hal_uart.c
+$(foreach f,$(SRC_ST),$(eval vpath $(f) $(ST_DRV)/Src))
+
+# modified by the CW team
+SRC_CW := stm32f0xx_hal_rcc.c
+$(foreach f,$(SRC_CW),$(eval vpath $(f) $(CW_DRV)/Src))
+
+SRC += stm32f0_hal.c $(SRC_ST) $(SRC_CW)
 
 ASRC += stm32f0_startup.S
 LDSCRIPT = stm32f0.ld
