@@ -2,7 +2,7 @@
    for space reasons, to avoid having several MB of HAL functions that most people
    will not use. In addition this HAL is slightly less demanding (no interrupts),
    but less robust as doesn't implement the timeouts.
-   
+
    The original HAL files are COPYRIGHT STMicroelectronics, as shown below:
 */
 
@@ -32,11 +32,27 @@
   * OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
   *
   ******************************************************************************
-*/ 
+*/
 
 
 #ifndef STM32F4XX_HAL_CONF_H
 #define STM32F4XX_HAL_CONF_H
+
+/* ########################## Module Selection ############################## */
+/**
+  * @brief This is the list of modules to be used in the HAL driver
+  */
+#define HAL_MODULE_ENABLED
+#define HAL_RCC_MODULE_ENABLED
+#define HAL_GPIO_MODULE_ENABLED
+#define HAL_RNG_MODULE_ENABLED
+#define HAL_UART_MODULE_ENABLED
+#define HAL_DMA_MODULE_ENABLED
+#define HAL_FLASH_MODULE_ENABLED
+#define HAL_CORTEX_MODULE_ENABLED
+#ifdef STM32F415xx
+#define HAL_CRYP_MODULE_ENABLED
+#endif
 
 /* ########################## HSE/HSI Values adaptation ##################### */
 /**
@@ -104,7 +120,7 @@
 #define  INSTRUCTION_CACHE_ENABLE     1U
 #define  DATA_CACHE_ENABLE            1U
 
-
+#include <stdio.h>
 #include "stm32f4xx.h"
 
 #include "stm32f4xx_hal_rcc.h"
