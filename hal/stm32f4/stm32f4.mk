@@ -4,18 +4,21 @@ CDEFS   += -DSTM32F405xx -DSTM32F4 -DSTM32 -DDEBUG
 CPPDEFS += -DSTM32F405xx -DSTM32F4 -DSTM32 -DDEBUG
 CFLAGS  += -I$(HOME)/arm/cmsis-device-f4/Include/
 
-SRC +=  stm32f4_hal.c \
-	stm32f4_sysmem.c \
-	stm32f4xx_hal.c \
-	stm32f4xx_hal_rng.c \
-	stm32f4xx_hal_gpio.c \
-	stm32f4xx_hal_rcc.c \
-	stm32f4xx_hal_rcc_ex.c \
-	stm32f4xx_hal_uart.c
-
+# taken verbatim from ST
+SRC_ST := stm32f4xx_hal_rng.c \
+          stm32f4xx_hal_gpio.c
 ifneq ($(filter $(CDEFS), -DSTM32F415xx),)
-  SRC += stm32f4xx_hal_cryp.c
+  SRC_ST += stm32f4xx_hal_cryp.c
 endif
+$(foreach f,$(SRC_ST),$(eval vpath $(f) $(ST_DRV)/Src))
+
+# modified by the CW team
+SRC_CW := stm32f4xx_hal_rcc.c \
+          stm32f4xx_hal_rcc_ex.c \
+          stm32f4xx_hal_uart.c
+$(foreach f,$(SRC_CW),$(eval vpath $(f) $(CW_DRV)/Src))
+
+SRC += stm32f4_hal.c stm32f4_sysmem.c $(SRC_ST) $(SRC_CW)
 
 ASRC += stm32f4_startup.S
 LDSCRIPT = stm32f4.ld
