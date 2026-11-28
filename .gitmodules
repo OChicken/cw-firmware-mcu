@@ -4,9 +4,21 @@
 [submodule "CMSIS_6"]
 	path = CMSIS_6
 	url = https://github.com/ARM-software/CMSIS_6.git
+[submodule "cmsis-device-f0"]
+	path = cmsis-device-f0
+	url = https://github.com/STMicroelectronics/cmsis-device-f0.git
+[submodule "cmsis-device-f3"]
+	path = cmsis-device-f3
+	url = https://github.com/STMicroelectronics/cmsis-device-f3.git
 [submodule "cmsis-device-f4"]
 	path = cmsis-device-f4
 	url = https://github.com/STMicroelectronics/cmsis-device-f4.git
+[submodule "stm32f0xx-hal-driver"]
+	path = stm32f0xx-hal-driver
+	url = https://github.com/STMicroelectronics/stm32f0xx-hal-driver.git
+[submodule "stm32f3xx-hal-driver"]
+	path = stm32f3xx-hal-driver
+	url = https://github.com/STMicroelectronics/stm32f3xx-hal-driver.git
 [submodule "stm32f4xx-hal-driver"]
 	path = stm32f4xx-hal-driver
 	url = https://github.com/STMicroelectronics/stm32f4xx-hal-driver.git
