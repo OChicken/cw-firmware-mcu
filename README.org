@@ -67,8 +67,6 @@ Note: =HAL_GetTick()= in =hal/<target>/<target>_hal.c= is a fake tick, it counts
 
 * How to use
 
-_Note: this section is under development. Full documentation and demos will be added to this repository._
-
 ** Step 1: clone with the submodules
 
 #+begin_src shell
