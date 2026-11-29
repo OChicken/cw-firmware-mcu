@@ -24,6 +24,7 @@ Some function interfaces are heavily modified. Use it at your own risk.
 - *No transfer length limitation*: SimpleSerial 1.1 and 1.2 limit a transfer to 64 bytes. SimpleSerial 1.0 has no such restriction: you can send 1000+ bytes to the device in one transaction, which is enough for most research purposes. (Extremely long transfers are not extensively tested, but are rarely needed in practice.)
 - *Up-to-date, upstream vendor code*: =CMSIS_6= instead of ChipWhisperer's outdated CMSIS_4, and the =cmsis-device-*= and =stm32*xx-hal-driver= repositories of STMicroelectronics, all pinned as submodules instead of copied into the tree.
 - *Simplified Makefile*: an easier to use and understand build system.
+- *A sweet "ura" reminder*: =hardware_setup()= in =setup_generic.py= plays =ura.mp3= when the target is successfully programmed, so you can look away during the lengthy flashing and still know when it is done.
 
 
 ** Three ways to run your code
