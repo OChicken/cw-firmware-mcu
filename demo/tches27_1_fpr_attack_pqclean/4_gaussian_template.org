@@ -1,0 +1,718 @@
+#+TITLE: 4. Gaussian Template
+#+PROPERTY: header-args:python  :session Python/pqclean-clean
+#+PROPERTY: header-args:python+ :results silent
+#+PROPERTY: header-args:python+ :tangle 4_gaussian_template.py
+
+This document builds the classical Gaussian templates for the three leakage sources of O0 --- =fpr_scaled=, =fpr_mul= shift55 and =fpr_mul= multiply --- from traces of /real/ keys (=traces_fg/=), not from constant-coefficient profiling keys.
+
+This document is used to
+1. rank the leaking cycles of each leakage by one-way ANOVA (F-statistics, R², SNR) and select the PoIs;
+2. build a Gaussian template per leakage at those PoIs and evaluate its success rate on held-out keys.
+
+The traces are loaded twice: once down-sampled to one sample per cycle for the F-statistics (the PoIs are cycle indices), and once at the full ADC rate for the templates (cycle c → sample c·PPC).
+
+Real keys are used as in =falcon_asm_hints_1trace/fndsa/5_mlp.org=: the f keys 100 … 179 of =traces_fg= build the templates, the f keys 180 … 199 test them. The PoIs are selected on the training keys only. Real keys have too few coefficients with ∣c∣ ≥ 12, so =mul= [12, 15] / [16, 22] and the =fpr_scaled= classes 9 / 10 (∣c∣ ≥ 16) are not trained. O0 has no =mul_shift55= segment.
+
+#+begin_src python
+print("#+TITLE: 4. Gaussian Template")
+#+end_src
+
+
+* Preliminary
+
+Guarantee that you go through =3_cycloc.org= and collected the traces with =traces.py=. The dir structure, that being interested in this notebook, is:
+
+#+begin_example
+O0-falcon512/
+├── loc_scaled.pkl
+├── loc_mul.pkl
+├── loc_shift55.pkl
+└── traces_fg/
+    ├── f_100/
+    │   └── trace_00.npy
+    ├── ...
+    └── f_199/
+        └── trace_00.npy
+#+end_example
+
+
+* Common
+
+#+begin_src python
+import os
+import glob
+OPT = os.environ.get("OPT", "O0")   # default when run interactively
+#+end_src
+
+#+begin_src python
+FALCON_N = 512
+KEYS_TRAIN = range(100, 180)        # f calibration keys
+KEYS_TEST  = range(180, 200)
+PREFIX = "."
+PATH        = f"{PREFIX}/{OPT}-falcon{FALCON_N}"
+TRACES_PATH = f"{PATH}/traces_fg"
+#+end_src
+
+#+begin_src python
+import numpy as np
+import matplotlib.pyplot as plt
+
+from utils import class_coeffs_map_scaled
+from utils import class_coeffs_map_shift55
+from utils import class_coeffs_map_mul_4_5
+from utils import class_coeffs_map_mul_6_7
+from utils import class_coeffs_map_mul_8_11
+
+# |c| >= 16 (classes 9, 10) practically never occurs in real keys
+class_coeffs_map_scaled_real = {k: v for k, v in class_coeffs_map_scaled.items() if k < 9}
+
+MCU_FREQ = 25_000_000
+PPC = 4
+ADC_FREQ = MCU_FREQ * PPC
+CUTOFF_FREQ = MCU_FREQ / 2
+
+Falcon_f = np.load(f"keys/Falcon{FALCON_N}_f_1000.npy", allow_pickle=True)
+#+end_src
+
+The crop window of each leakage is the plain =[loc, loc + cycle_usage)=: O0 needs no =crop_offset=, and =crop_len= is just =cycle_usage=.
+
+#+begin_src python
+import json
+with open("cycloc_params.json") as f:
+    json_file = json.load(f)
+    cfg = json_file[OPT]
+CYC_SCALED  = cfg["scaled"]["cycle_usage"]
+CYC_MUL     = cfg["mul"]["cycle_usage"]
+CYC_SHIFT55 = cfg["shift55"]["cycle_usage"]
+#+end_src
+
+#+begin_src python
+from utils import trace_butter_lpf
+from utils import trace_categorize
+from utils import ftest
+from utils import calc_Fcrit, calc_R2, calc_snr
+from utils import select_poi_max_rank
+from utils import gaussian_profile, gaussian_inference, gaussian_guess
+from utils import stats_init, report_sr, report_error
+#+end_src
+
+#+begin_src python
+os.makedirs(f"{PATH}/F-statistics", exist_ok=True)
+os.makedirs(f"{PATH}/ics",          exist_ok=True)
+os.makedirs(f"{PATH}/gaussian",     exist_ok=True)
+#+end_src
+
+The O0 code is constant-time, so one list of cycle locations serves all keys:
+
+#+begin_src python
+import pickle
+
+with open(f"{PATH}/loc_scaled.pkl", 'rb') as f:
+    loc_scaled = pickle.load(f)
+with open(f"{PATH}/loc_mul.pkl", 'rb') as f:
+    loc_mul = pickle.load(f)
+with open(f"{PATH}/loc_shift55.pkl", 'rb') as f:
+    loc_shift55 = pickle.load(f)
+#+end_src
+
+Per key: the crops and, per crop, the value of the coefficient it processes. =fpr_scaled= event i converts f[i]; =fpr_mul= butterfly j calls f[128+j], f[384+j], f[128+j], f[384+j] (all × 1/√2, see =3_cycloc.org=).
+
+#+begin_src python
+COEFF_IDX_MUL = np.array([(128 if e % 2 == 0 else 384) + e // 4 for e in range(FALCON_N)])
+
+def crop(trace, loc, cyc, downsample):
+    """Crop the FALCON_N windows [loc, loc + cyc) of every trace row.
+
+    downsample=True: trace is per cycle, a window has cyc samples.
+    downsample=False: trace is at the ADC rate, a window has cyc*PPC samples.
+    """
+    s = 1 if downsample else PPC
+    return np.array([
+        trace[:, loc[i][0]*s : (loc[i][0] + cyc)*s]
+        for i in range(FALCON_N)
+    ]).transpose(1, 0, 2).reshape(-1, cyc*s).astype(np.float32)
+
+
+def load_and_crop(keys, downsample):
+    trace_scaled, trace_mul, trace_shift55 = {}, {}, {}
+    coeff_scaled, coeff_mul = {}, {}   # (mul and shift55 share the event order)
+    for key_id in keys:
+        files = sorted(glob.glob(f"{TRACES_PATH}/f_{key_id:03}/trace_*.npy"))
+        trace_raw = np.array([np.load(f, mmap_mode='r') for f in files])
+        trace = trace_butter_lpf(trace_raw, ADC_FREQ, CUTOFF_FREQ)
+        if downsample:
+            n_trace = trace.shape[0]
+            n_cycles = trace.shape[1] // PPC
+            trace = trace[:, :n_cycles*PPC].reshape(n_trace, n_cycles, PPC).sum(axis=2)
+        trace_scaled[key_id]  = crop(trace, loc_scaled,  CYC_SCALED,  downsample)
+        trace_mul[key_id]     = crop(trace, loc_mul,     CYC_MUL,     downsample)
+        trace_shift55[key_id] = crop(trace, loc_shift55, CYC_SHIFT55, downsample)
+        coeff_scaled[key_id] = np.tile(np.array(Falcon_f[key_id], dtype=int), trace.shape[0])
+        coeff_mul[key_id]    = np.tile(np.array(Falcon_f[key_id], dtype=int)[COEFF_IDX_MUL], trace.shape[0])
+    return trace_scaled, trace_mul, trace_shift55, coeff_scaled, coeff_mul
+#+end_src
+
+=select_real= keeps the crops whose coefficient lies in the class map (on c for =fpr_scaled=, on ∣c∣ for =fpr_mul=: the multiplier sees the mantissa only) and labels them by class.
+
+#+begin_src python
+def select_real(traces_dict, coeffs_dict, keys, class_coeffs_map, signed):
+    c2cls = {c: cls for cls, cs in class_coeffs_map.items() for c in cs}
+    X, y = [], []
+    for key_id in keys:
+        c = coeffs_dict[key_id] if signed else np.abs(coeffs_dict[key_id])
+        lab = np.array([c2cls.get(int(v), -1) for v in c])
+        X.append(traces_dict[key_id][lab >= 0])
+        y.append(lab[lab >= 0])
+    return np.concatenate(X), np.concatenate(y)
+#+end_src
+
+
+* F-Statistics
+
+** Load Traces and Crop (down-sampled)
+
+LPF, then down-sample to one sample per cycle (the sum of the PPC samples of the cycle). Only the training keys: the PoIs must not see the test keys.
+
+#+begin_src python :results output replace :exports both
+trace_scaled, trace_mul, trace_shift55, coeff_scaled, coeff_mul = \
+    load_and_crop(KEYS_TRAIN, downsample=True)
+
+print(f"shape summary: for FALCON_N = {FALCON_N}, PPC = {PPC}, one sample per cycle,")
+print(f"  trace_scaled[key]:  {trace_scaled[KEYS_TRAIN[0]].shape}")
+print(f"  trace_mul[key]:     {trace_mul[KEYS_TRAIN[0]].shape}")
+print(f"  trace_shift55[key]: {trace_shift55[KEYS_TRAIN[0]].shape}")
+print("recall:")
+print(f"  CYC_SCALED  = {CYC_SCALED}")
+print(f"  CYC_MUL     = {CYC_MUL}")
+print(f"  CYC_SHIFT55 = {CYC_SHIFT55}")
+#+end_src
+
+#+RESULTS:
+: shape summary: for FALCON_N = 512, PPC = 4, one sample per cycle,
+:   trace_scaled[key]:  (512, 836)
+:   trace_mul[key]:     (512, 183)
+:   trace_shift55[key]: (512, 106)
+: recall:
+:   CYC_SCALED  = 836
+:   CYC_MUL     = 183
+:   CYC_SHIFT55 = 106
+
+
+** F-Statistics
+
+#+begin_src python
+ALPHA = 0.001
+#+end_src
+
+At O0 almost every cycle of a window passes the Bonferroni-corrected threshold (e.g. 745 / 836 cycles of =fpr_scaled=), far too many PoIs for a full-covariance Gaussian template. So the PoIs are the =N_POI= cycles of largest R², at least =POI_SPACE= cycles apart (=select_poi_max_rank=); the cycles below the threshold are never selected.
+
+#+begin_src python
+def fstat(leakage, traces_dict, coeffs_dict, class_coeffs_map, signed, n_poi, poi_space):
+    traces, label = select_real(traces_dict, coeffs_dict, KEYS_TRAIN, class_coeffs_map, signed)
+    print(f"traces.shape: {traces.shape}")
+    F, dof = ftest(trace_categorize(traces, label))
+    Fcrit = calc_Fcrit(F, dof, alpha=ALPHA)
+    print(f"dof: {dof}")
+    print(f"#cycle above {ALPHA} threshold: {len(F[F > Fcrit])}/{len(F)}")
+    R2  = calc_R2 (F, dof)
+    SNR = calc_snr(F, dof)
+    R2_sort = np.argsort(R2)[::-1]
+    R2crit = calc_R2(Fcrit, dof)
+    ics = select_poi_max_rank(np.where(R2 > R2crit, R2, 0), n_poi, poi_space)
+    print(f"ics (N_POI={n_poi}, POI_SPACE={poi_space}): {ics}")
+    print("cycloc      R2      SNR")
+    for i in ics:
+        print(f"{i:6d}  {R2[i]:.4f}  {SNR[i]:7.4f}")
+    np.save   (f"{PATH}/F-statistics/F_{leakage}.npy",   F)
+    np.savetxt(f"{PATH}/F-statistics/dof_{leakage}.txt", dof, fmt='%d')
+    np.savetxt(f"{PATH}/ics/ics_{leakage}.txt",      ics,     fmt='%d')
+    np.savetxt(f"{PATH}/ics/ics_{leakage}_sort.txt", R2_sort, fmt='%d')
+#+end_src
+
+
+** fpr_scaled
+
+The R² peaks of =fpr_scaled= cluster: the top-R² cycles mostly separate the coarse groups (sign, zero), so 20 adjacent PoIs give only ≈ 61% on the 9 classes, while spreading them =POI_SPACE=5= apart gives 100%.
+
+#+begin_src python :results output replace :exports both
+fstat("scaled", trace_scaled, coeff_scaled, class_coeffs_map_scaled_real, True, 20, 5)
+#+end_src
+
+#+RESULTS:
+#+begin_example
+traces.shape: (40957, 836)
+F crit = 5.288229 (Bonferroni correction: alpha=0.001/836)
+dof: (8, 40948)
+#cycle above 0.001 threshold: 745/836
+Max R2: 0.9950
+Max SNR: 198.8882
+Max R2: 0.0010
+ics (N_POI=20, POI_SPACE=5): [649, 553, 655, 547, 821, 560, 830, 759, 643, 789, 795, 746, 0, 21, 782, 31, 573, 665, 14, 518]
+cycloc      R2      SNR
+   649  0.9950  198.8882
+   553  0.9932  146.7658
+   655  0.9896  95.5386
+   547  0.9887  87.5020
+   821  0.9869  75.3941
+   560  0.9862  71.5397
+   830  0.9821  54.7918
+   759  0.9793  47.3365
+   643  0.9780  44.4268
+   789  0.9779  44.1823
+   795  0.9664  28.8004
+   746  0.9646  27.2263
+     0  0.9537  20.6149
+    21  0.9495  18.7884
+   782  0.9411  15.9740
+    31  0.9302  13.3281
+   573  0.9155  10.8315
+   665  0.9121  10.3825
+    14  0.8607   6.1808
+   518  0.8357   5.0877
+#+end_example
+
+
+** fpr_mul shift55
+
+#+begin_src python :results output replace :exports both
+fstat("shift55", trace_shift55, coeff_mul, class_coeffs_map_shift55, False, 20, 1)
+#+end_src
+
+#+RESULTS:
+#+begin_example
+traces.shape: (29154, 106)
+F crit = 19.629684 (Bonferroni correction: alpha=0.001/106)
+dof: (1, 29152)
+#cycle above 0.001 threshold: 100/106
+Max R2: 0.9946
+Max SNR: 184.0117
+Max R2: 0.0007
+ics (N_POI=20, POI_SPACE=1): [46, 57, 52, 50, 64, 55, 66, 72, 68, 60, 37, 78, 15, 20, 40, 48, 35, 10, 85, 90]
+cycloc      R2      SNR
+    46  0.9946  184.0117
+    57  0.9936  154.8692
+    52  0.9924  130.9946
+    50  0.9713  33.8293
+    64  0.9223  11.8728
+    55  0.9210  11.6585
+    66  0.8876   7.8945
+    72  0.8863   7.7955
+    68  0.8527   5.7907
+    60  0.7812   3.5711
+    37  0.5144   1.0595
+    78  0.5124   1.0508
+    15  0.5006   1.0023
+    20  0.4465   0.8066
+    40  0.4340   0.7667
+    48  0.4118   0.7001
+    35  0.3490   0.5362
+    10  0.3107   0.4506
+    85  0.2808   0.3904
+    90  0.2525   0.3378
+#+end_example
+
+
+** fpr_mul mul [4, 5]
+
+#+begin_src python :results output replace :exports both
+fstat("mul_4_5", trace_mul, coeff_mul, class_coeffs_map_mul_4_5, False, 20, 1)
+#+end_src
+
+#+RESULTS:
+#+begin_example
+traces.shape: (8958, 183)
+F crit = 20.692196 (Bonferroni correction: alpha=0.001/183)
+dof: (1, 8956)
+#cycle above 0.001 threshold: 168/183
+Max R2: 0.9614
+Max SNR: 24.9187
+Max R2: 0.0023
+ics (N_POI=20, POI_SPACE=1): [164, 141, 155, 130, 147, 170, 143, 161, 98, 158, 20, 65, 109, 16, 107, 166, 138, 135, 71, 153]
+cycloc      R2      SNR
+   164  0.9614  24.9187
+   141  0.9335  14.0320
+   155  0.9132  10.5160
+   130  0.8780   7.1956
+   147  0.8466   5.5198
+   170  0.8398   5.2441
+   143  0.8339   5.0197
+   161  0.8307   4.9064
+    98  0.8270   4.7795
+   158  0.7931   3.8342
+    20  0.7855   3.6629
+    65  0.7738   3.4218
+   109  0.7656   3.2656
+    16  0.7626   3.2118
+   107  0.7503   3.0056
+   166  0.7155   2.5154
+   138  0.7000   2.3333
+   135  0.6839   2.1635
+    71  0.6741   2.0685
+   153  0.6693   2.0241
+#+end_example
+
+
+** fpr_mul mul [6, 7]
+
+#+begin_src python :results output replace :exports both
+fstat("mul_6_7", trace_mul, coeff_mul, class_coeffs_map_mul_6_7, False, 20, 1)
+#+end_src
+
+#+RESULTS:
+#+begin_example
+traces.shape: (4468, 183)
+F crit = 20.717393 (Bonferroni correction: alpha=0.001/183)
+dof: (1, 4466)
+#cycle above 0.001 threshold: 143/183
+Max R2: 0.7270
+Max SNR: 2.6635
+Max R2: 0.0046
+ics (N_POI=20, POI_SPACE=1): [97, 109, 141, 100, 130, 105, 157, 125, 112, 138, 143, 71, 28, 19, 66, 147, 115, 64, 24, 135]
+cycloc      R2      SNR
+    97  0.7270   2.6635
+   109  0.7115   2.4665
+   141  0.6926   2.2535
+   100  0.6526   1.8781
+   130  0.5609   1.2773
+   105  0.5524   1.2341
+   157  0.4531   0.8284
+   125  0.4447   0.8007
+   112  0.4395   0.7842
+   138  0.4317   0.7595
+   143  0.3981   0.6614
+    71  0.3841   0.6237
+    28  0.3811   0.6157
+    19  0.3759   0.6023
+    66  0.3512   0.5414
+   147  0.3401   0.5155
+   115  0.3327   0.4985
+    64  0.3235   0.4782
+    24  0.3121   0.4537
+   135  0.3051   0.4391
+#+end_example
+
+
+** fpr_mul mul [8, 11]
+
+#+begin_src python :results output replace :exports both
+fstat("mul_8_11", trace_mul, coeff_mul, class_coeffs_map_mul_8_11, False, 20, 1)
+#+end_src
+
+#+RESULTS:
+#+begin_example
+traces.shape: (2210, 183)
+F crit = 9.105330 (Bonferroni correction: alpha=0.001/183)
+dof: (3, 2206)
+#cycle above 0.001 threshold: 163/183
+Max R2: 0.9359
+Max SNR: 14.5986
+Max R2: 0.0122
+ics (N_POI=20, POI_SPACE=1): [164, 142, 130, 155, 27, 109, 147, 140, 20, 170, 64, 138, 98, 161, 66, 135, 38, 125, 158, 24]
+cycloc      R2      SNR
+   164  0.9359  14.5986
+   142  0.9166  10.9937
+   130  0.8743   6.9542
+   155  0.8526   5.7829
+    27  0.8171   4.4690
+   109  0.8071   4.1848
+   147  0.7989   3.9718
+   140  0.7730   3.4062
+    20  0.7525   3.0410
+   170  0.7511   3.0185
+    64  0.7500   2.9994
+   138  0.7122   2.4744
+    98  0.7092   2.4392
+   161  0.7090   2.4370
+    66  0.6979   2.3103
+   135  0.6967   2.2972
+    38  0.6902   2.2275
+   125  0.6901   2.2273
+   158  0.6868   2.1931
+    24  0.6761   2.0877
+#+end_example
+
+
+** clean
+
+#+begin_src python
+del trace_scaled, trace_mul, trace_shift55
+#+end_src
+
+
+* Plot
+
+As =O0-falcon512/plot_leakage.org= of =fpr_attack=: reload the saved F and dof, and plot the F score per cycle against its Bonferroni-critical value F_crit. The x-ticks are the instruction addresses when =cycloc_params.json= has =addr_cycloc= for the leakage, else the plain cycle index.
+
+#+begin_src python
+def plot_leakage(leakage, cyc_key, title, width):
+    F   = np.load(f"{PATH}/F-statistics/F_{leakage}.npy")
+    dof = np.loadtxt(f"{PATH}/F-statistics/dof_{leakage}.txt", dtype=int)
+    Fcrit = calc_Fcrit(F, dof, alpha=ALPHA)
+    n_cyc = cfg[cyc_key]["cycle_usage"]
+
+    name = f"{PATH}/img/F_fpr_{leakage}"
+    fig, ax = plt.subplots(figsize=(width, 3))
+    ax.plot(F, label='F')
+    ax.axhline(Fcrit, color='r', ls='--', label='Bonferroni crit')
+    ax.set_xlim(0, n_cyc)
+    if "addr_cycloc" in cfg[cyc_key]:
+        addr_cycloc = cfg[cyc_key]["addr_cycloc"]
+        ax.set_xticks([cycles[0] for cycles in addr_cycloc.values()],     # zero-th cycle of addr
+                      labels=[addr[2:] for addr in addr_cycloc.keys()])   # rel addr, drop '0x'
+    ax.set_xlabel('cycle')
+    ax.set_ylabel(f'F ({dof[0]}, {dof[1]})')   # F(dfb, dfw)
+    ax.legend()
+    ax.grid()
+    ax.set_title(title)
+    plt.tight_layout()
+    plt.savefig(f'{name}.png')
+    plt.savefig(f'{name}.pdf')
+    plt.close()
+    return f'{name}.png'
+#+end_src
+
+
+** fpr_scaled
+
+#+begin_src python :results file replace :exports both
+plot_leakage("scaled", "scaled", "fpr_scaled", 12)
+#+end_src
+
+#+RESULTS:
+[[file:./O0-falcon512/img/F_fpr_scaled.png]]
+
+
+** fpr_mul shift55
+
+#+begin_src python :results file replace :exports both
+plot_leakage("shift55", "shift55", "fpr_mul shift55", 12)
+#+end_src
+
+#+RESULTS:
+[[file:./O0-falcon512/img/F_fpr_shift55.png]]
+
+
+** fpr_mul mul [4, 5]
+
+#+begin_src python :results file replace :exports both
+plot_leakage("mul_4_5", "mul", "fpr_mul mul [4, 5]", 12)
+#+end_src
+
+#+RESULTS:
+[[file:./O0-falcon512/img/F_fpr_mul_4_5.png]]
+
+
+** fpr_mul mul [6, 7]
+
+#+begin_src python :results file replace :exports both
+plot_leakage("mul_6_7", "mul", "fpr_mul mul [6, 7]", 12)
+#+end_src
+
+#+RESULTS:
+[[file:./O0-falcon512/img/F_fpr_mul_6_7.png]]
+
+
+** fpr_mul mul [8, 11]
+
+#+begin_src python :results file replace :exports both
+plot_leakage("mul_8_11", "mul", "fpr_mul mul [8, 11]", 12)
+#+end_src
+
+#+RESULTS:
+[[file:./O0-falcon512/img/F_fpr_mul_8_11.png]]
+
+
+* Gaussian Template
+
+** Load Traces and Crop (full rate)
+
+Load again, LPF only (no down-sampling), training and test keys:
+
+#+begin_src python :results output replace :exports both
+trace_scaled, trace_mul, trace_shift55, coeff_scaled, coeff_mul = \
+    load_and_crop(list(KEYS_TRAIN) + list(KEYS_TEST), downsample=False)
+
+print(f"shape summary: for FALCON_N = {FALCON_N}, PPC = {PPC},")
+print(f"  trace_scaled[key]:  {trace_scaled[KEYS_TRAIN[0]].shape}")
+print(f"  trace_mul[key]:     {trace_mul[KEYS_TRAIN[0]].shape}")
+print(f"  trace_shift55[key]: {trace_shift55[KEYS_TRAIN[0]].shape}")
+#+end_src
+
+#+RESULTS:
+: shape summary: for FALCON_N = 512, PPC = 4,
+:   trace_scaled[key]:  (512, 3344)
+:   trace_mul[key]:     (512, 732)
+:   trace_shift55[key]: (512, 424)
+
+
+** Prepare error recording state
+
+#+begin_src python
+stage_stats_profile = stats_init()
+#+end_src
+
+The PoI of cycle c is sample c·PPC of the full-rate crop.
+
+#+begin_src python
+def build_fpr_templates_gaussian(leakage, traces_dict, coeffs_dict, class_coeffs_map, signed):
+    traces_train, label_train = select_real(traces_dict, coeffs_dict, KEYS_TRAIN, class_coeffs_map, signed)
+    traces_test,  label_test  = select_real(traces_dict, coeffs_dict, KEYS_TEST,  class_coeffs_map, signed)
+    print(f"traces_train.shape: {traces_train.shape}")
+    print(f"traces_test.shape: {traces_test.shape}")
+    ics = np.loadtxt(f"{PATH}/ics/ics_{leakage}.txt", dtype=int)
+    print("len(ics):", len(ics))
+    poi = [i * PPC for i in ics]
+    model_name = f"{PATH}/gaussian/gaussian_{leakage}.pkl"
+    gaussian_profile(trace_categorize(traces_train.astype(np.float64), label_train), poi, model_name)
+    prob = gaussian_inference(traces_test.astype(np.float64), model_name)
+    guess = gaussian_guess(prob)
+    report_sr("profile", leakage, label_test, stage_stats_profile,
+              dict(enumerate(guess)), lambda v: v)
+    report_error(leakage, stage_stats_profile, class_coeffs_map)
+#+end_src
+
+
+** fpr_scaled
+
+#+begin_src python :results output replace :exports both
+build_fpr_templates_gaussian("scaled", trace_scaled, coeff_scaled,
+                             class_coeffs_map_scaled_real, True)
+#+end_src
+
+#+RESULTS:
+: traces_train.shape: (40957, 3344)
+: traces_test.shape: (10238, 3344)
+: len(ics): 20
+: [profile] [    scaled] 10238/10238 = 1.0000
+: error count per class  (class = labels: count):
+: error guesses  (coeff idx: true → pred):
+
+
+** fpr_mul shift55
+
+#+begin_src python :results output replace :exports both
+build_fpr_templates_gaussian("shift55", trace_shift55, coeff_mul,
+                             class_coeffs_map_shift55, False)
+#+end_src
+
+#+RESULTS:
+: traces_train.shape: (29154, 424)
+: traces_test.shape: (7224, 424)
+: len(ics): 20
+: [profile] [   shift55] 7224/7224 = 1.0000
+: error count per class  (class = labels: count):
+: error guesses  (coeff idx: true → pred):
+
+
+** fpr_mul mul [4, 5]
+
+#+begin_src python :results output replace :exports both
+build_fpr_templates_gaussian("mul_4_5", trace_mul, coeff_mul,
+                             class_coeffs_map_mul_4_5, False)
+#+end_src
+
+#+RESULTS:
+: traces_train.shape: (8958, 732)
+: traces_test.shape: (2086, 732)
+: len(ics): 20
+: [profile] [   mul_4_5] 2086/2086 = 1.0000
+: error count per class  (class = labels: count):
+: error guesses  (coeff idx: true → pred):
+
+
+** fpr_mul mul [6, 7]
+
+#+begin_src python :results output replace :exports both
+build_fpr_templates_gaussian("mul_6_7", trace_mul, coeff_mul,
+                             class_coeffs_map_mul_6_7, False)
+#+end_src
+
+#+RESULTS:
+: traces_train.shape: (4468, 732)
+: traces_test.shape: (1142, 732)
+: len(ics): 20
+: [profile] [   mul_6_7] 1141/1142 = 0.9991
+: error count per class  (class = labels: count):
+:   class 1 = [7]: 1
+: error guesses  (coeff idx: true → pred):
+:   key[ 421]: class 1 [7] → class 0 [6]
+
+
+** fpr_mul mul [8, 11]
+
+#+begin_src python :results output replace :exports both
+build_fpr_templates_gaussian("mul_8_11", trace_mul, coeff_mul,
+                             class_coeffs_map_mul_8_11, False)
+#+end_src
+
+#+RESULTS:
+: traces_train.shape: (2210, 732)
+: traces_test.shape: (556, 732)
+: len(ics): 20
+: [profile] [  mul_8_11] 555/556 = 0.9982
+: error count per class  (class = labels: count):
+:   class 2 = [10]: 1
+: error guesses  (coeff idx: true → pred):
+:   key[ 489]: class 2 [10] → class 1 [9]
+
+
+* Summary
+
+Now we have Gaussian templates. The dir structure:
+
+#+begin_example
+O0-falcon512/
+├── loc_scaled.pkl
+├── loc_mul.pkl
+├── loc_shift55.pkl
+├── F-statistics/
+│   ├── F_scaled.npy
+│   ├── F_shift55.npy
+│   ├── F_mul_4_5.npy
+│   ├── F_mul_6_7.npy
+│   ├── F_mul_8_11.npy
+│   ├── dof_scaled.txt
+│   ├── dof_shift55.txt
+│   ├── dof_mul_4_5.txt
+│   ├── dof_mul_6_7.txt
+│   └── dof_mul_8_11.txt
+├── ics/
+│   ├── ics_scaled.txt
+│   ├── ics_scaled_sort.txt
+│   ├── ics_shift55.txt
+│   ├── ics_shift55_sort.txt
+│   ├── ics_mul_4_5.txt
+│   ├── ics_mul_4_5_sort.txt
+│   ├── ics_mul_6_7.txt
+│   ├── ics_mul_6_7_sort.txt
+│   ├── ics_mul_8_11.txt
+│   └── ics_mul_8_11_sort.txt
+├── gaussian/
+│   ├── gaussian_scaled.pkl
+│   ├── gaussian_shift55.pkl
+│   ├── gaussian_mul_4_5.pkl
+│   ├── gaussian_mul_6_7.pkl
+│   └── gaussian_mul_8_11.pkl
+└── traces_fg/
+    └── ...
+#+end_example
+
+To use (gaussian_inference → per-class posterior, gaussian_guess → argmax label):
+
+#+begin_src python :tangle no
+prob  = gaussian_inference(traces_test, model_name)   # (#trace, #class) posterior
+guess = gaussian_guess(prob)                          # (#trace,) argmax label
+#+end_src
+
+
+** Success rate of Gaussian template
+
+Train on f keys 100 … 179, test on f keys 180 … 199, 20 PoIs each. "above threshold" counts the cycles with F > F_crit (α = 0.001, Bonferroni).
+
+| stage       | above threshold | Max R2 / Max SNR | train / test samples | %Success |
+|-------------+-----------------+------------------+----------------------+----------|
+| scaled      | 745 / 836       | 0.9950 / 198.89  | 40957 / 10238        |   100.00 |
+| shift55     | 100 / 106       | 0.9946 / 184.01  | 29154 / 7224         |   100.00 |
+| mul [4,5]   | 168 / 183       | 0.9614 / 24.92   | 8958 / 2086          |   100.00 |
+| mul [6,7]   | 143 / 183       | 0.7270 / 2.66    | 4468 / 1142          |    99.91 |
+| mul [8,11]  | 163 / 183       | 0.9359 / 14.60   | 2210 / 556           |    99.82 |

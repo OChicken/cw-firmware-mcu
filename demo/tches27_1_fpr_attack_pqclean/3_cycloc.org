@@ -1,0 +1,475 @@
+#+TITLE: 3. Cycle Location
+#+PROPERTY: header-args:python  :session Python/pqclean-clean
+#+PROPERTY: header-args:python+ :results silent
+
+This document presents a primitive observation to the cycle locations of the interested operations.
+
+Note: this is just a primitive illustration, in order to summarize the necessary parts in a protocol of determining key's cycle location, cuz different keys have different locations.
+
+This document is used to
+1. obtain the cycle usage by the interested operation;
+2. obtain =expected_delta= in order to remove ETM abnormal;
+3. save location information as dict;
+
+The main purpose of this file is to help you settle down the parameters in the json.
+
+* Common
+
+#+begin_src shell
+for d in O0 ; do
+    (cd "$d" && make build -B && make objdump-scaled && make objdump-mul)
+done
+find . -type f -name "*.s" -exec md5sum {} \;
+#+end_src
+
+#+begin_example
+032426842223b18a33767f4116994f39  ./Os/lss/fpr_scaled.s
+b64c749a89e2b110996a9d93ca80a112  ./Os/lss/fpr_mul.s
+3ce524ced37d5b3a98c34473e5d4fd59  ./O3/lss/fpr_scaled.s
+a85ba5a55e7e569e1c669c4073170b13  ./O3/lss/fpr_mul.s
+b5c4c6dfe9288ff0caf46045dd2d2143  ./O0/lss/fpr_scaled.s
+595e02fe3f389c98f962b5ea2f1dcb16  ./O0/lss/fpr_mul.s
+3ce524ced37d5b3a98c34473e5d4fd59  ./O2/lss/fpr_scaled.s
+a85ba5a55e7e569e1c669c4073170b13  ./O2/lss/fpr_mul.s
+da6d7d86bf7d42df9a9edc74e8e910e3  ./O1/lss/fpr_scaled.s
+d2a3880db195d385709781ded361ead9  ./O1/lss/fpr_mul.s
+#+end_example
+
+#+begin_src python
+OPT = "O0"
+FALCON_LOGN = 9
+FALCON_N = 2**FALCON_LOGN
+#+end_src
+
+#+begin_src python
+import os
+import time
+import math
+import pickle
+import json
+import numpy as np
+import chipwhisperer as cw
+import subprocess
+from tqdm import trange, tnrange
+from setup_generic import hardware_setup, clkgen_freq_setup, scope_reset, \
+    tracewhisperer_husky_setup
+from setup_generic import input2hex, cw_core_routine
+
+MCU_FREQ = 25_000_000
+if OPT == "O0":
+    PPC = 4
+else:
+    PPC = 8
+HUSKY_MAX_SAMPLES = 131070
+PROGRAM = True
+#+end_src
+
+#+begin_src python
+scope, target = hardware_setup(f"{OPT}-falcon{FALCON_N}/build-stm32f4/pqclean-clean.hex",
+                               "stm32f4", 'SS_VER_1_0', PROGRAM)
+#+end_src
+
+#+begin_src python
+scope_reset(scope)
+tracewhisperer = tracewhisperer_husky_setup(scope, target)
+clkgen_freq_setup(scope, target, MCU_FREQ)
+scope.clock.adc_mul = PPC
+scope.adc.samples = HUSKY_MAX_SAMPLES
+scope.gain.db = 12
+
+target.flush()
+scope_reset(scope)
+#+end_src
+
+#+begin_src python
+def set_key(cmd, key, target):
+    target.write(cmd + input2hex(key) + '\n')
+    buf = ''
+    while 'z00\n' not in buf:
+        buf += target.read(num_char=0xffff)
+    print(buf[:-5])
+    target.flush()
+#+end_src
+
+#+begin_src python :results output replace :exports both
+key_f = np.load(f"keys/Falcon{FALCON_N}_f_1000.npy", allow_pickle=True)
+key_id = 0  # or any other indices less then len(key_f)
+set_key('k', key_f[key_id].tolist(), target)
+#+end_src
+
+#+RESULTS:
+: [-2, 10, ..., -2,  3]
+
+
+** determine cycle location
+
+#+begin_src python
+def rm_etm_abnormal(loc, expected_deltas, tol=10):
+    """
+    Fix ETM missing-event anomalies in loc.
+
+    When ETM misses one event, its delta is absorbed into the next,
+    giving delta ≈ expected[pos] + expected[pos+1].
+    Detects this and inserts a synthetic entry to repair it.
+
+    loc:             list of [cycle, rule] from cw_core_routine
+    expected_deltas: cyclic list of expected inter-event deltas
+    tol:             matching tolerance
+    """
+    n = len(expected_deltas)
+    result = [loc[0]]
+    pos = 0  # current position in the expected_deltas cycle
+
+    for i in range(1, len(loc)):
+        delta    = loc[i][0] - result[-1][0]
+        exp      = expected_deltas[ pos      % n]
+        exp_next = expected_deltas[(pos + 1) % n]
+
+        if abs(delta - exp) <= tol:  # >
+            result.append(loc[i])
+            pos += 1
+        elif abs(delta - (exp + exp_next)) <= tol:  # >
+            # one event was missed: insert the synthetic entry, then the real one
+            result.append([result[-1][0] + exp, 0])
+            result.append([result[-1][0] + exp_next, loc[i][1]])
+            pos += 2
+        else:
+            raise ValueError(
+                f"index {i}: delta={delta}, "
+                f"expected {exp} (normal) or {exp + exp_next} (anomaly)"
+            )
+
+    return result
+#+end_src
+
+#+begin_src python
+def cycloc_pair(cmd, text, addr_global, rel_start, rel_end,
+                scope, target, tracewhisperer):
+    while True:
+        _, loc0 = cw_core_routine(cmd, text, scope, target, tracewhisperer,
+                                  addr_global, rel_start, rel_end, 0)
+        data = ''
+        while 'z00\n' not in data:
+            data += target.read(num_char=0xffff)
+        target.flush()
+        if len(loc0) == 0:
+            print("Detect len(loc0) = 0, retry.")
+            continue
+        break
+    while True:
+        _, loc1 = cw_core_routine(cmd, text, scope, target, tracewhisperer,
+                                  addr_global, rel_start, rel_end, 1)
+        data = ''
+        while 'z00\n' not in data:
+            data += target.read(num_char=0xffff)
+        target.flush()
+        if len(loc1) == 0:
+            print("Detect len(loc1) = 0, retry.")
+            continue
+        break
+    return loc0, loc1
+#+end_src
+
+#+begin_src python
+def debug(loc):
+    for i in range(len(loc)):  # <
+        delta = loc[i][0] - loc[i-1][1] if i > 0 else loc[i][0]
+        print(f"{loc[i][0]:8} rule # 0, delta = {delta}")
+        print(f"{loc[i][1]:8} rule # 0, delta = {loc[i][1] - loc[i][0]}")
+#+end_src
+
+
+* fpr_scaled
+
+#+begin_src python
+with open("cycloc_params.json") as f:
+    cfg = json.load(f)[OPT]["scaled"]
+addr_global    = int(cfg["addr_global"], 0)
+rel_start      = int(cfg["rel_start"], 0)
+rel_end        = int(cfg["rel_end"], 0)
+#+end_src
+
+#+begin_src python
+loc0, loc1 = cycloc_pair('p', '', addr_global, rel_start, rel_end,
+                         scope, target, tracewhisperer)
+assert len(loc0) == len(loc1) == FALCON_N
+#+end_src
+
+Use this to /manually/ read the =expected_delta=:
+
+#+begin_src python
+for i in range(len(loc1) - 1):
+    print(f"{i:3}", loc1[i+1][0] - loc1[i][0])
+#+end_src
+
+You shall see
+
+#+begin_example
+  0 1138
+  1 1138
+...
+510 1138
+#+end_example
+
+Ideally, this quantity is the same throughout all =len(loc0)-1= (=loc1= gives the same). So we choose =expected_delta = [1138]= for =FALCON_N=512=.
+
+Usually =fpr_scaled= do not have any abnormal, in contrast to =fpr_mul=. A standard procedure requires us to apply =rm_etm_abnormal= to remove the abnormal. =rm_etm_abnormal= is designed such that, when there are no abnormal points, applying this function will not change =loc0=, =loc1=.
+
+#+begin_src python
+expected_delta = cfg["expected_delta"][str(FALCON_N)]
+loc0 = rm_etm_abnormal(loc0, expected_delta)
+loc1 = rm_etm_abnormal(loc1, expected_delta)
+loc_scaled = []
+for i in range(FALCON_N):
+    loc_scaled.append([loc0[i][0], loc1[i][0]])
+debug(loc_scaled)
+#+end_src
+
+Explanation to the exampled print out:
+
+#+begin_example
+     136 rule # 0, delta = 136    // f[0] scaled start
+     972 rule # 0, delta = 836    // f[0] scaled end
+    1274 rule # 0, delta = 302    // f[1] scaled start
+    2110 rule # 0, delta = 836    // f[1] scaled end
+...
+  580516 rule # 0, delta = 302    // f[510] scaled start
+  581352 rule # 0, delta = 836    // f[510] scaled end
+  581654 rule # 0, delta = 302    // f[511] scaled start
+  582490 rule # 0, delta = 836    // f[511] scaled end
+#+end_example
+
+Note: the beginning =136= is due to the "bootstrap" of =f[0]=.
+
+From lines such as
+
+#+begin_example
+     972 rule # 0, delta = 836    // f[0] scaled end
+    2110 rule # 0, delta = 836    // f[1] scaled end
+#+end_example
+
+We know that *scaled uses 836 cycles*.
+
+
+* fpr_mul
+
+** Multiply x1*y0
+
+#+begin_src python
+with open("cycloc_params.json") as f:
+    cfg = json.load(f)[OPT]["mul"]
+addr_global    = int(cfg["addr_global"], 0)
+rel_start      = int(cfg["rel_start"], 0)
+rel_end        = int(cfg["rel_end"], 0)
+#+end_src
+
+#+begin_src python
+loc0, loc1 = cycloc_pair('p', '', addr_global, rel_start, rel_end,
+                         scope, target, tracewhisperer)
+assert len(loc0) == len(loc1) == FALCON_N
+#+end_src
+
+Use this to /manually/ read the =expected_delta=:
+
+#+begin_src python
+for i in range(len(loc1) - 1):
+    print(f"{i:3}", loc1[i+1][0] - loc1[i][0])
+#+end_src
+
+You shall see
+
+#+begin_example
+  0 903
+  1 2668
+  2 903
+  3 9805
+  4 903
+  5 2668
+  6 903
+  7 9805
+...
+507 9805
+508 903
+509 2668
+510 903
+#+end_example
+
+The reason why we have to read out the =expected_delta= /manually/ is, generally it's not always the same. E.g. here we choose =[903, 2668, 903, 9805]=, but 337, 1314, 1315 are allowable. They are regarded as a valid choice, guaranteed by =tol=15= in the function.
+
+Now apply the rm abnormal process:
+
+#+begin_src python
+expected_delta = cfg["expected_delta"][str(FALCON_N)]
+loc0 = rm_etm_abnormal(loc0, expected_delta)
+loc1 = rm_etm_abnormal(loc1, expected_delta)
+loc_mul = []
+for i in range(FALCON_N):
+    loc_mul.append([loc0[i][0], loc1[i][0]])
+debug(loc_mul)
+#+end_src
+
+Explanation to the exampled print out:
+
+There are =fpr_sub= and =fpr_add=, resp, each of them contains two =fpr_mul=, so for each =f[i]= there are 4 times consecutive calling of =fpr_mul=.
+
+#+begin_example
+  583254 rule # 0, delta = 583254    // sub(mul(f[128], 1/√2),  mul start
+  583437 rule # 0, delta = 183       //                         mul end
+  584157 rule # 0, delta = 720       //     mul(f[384], 1/√2))  mul start
+  584340 rule # 0, delta = 183       //                         mul end
+  586825 rule # 0, delta = 2485      // add(mul(f[128], 1/√2),  mul start
+  587008 rule # 0, delta = 183       //                         mul end
+  587728 rule # 0, delta = 720       //     mul(f[384], 1/√2))  mul start
+  587911 rule # 0, delta = 183       //                         mul end
+  597533 rule # 0, delta = 9622      // sub(mul(f[129], 1/√2),  mul start
+  597716 rule # 0, delta = 183       //                         mul end
+  598436 rule # 0, delta = 720       //     mul(f[385], 1/√2))  mul start
+  598619 rule # 0, delta = 183       //                         mul end
+  601104 rule # 0, delta = 2485      // add(mul(f[129], 1/√2),  mul start
+  601287 rule # 0, delta = 183       //                         mul end
+  602007 rule # 0, delta = 720       //     mul(f[385], 1/√2))  mul start
+  602190 rule # 0, delta = 183       //                         mul end
+...
+ 2382408 rule # 0, delta = 9622      // sub(mul(f[254], 1/√2),  mul start
+ 2382591 rule # 0, delta = 183       //                         mul end
+ 2383311 rule # 0, delta = 720       //     mul(f[510], 1/√2))  mul start
+ 2383494 rule # 0, delta = 183       //                         mul end
+ 2385979 rule # 0, delta = 2485      // add(mul(f[254], 1/√2),  mul start
+ 2386162 rule # 0, delta = 183       //                         mul end
+ 2386882 rule # 0, delta = 720       //     mul(f[510], 1/√2))  mul start
+ 2387065 rule # 0, delta = 183       //                         mul end
+ 2396687 rule # 0, delta = 9622      // sub(mul(f[255], 1/√2),  mul start
+ 2396870 rule # 0, delta = 183       //                         mul end
+ 2397590 rule # 0, delta = 720       //     mul(f[511], 1/√2))  mul start
+ 2397773 rule # 0, delta = 183       //                         mul end
+ 2400258 rule # 0, delta = 2485      // add(mul(f[255], 1/√2),  mul start
+ 2400441 rule # 0, delta = 183       //                         mul end
+ 2401161 rule # 0, delta = 720       //     mul(f[511], 1/√2))  mul start
+ 2401344 rule # 0, delta = 183       //                         mul end
+#+end_example
+
+From lines such as
+
+#+begin_example
+  583437 rule # 0, delta = 183       // sub(mul(f[128], 1/√2),  mul end
+  584340 rule # 0, delta = 183       // sub(mul(f[384], 1/√2),  mul end
+  587008 rule # 0, delta = 183       // add(mul(f[128], 1/√2),  mul end
+  587911 rule # 0, delta = 183       // add(mul(f[384], 1/√2),  mul end
+#+end_example
+
+We know that *multiplication of x1*y0 uses 183 cycles*.
+
+Note: the beginning =583254= is different from others, due to the "bootstrap" of =f[0]=.
+
+
+** shift55/Normalization
+
+Analogue procedure as the previous subsection.
+
+#+begin_src python
+with open("cycloc_params.json") as f:
+    cfg = json.load(f)[OPT]["shift55"]
+addr_global    = int(cfg["addr_global"], 0)
+rel_start      = int(cfg["rel_start"], 0)
+rel_end        = int(cfg["rel_end"], 0)
+#+end_src
+
+#+begin_src python
+loc0, loc1 = cycloc_pair('p', '', addr_global, rel_start, rel_end,
+                         scope, target, tracewhisperer)
+assert len(loc0) == len(loc1) == FALCON_N
+#+end_src
+
+#+begin_src python
+for i in range(len(loc1) - 1):
+    print(f"{i:3}", loc1[i+1][0] - loc1[i][0])
+#+end_src
+
+#+begin_src python
+expected_delta = cfg["expected_delta"][str(FALCON_N)]
+loc0 = rm_etm_abnormal(loc0, expected_delta)
+loc1 = rm_etm_abnormal(loc1, expected_delta, tol=15)
+loc_shift55 = []
+for i in range(FALCON_N):
+    loc_shift55.append([loc0[i][0], loc1[i][0]])
+debug(loc_shift55)
+#+end_src
+
+#+begin_example
+  583470 rule # 0, delta = 583470    // sub(mul(f[128], 1/√2),  shift55 start
+  583576 rule # 0, delta = 106       //                         shift55 end
+  584373 rule # 0, delta = 797       //     mul(f[384], 1/√2))  shift55 start
+  584479 rule # 0, delta = 106       //                         shift55 end
+  587041 rule # 0, delta = 2562      // add(mul(f[128], 1/√2),  shift55 start
+  587147 rule # 0, delta = 106       //                         shift55 end
+  587944 rule # 0, delta = 797       //     mul(f[384], 1/√2))  shift55 start
+  588050 rule # 0, delta = 106       //                         shift55 end
+  597749 rule # 0, delta = 9699      // sub(mul(f[129], 1/√2),  shift55 start
+  597855 rule # 0, delta = 106       //                         shift55 end
+  598652 rule # 0, delta = 797       //     mul(f[385], 1/√2))  shift55 start
+  598758 rule # 0, delta = 106       //                         shift55 end
+  601320 rule # 0, delta = 2562      // add(mul(f[129], 1/√2),  shift55 start
+  601426 rule # 0, delta = 106       //                         shift55 end
+  602223 rule # 0, delta = 797       //     mul(f[385], 1/√2))  shift55 start
+  602329 rule # 0, delta = 106       //                         shift55 end
+...
+ 2382624 rule # 0, delta = 9699      // sub(mul(f[254], 1/√2),  shift55 start
+ 2382730 rule # 0, delta = 106       //                         shift55 end
+ 2383527 rule # 0, delta = 797       //     mul(f[510], 1/√2))  shift55 start
+ 2383633 rule # 0, delta = 106       //                         shift55 end
+ 2386195 rule # 0, delta = 2562      // add(mul(f[254], 1/√2),  shift55 start
+ 2386301 rule # 0, delta = 106       //                         shift55 end
+ 2387098 rule # 0, delta = 797       //     mul(f[510], 1/√2))  shift55 start
+ 2387204 rule # 0, delta = 106       //                         shift55 end
+ 2396903 rule # 0, delta = 9699      // sub(mul(f[255], 1/√2),  shift55 start
+ 2397009 rule # 0, delta = 106       //                         shift55 end
+ 2397806 rule # 0, delta = 797       //     mul(f[511], 1/√2))  shift55 start
+ 2397912 rule # 0, delta = 106       //                         shift55 end
+ 2400474 rule # 0, delta = 2562      // add(mul(f[255], 1/√2),  shift55 start
+ 2400580 rule # 0, delta = 106       //                         shift55 end
+ 2401377 rule # 0, delta = 797       //     mul(f[511], 1/√2))  shift55 start
+ 2401483 rule # 0, delta = 106       //                         shift55 end
+#+end_example
+
+From lines such as
+
+#+begin_example
+  583576 rule # 0, delta = 106       // sub(mul(f[128], 1/√2),  shift55 end
+  584479 rule # 0, delta = 106       //     mul(f[384], 1/√2))  shift55 end
+  587147 rule # 0, delta = 106       // add(mul(f[128], 1/√2),  shift55 end
+  588050 rule # 0, delta = 106       //     mul(f[384], 1/√2))  shift55 end
+#+end_example
+
+We know that *shift55 uses 106 cycles*.
+
+
+* Save loc_{scaled,mul,shift55}.pkl
+
+The cycle locations are data-independent (the same for every key), so the single capture of each section above is enough. Save them under =O0-falcon512/=:
+
+#+begin_src python :results output replace :exports both
+for leak, loc in (("scaled", loc_scaled), ("mul", loc_mul), ("shift55", loc_shift55)):
+    fn = f"{OPT}-falcon{FALCON_N}/loc_{leak}.pkl"
+    with open(fn, 'wb') as f:
+        pickle.dump(loc, f)
+    print("wrote", fn)
+target.dis()
+scope.dis()
+#+end_src
+
+#+RESULTS:
+: wrote O0-falcon512/loc_scaled.pkl
+: wrote O0-falcon512/loc_mul.pkl
+: wrote O0-falcon512/loc_shift55.pkl
+
+
+* Summary
+
+By this step you will have
+
+#+begin_example
+O0-falcon512/
+├── loc_scaled.pkl
+├── loc_mul.pkl
+└── loc_shift55.pkl
+#+end_example

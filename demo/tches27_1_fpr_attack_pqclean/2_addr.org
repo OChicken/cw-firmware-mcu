@@ -1,0 +1,280 @@
+#+TITLE: 2. Addresses
+
+This document identifies data-dependent leakage sites in two target routines of FALCON's floating-point core — Floating-Point Conversion (=fpr_scaled=) and Floating-Point Multiplication (=fpr_mul=) — by static analysis of their ARM Cortex-M4 assembly compiled at =-O3=. Within =fpr_mul=, two sub-tasks are analysed separately: mantissa multiplication (the primary profiling target) and mantissa normalization, which checks whether the product reaches =2^55= and thereby introduces additional leakage. For each leakage site, the responsible instructions (conditional moves, multiplications, and bitwise operations on secret mantissa bits) are annotated, and a [start, end] address interval is derived to serve as the SWO trace capture window in subsequent profiling steps.
+
+No CW devices are needed.
+
+The main purpose of this file is to help you settle down the parameters in the json.
+
+* Compile
+
+#+begin_src shell
+for d in O0 O1 O2 O3 Os; do
+    (cd "$d" && make build -B && make objdump-scaled && make objdump-mul)
+done
+#+end_src
+
+
+* fpr_scaled
+
+Call-chain of =smallints_to_fpr=
+
+#+begin_example
+smallints_to_fpr(r, t, logn)          sign.c:188   - loop over n coefficients
+└── fpr_of(t[u])                       sign.c:194 → fpr.h:223
+    └── return fpr_scaled(i, 0)        fpr.h:225
+        └── fpr_scaled(int64_t, int)   fpr.c        ← LEAF (naked asm on M4)
+#+end_example
+
+In =smallints_to_fpr= there are =FALCON_N= times calls of =fpr_of=:
+
+#+begin_src C
+/* fpr.h */
+static inline fpr
+fpr_of(int64_t i) {
+    return fpr_scaled(i, 0);
+}
+
+/* sign.c */
+static void
+smallints_to_fpr(fpr *r, const int8_t *t, unsigned logn) {
+    size_t n, u;
+
+    n = MKN(logn);
+    for (u = 0; u < n /* > */; u ++) {  /* FALCON_N calls */
+        r[u] = fpr_of(t[u]);
+    }
+}
+#+end_src
+
+#+begin_src C
+    /*
+     * Extract sign bit.
+     * We have: -i = 1 + ~i
+     */
+    s = (int)((uint64_t)i >> 63);
+    i ^= -(int64_t)s;
+    i += s;
+
+    /*
+     * For now we suppose that i != 0.
+     * Otherwise, we set m to i and left-shift it as much as needed
+     * to get a 1 in the top bit. We can do that in a logarithmic
+     * number of conditional shifts.
+     */
+    m = (uint64_t)i;
+    e = 9 + sc;
+    FPR_NORM64(m, e);
+
+    /*
+     * Now m is in the 2^63..2^64-1 range. We must divide it by 512;
+     * if one of the dropped bits is a 1, this should go into the
+     * "sticky bit".
+     */
+    m |= ((uint32_t)m & 0x1FF) + 0x1FF;
+    m >>= 9;
+
+    /*
+     * Corrective action: if i = 0 then all of the above was
+     * incorrect, and we clamp e and m down to zero.
+     */
+    t = (uint32_t)((uint64_t)(i | -i) >> 63);
+    m &= -(uint64_t)t;
+    e &= -(int)t;
+#+end_src
+
+** O0
+
+Fully unrolled software emulation: =FPR_NORM64= is expanded into 6 conditional shift steps and everything lives on the stack frame. The whole computation =[0x00, 0x576]= is "interesting"; =FPR()= is an out-of-line call at =0x586=.
+
+#+begin_src asm
+ 4ee:	lsrs	r2, r0, #9      @ m >>= 9 (after sticky)
+ 500:	negs	r0, r2          @ -i      [start of t = (i|-i)>>63]
+ 514:	orrs	r4, r2          @ i | -i  (lo)
+ 528:	lsrs	r2, r1, #31     @ t = bit63(i|-i)   [t=1 iff i!=0]
+ 544:	negs	r2, r2          @ -t  (mask, lo)
+ 55a:	ands	r4, r2          @ m_lo &= -t  → leaks HW(m_lo) when i!=0
+ 55e:	ands	r1, r3          @ m_hi &= -t  → leaks HW(m_hi)
+ 574:	ands	r3, r2          @ e   &= -t   → leaks whether i=0
+#+end_src
+
+Same leakage shape as O2, just spelled out: the 6 =FPR_NORM64= steps at =0x92=..=0x4b4= (each =lsrs= a chunk of =m=, then =negs= / =orrs= / =lsrs #31= to build a data-dependent zero mask, then =ands= it back into =m=) leak the secret mantissa chunk by chunk; the masks above leak HW(m) and the i=0 decision.
+
+
+* fpr_mul: Multiply x1*y0
+
+Call-chain of =PQCLEAN_FALCON512_CLEAN_FFT=
+
+#+begin_example
+PQCLEAN_FALCON512_CLEAN_FFT(f, logn)             fft.c:171   - butterfly triple-loop over n coeffs
+└── FPC_MUL(y_re, y_im, y_re, y_im, s_re, s_im)  fft.c:238 → fft.c:70   (complex-multiply macro)
+    └── fpr_mul(fpct_a_re, fpct_b_re)            fft.c:79    (4× per FPC_MUL: :79, :80, :82, :83)
+        └── fpr_mul(fpr, fpr)                    fpr.c        ← LEAF (naked asm on M4)
+#+end_example
+
+In =fft.c=, =PQCLEAN_FALCON512_CLEAN_FFT=
+
+#+begin_src C
+void
+PQCLEAN_FALCON512_CLEAN_FFT(fpr *f, unsigned logn) {
+    n = (size_t)1 << logn;
+    hn = n >> 1;  /* half n, 256 */
+    t = hn;       /* 256 */
+    for (u = 1, m = 2; u < logn; u ++, m <<= 1) { /* ← logn */
+        ht = t >> 1;  /* half t, 128 */
+        hm = m >> 1;  /* half m */
+        for (i1 = 0, j1 = 0; i1 < hm; i1 ++, j1 += t) {
+            for (j = j1; j < j2; j ++) {
+                x_re = f[j];           /* f[  0], ..., f[127] */
+                x_im = f[j + hn];      /* f[256], ..., f[383] */
+                y_re = f[j + ht];      /* f[128], ..., f[255] */
+                y_im = f[j + ht + hn]; /* f[384], ..., f[511] */
+                FPC_MUL(y_re, y_im, y_re, y_im, s_re, s_im);  /* 4 consecutive fpr_mul called */
+            }  /* ) */
+        }
+    }
+}
+#+end_src
+
+calls macro function =FPC_MUL=:
+
+First FFT layer: j = 0,...,127, input
+- input x = f[j] + ⅈ · f[j+256] ∈ ℂ
+- input y = f[j+128] + ⅈ · f[j+384] ∈ ℂ
+- twiddle factor s = e^{ⅈπ/4} = (1/√2 + ⅈ/√2) = (GM[4], GM[5]) ∈ ℂ
+- intermediate z = y·s = (f[j+128]·1/√2 - f[j+384]·1/√2) + ⅈ · (f[j+128]·1/√2 + f[j+384]·1/√2)
+- output x±y·s
+
+Attack =FPC_MUL=, which calculates z = y·s = (1/√2·f[j+128] - 1/√2·f[j+384]) + ⅈ·(1/√2·f[j+128] + 1/√2·f[j+384])
+
+#+begin_src C
+/*
+ * Multplication of two complex numbers (d = a * b).
+ */
+#define FPC_MUL(d_re, d_im, a_re, a_im, b_re, b_im)   do { \
+        fpr fpct_a_re, fpct_a_im; \
+        fpr fpct_b_re, fpct_b_im; \
+        fpr fpct_d_re, fpct_d_im; \
+        fpct_a_re = (a_re); \
+        fpct_a_im = (a_im); \
+        fpct_b_re = (b_re); \
+        fpct_b_im = (b_im); \
+        fpct_d_re = fpr_sub( \
+                             fpr_mul(fpct_a_re, fpct_b_re), \    /* ← HERE */
+                             fpr_mul(fpct_a_im, fpct_b_im)); \   /* ← HERE */
+        fpct_d_im = fpr_add( \
+                             fpr_mul(fpct_a_re, fpct_b_im), \    /* ← HERE */
+                             fpr_mul(fpct_a_im, fpct_b_re)); \   /* ← HERE */
+        (d_re) = fpct_d_re; \
+        (d_im) = fpct_d_im; \
+    } while (0)
+#+end_src
+
+Parse
+
+=FPC_MUL(z_re, z_im, y_re, y_im, s_re, s_im) = FPC_MUL(z_re, z_im, f[j+128], f[j+384], 1/√2, 1/√2)=
+
+Internally
+- fpr_sub(mul(f[128], 1/√2), mul(f[384], 1/√2))
+- fpr_add(mul(f[128], 1/√2), mul(f[384], 1/√2))
+
+#+begin_src C
+    /* (<(<(<(<(<(< */
+    /*
+     * We have two 53-bit integers to multiply; we need to split
+     * each into a lower half and a upper half. Moreover, we
+     * prefer to have lower halves to be of 25 bits each, for
+     * reasons explained later on.
+     */
+    x0 = (uint32_t)xu & 0x01FFFFFF;
+    x1 = (uint32_t)(xu >> 25);
+    y0 = (uint32_t)yu & 0x01FFFFFF;
+    y1 = (uint32_t)(yu >> 25);
+    w = (uint64_t)x0 * (uint64_t)y0;
+    z0 = (uint32_t)w & 0x01FFFFFF;
+    z1 = (uint32_t)(w >> 25);
+    w = (uint64_t)x0 * (uint64_t)y1;
+    z1 += (uint32_t)w & 0x01FFFFFF;
+    z2 = (uint32_t)(w >> 25);
+    w = (uint64_t)x1 * (uint64_t)y0;
+    z1 += (uint32_t)w & 0x01FFFFFF;
+    z2 += (uint32_t)(w >> 25);
+    zu = (uint64_t)x1 * (uint64_t)y1;
+    z2 += (z1 >> 25);
+    z1 &= 0x01FFFFFF;
+    zu += z2;
+#+end_src
+
+** O0
+
+Unrolled emulation: each =w = xi*yj= becomes two =mul.w= (the 32×32 cross terms) + one =umull=, with operands/results spilled to the stack. The =x1*y0= product alone is =[0x19e, 0x2d0]=; all four products span =[0xa8, 0x288]=.
+
+#+begin_src asm
+ 1ba:	ldrd	r3, r4, [r7, #144]  @ x1 limbs
+ 1c0:	ldrd	r8, r9, [r7, #136]  @ y0 limbs
+ 1c6:	mul.w	r2, r1, r2          @ cross term
+ 1d2:	mul.w	r3, r3, r5          @ cross term
+ 1dc:	umull	r2, r1, r2, r1      @ x1*y0 (64-bit)  ← secret × secret
+ 20c:	str.w	r3, [r7, #280]      @ z2 += (w>>25)
+#+end_src
+
+Possible leakages: the =mul.w=/=umull= at =0x1c6=, =0x1d2=, =0x1dc= multiply secret mantissa limbs → HW of both inputs and the 64-bit product leak. Same for the other three products (=0xb4/0xc0/0xca=, =0x13a/0x146/0x150=, =0x254/0x260/0x26a=).
+
+
+* fpr_mul: Shift55, normalize zu to 2^54..2^55-1 (conditional right-shift by 1)
+
+#+begin_src C
+    /* <<(< */
+    /*
+     * We normalize zu to the 2^54..s^55-1 range: it could be one
+     * bit too large at this point. This is done with a conditional
+     * right-shift that takes into account the sticky bit.
+     */
+    zv = (zu >> 1) | (zu & 1);
+    w = zu >> 55;
+    zu ^= (zu ^ zv) & -w;
+#+end_src
+
+** O0
+
+Region =[0x302, 0x3a2]=. Branchless (mask built with =negs=+=ands=), spelled out on the stack.
+
+#+begin_src asm
+ 30e:	lsrs	r0, r2, #1       @ zu >> 1 (lo)
+ 310:	orr.w	r0, r0, r3, lsl #31
+ 31a:	and.w	r3, r2, #1       @ zu & 1  (sticky)  → zv
+ 348:	lsrs	r0, r3, #23      @ w = zu >> 55
+ 358:	eor.w	r4, r0, r2       @ zu ^ zv
+ 368:	negs	r0, r2           @ -w  (mask)
+ 37e:	ands	r0, r5           @ (zu ^ zv) & -w
+ 392:	eors	r4, r2           @ zu ^= ...
+#+end_src
+
+Possible leakages: =0x348= (=lsrs ...,#23=) forms =w = bit55(zu)= → leaks whether zu ≥ 2^55; the mask =ands= at =0x37e= and the final XOR leak zu_hi. No data-dependent branch (mask-based), like O2 — contrast O1 below.
+
+
+* Summary
+
+** Global addr
+
+|    | =fpr_scaled= |    =fpr_mul= |
+| O0 | 0x08001064 | 0x08001e98 |
+| O1 | 0x08000e00 | 0x080011ea |
+| O2 | 0x08000e00 | 0x0800121c |
+| O3 | 0x08000e00 | 0x0800121c |
+| Os | 0x08000e40 | 0x080011e6 |
+
+
+** Clip range
+
+|    | scaled       | multiply x1*y0 | shift55       |
+| O0 | [0x00,0x576] | [0x1ba,0x20c]  | [0x302,0x39e] |
+| O1 | [0x00,0x168] | [0x44,0x5a]    | [0x78,0x90]   |
+| O2 | [0x00,0x182] | [0x34,0x70]    | [0x76,0xbe]   |
+| O3 | [0x00,0x182] | [0x34,0x70]    | [0x76,0xbe]   |
+| Os | [0x00,0x158] | [0x42,0x60]    | [0x6c,0x9c]   |
+
+
+** O2 = O3
+
+In the follow-up tasks need not do O2, and can remove the O2 entry in =cycloc_params.json=.

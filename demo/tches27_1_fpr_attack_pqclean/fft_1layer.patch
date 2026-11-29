@@ -1,0 +1,16 @@
+PQCLEAN_FALCON512_CLEAN_FFT: run only the first layer (u = 1), and drop the
+now-dead "m <<= 1", as in the copy formerly inlined in pqclean-clean.c.
+Applied at build time by the Makefile to a copy of
+PQClean/crypto_sign/falcon-512/clean/fft.c; the original file is never modified.
+
+--- a/fft.c
++++ b/fft.c
+@@ -215,7 +215,7 @@
+     n = (size_t)1 << logn;
+     hn = n >> 1;
+     t = hn;
+-    for (u = 1, m = 2; u < logn; u ++, m <<= 1) {
++    for (u = 1, m = 2; u < 2; u ++) {
+         size_t ht, hm, i1, j1;
+ 
+         ht = t >> 1;
