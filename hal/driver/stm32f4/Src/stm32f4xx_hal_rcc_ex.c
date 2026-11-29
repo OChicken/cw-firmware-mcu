@@ -1,5 +1,16 @@
 #include "stm32f4xx_hal.h"
 
+/* HAL_GetTick() in hal/stm32f4/stm32f4_hal.c is a fake tick: it counts calls,
+ * not milliseconds. The CW-modified ST headers therefore scaled these two
+ * timeouts by 1e6; upstream's stm32f4xx_hal_rcc{,_ex}.h define them as plain
+ * ms (100 and 2), unguarded, so restore the CW values here. Without this the
+ * PLL-lock wait gives up after 2 polls, HAL_RCC_OscConfig() returns
+ * HAL_TIMEOUT, and platform_init() spins in for(;;) -> the target is silent. */
+#undef  HSE_TIMEOUT_VALUE
+#define HSE_TIMEOUT_VALUE (HSE_STARTUP_TIMEOUT * 1000000U)
+#undef  PLL_TIMEOUT_VALUE
+#define PLL_TIMEOUT_VALUE (2U * 1000000U)
+
 /**
   * @brief  Initializes the RCC Oscillators according to the specified parameters in the
   *         RCC_OscInitTypeDef.
