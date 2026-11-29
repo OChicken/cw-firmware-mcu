@@ -17,14 +17,14 @@ Some function interfaces are heavily modified. Use it at your own risk.
 
 ** Improvements over ChipWhisperer
 
-- *Simplified SimpleSerial 1.0 interface*: an improved version of CW's SimpleSerial 1.1 and 1.2, with a familiar C function interface, just like the standard C functions you already know:
+- *Simplified SimpleSerial 1.0 interface*: an improved version of CW's SimpleSerial 1.1 and 2.1, with a familiar C function interface, just like the standard C functions you already know:
   #+begin_src C
   uint8_t func(uint8_t *in, uint32_t len)
   #+end_src
-- *No transfer length limitation*: SimpleSerial 1.1 and 1.2 limit a transfer to 64 bytes. SimpleSerial 1.0 has no such restriction: you can send 1000+ bytes to the device in one transaction, which is enough for most research purposes. (Extremely long transfers are not extensively tested, but are rarely needed in practice.)
+- *No transfer length limitation*: SimpleSerial 1.1 and 2.1 limit a transfer to 64 bytes. SimpleSerial 1.0[fn:1] has no such restriction: you can send 1000+ bytes to the device in one transaction, which is enough for most research purposes. (Extremely long transfers are not extensively tested, but are rarely needed in practice.)
 - *Up-to-date, upstream vendor code*: =CMSIS_6= instead of ChipWhisperer's outdated CMSIS_4, and the =cmsis-device-*= and =stm32*xx-hal-driver= repositories of STMicroelectronics, all pinned as submodules instead of copied into the tree.
 - *Simplified Makefile*: an easier to use and understand build system.
-- *A sweet "ura" reminder*: =hardware_setup()= in =setup_generic.py= plays =ura.mp3= when the target is successfully programmed, so you can look away during the lengthy flashing and still know when it is done.
+- *An "ura" reminder* [fn:2]: =hardware_setup()= in =setup_generic.py= plays =ura.mp3= when the target is successfully programmed, so you can look away during the lengthy flashing and still know when it is done.
 
 
 ** Three ways to run your code
@@ -89,3 +89,9 @@ Read [[file:demo/README.org][demo/README.org]] for more details. A demo's Makefi
 #+begin_src shell
 make build FIRMWAREPATH=/path/to/cw-firmware-mcu
 #+end_src
+
+
+* Footnotes
+
+[fn:1] "1.0" is the top score in Bavaria system.
+[fn:2] From [[https://www.chiikawaofficial.com/characters/#usagi][Usagi]].
