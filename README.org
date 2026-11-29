@@ -26,6 +26,10 @@ Some function interfaces are heavily modified. Use it at your own risk.
 - *Simplified Makefile*: an easier to use and understand build system.
 - *An "ura" reminder* [fn:2]: =hardware_setup()= in =setup_generic.py= plays =ura.mp3= when the target is successfully programmed, so you can look away during the lengthy flashing and still know when it is done.
 
+[fn:1] "1.0" is the top score in Bavaria system.
+
+[fn:2] From [[https://www.chiikawaofficial.com/characters/#usagi][Usagi]].
+
 
 ** Three ways to run your code
 
@@ -89,9 +93,3 @@ Read [[file:demo/README.org][demo/README.org]] for more details. A demo's Makefi
 #+begin_src shell
 make build FIRMWAREPATH=/path/to/cw-firmware-mcu
 #+end_src
-
-
-* Footnotes
-
-[fn:1] "1.0" is the top score in Bavaria system.
-[fn:2] From [[https://www.chiikawaofficial.com/characters/#usagi][Usagi]].
