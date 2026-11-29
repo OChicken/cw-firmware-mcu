@@ -1,0 +1,92 @@
+#+TITLE: ChipWhisperer firmware mcu
+
+The hal facilities of [[https://github.com/newaetech/chipwhisperer/tree/develop/firmware/mcu][chipwhisperer/firmware/mcu]], reorganised: ARM's and ST's code is pulled in as git submodules, and only the files the ChipWhisperer team modified are kept in this repo.
+
+Currently only =stm32f4= is guaranteed to work (it is the one with benchmarks). =stm32f0= and =stm32f3= build against the upstream ST drivers too, but are not tested on hardware.
+
+Some function interfaces are heavily modified. Use it at your own risk.
+
+
+* Features
+
+** Improvements over pqm4 ([[https://github.com/mupq/pqm4][mupq/pqm4]])
+
+- *Familiar printf support*: use the standard =printf()= directly in your code, instead of the custom =hal_send_str()= required by pqm4.
+- *ChipWhisperer compatibility*: full ChipWhisperer integration, whereas pqm4 uses libopencm3, which is not suitable for porting ChipWhisperer functionality.
+
+
+** Improvements over ChipWhisperer
+
+- *Simplified SimpleSerial 1.0 interface*: an improved version of CW's SimpleSerial 1.1 and 1.2, with a familiar C function interface, just like the standard C functions you already know:
+  #+begin_src C
+  uint8_t func(uint8_t *in, uint32_t len)
+  #+end_src
+- *No transfer length limitation*: SimpleSerial 1.1 and 1.2 limit a transfer to 64 bytes. SimpleSerial 1.0 has no such restriction: you can send 1000+ bytes to the device in one transaction, which is enough for most research purposes. (Extremely long transfers are not extensively tested, but are rarely needed in practice.)
+- *Up-to-date, upstream vendor code*: =CMSIS_6= instead of ChipWhisperer's outdated CMSIS_4, and the =cmsis-device-*= and =stm32*xx-hal-driver= repositories of STMicroelectronics, all pinned as submodules instead of copied into the tree.
+- *Simplified Makefile*: an easier to use and understand build system.
+
+
+** Three ways to run your code
+
+1. *MPS2 support* (adapted from pqm4): debug on your PC first, without flashing the chip, which saves the lengthy programming step.
+2. *Standalone test with run.py*: =run.py script.py= tests the cycle usage on the chip, like running a "hello world" C program.
+3. *ChipWhisperer notebook*: talk to the chip interactively over SimpleSerial 1.0 from Python (org-babel or Jupyter).
+
+
+* Repository layout
+
+** Submodules
+
+| path                 | upstream                                | version    |
+|----------------------+-----------------------------------------+------------|
+| =CMSIS_6=              | ARM-software/CMSIS_6                    | v6.4.0-15  |
+| =cmsis-device-f0=      | STMicroelectronics/cmsis-device-f0      | v2.3.8-1   |
+| =cmsis-device-f3=      | STMicroelectronics/cmsis-device-f3      | v2.3.9     |
+| =cmsis-device-f4=      | STMicroelectronics/cmsis-device-f4      | v2.6.12    |
+| =stm32f0xx-hal-driver= | STMicroelectronics/stm32f0xx-hal-driver | v1.7.9     |
+| =stm32f3xx-hal-driver= | STMicroelectronics/stm32f3xx-hal-driver | v1.5.9     |
+| =stm32f4xx-hal-driver= | STMicroelectronics/stm32f4xx-hal-driver | v1.8.6     |
+| =demo/PQClean=         | PQClean/PQClean                         | round3-240 |
+
+
+** HAL drivers
+
+=hal/hal.mk= takes the driver of =TARGET= from two places:
+
+- =ST_DRV= = =stm32*xx-hal-driver/= (submodule): the ST files used verbatim (=SRC_ST= in =hal/<target>/<target>.mk=), and all ST headers.
+- =CW_DRV= = =hal/driver/<target>/=: only what ChipWhisperer modified (=SRC_CW=), plus the project's =Inc/stm32*xx_hal_conf.h=.
+
+|         | =SRC_ST= (upstream)          | =SRC_CW= (=hal/driver/<target>/Src/=) |
+|---------+----------------------------+-----------------------------------|
+| =stm32f0= | gpio, uart                 | rcc                               |
+| =stm32f3= | cortex, gpio               | hal, rcc, uart                    |
+| =stm32f4= | rng, gpio (+ cryp on F415) | rcc, rcc_ex, uart                 |
+
+Note: =HAL_GetTick()= in =hal/<target>/<target>_hal.c= is a fake tick, it counts calls instead of milliseconds (no SysTick interrupt, which would disturb the traces). Any upstream timeout that is waited on with it must be scaled up, see the top of =hal/driver/stm32f4/Src/stm32f4xx_hal_rcc_ex.c=.
+
+
+* How to use
+
+_Note: this section is under development. Full documentation and demos will be added to this repository._
+
+** Step 1: clone with the submodules
+
+#+begin_src shell
+git clone https://github.com/OChicken/cw-firmware-mcu.git
+git submodule update --init
+#+end_src
+
+=demo/PQClean= is large and only needed by the demos. For =stm32f4= alone, it is enough to init
+
+#+begin_src shell
+git submodule update --init CMSIS_6 cmsis-device-f4 stm32f4xx-hal-driver
+#+end_src
+
+
+** Step 2: continue the build
+
+Read [[file:demo/README.org][demo/README.org]] for more details. A demo's Makefile sets =FIRMWAREPATH= to this repo (e.g. =demo/tches27_1_fpr_attack_pqclean/Makefile= uses =$(HOME)/sca/cw-firmware-mcu=); override it on the command line if you cloned elsewhere:
+
+#+begin_src shell
+make build FIRMWAREPATH=/path/to/cw-firmware-mcu
+#+end_src
