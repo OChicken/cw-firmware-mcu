@@ -313,7 +313,6 @@ do_test('5', "")
 : 00:42:08.073517
 
 
-
 * fpr Template O0
 
 This is taken from our [[https://eprint.iacr.org/2025/2159][paper]], see [[file:tches27_1_fpr_attack_pqclean/][tches27_1_fpr_attack_pqclean/]] the 1_*.org to 4_*.org.
