@@ -21,7 +21,7 @@ def target_set(scope, SS_VER):
         else:
             target_type = cw.targets.SimpleSerial
     except Exception:
-        SS_VER = "SS_VER_1_1"
+        SS_VER = "SS_VER_1_0"
         target_type = cw.targets.SimpleSerial
     try:
         target = cw.target(scope, target_type)

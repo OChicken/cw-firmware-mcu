@@ -239,11 +239,11 @@ void init_uart(void)
   #if SS_VER==SS_VER_2_1
 	#pragma message "Using 230400 baud rate for SS_VER_2_1"
   UartHandle.Init.BaudRate   = 230400;
-  #elif SS_VER==SS_VER_1_1 || SS_VER==SS_VER_1_0
-  	#pragma message "Using 38400 baud rate for SS_VER_1_1"
+  #elif SS_VER==SS_VER_1_0
+  	#pragma message "Using 38400 baud rate for SS_VER_1_0"
   UartHandle.Init.BaudRate   = 38400;
   #else
-  	#pragma error ("SS_VERnot defined or unsupported version! Close.")
+  	#error ("SS_VER not defined or unsupported version! Close.")
   #endif
 	UartHandle.Init.WordLength = UART_WORDLENGTH_8B;
 	UartHandle.Init.StopBits   = UART_STOPBITS_1;

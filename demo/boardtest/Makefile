@@ -1,5 +1,5 @@
 # use with
-# make TESTFILE=boardtest SS_VER=SS_VER_1_1 build
+# make TESTFILE=boardtest SS_VER=SS_VER_1_0 build
 # make TARGET=mps2 test-fips
 
 OPT?=-O3

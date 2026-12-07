@@ -19,6 +19,10 @@
 	#warning "SS_VER undefined! Setting SS_VER=SS_VER_1_0"
 #endif
 
+#if SS_VER == SS_VER_1_1
+  #error "SS_VER_1_1 is deprecated! Use SS_VER_1_0 instead."
+#endif
+
 #if SS_VER == SS_VER_2_0
   #error "SS_VER_2_0 is deprecated! Use SS_VER_2_1 instead."
 #endif
@@ -32,8 +36,6 @@ void simpleserial_init(void);
 // - c:   The character designating this command
 // - len: The number of bytes expected
 // - fp:  A pointer to a callback, which is called after receiving data
-// - fl:  Bitwise OR'd CMD_FLAG_* values. Defaults to CMD_FLAG_NONE when
-//        calling simpleserial_addcmd()
 // Example: simpleserial_addcmd('p', 16, encrypt_text)
 // - Calls encrypt_text() with a 16 byte array after receiving a line
 //   like p00112233445566778899AABBCCDDEEFF\n
@@ -41,8 +43,7 @@ void simpleserial_init(void);
 // - Maximum of 10 active commands
 // - Maximum length of 64 bytes
 // - Returns 1 if either of these fail; otherwise 0
-// - The callback function returns a number in [0x00, 0xFF] as a status code;
-//   in protocol v1.1, this status code is returned through a "z" message
+// - The callback function returns a number in [0x00, 0xFF] as a status code.
 int hex_decode(int len, char* ascii_buf, uint8_t* data_buf);
 
 #if SS_VER == SS_VER_2_1
@@ -51,16 +52,6 @@ int simpleserial_addcmd(char c, unsigned int len, uint8_t (*fp)(uint8_t, uint8_t
 
 #if SS_VER == SS_VER_1_0
 int simpleserial_addcmd(char c, uint8_t (*fp)(uint8_t*, uint32_t));
-#endif
-
-#if SS_VER == SS_VER_1_1
-#define CMD_FLAG_NONE	0x00
-// If this flag is set, the command supports variable length payload.
-// The first byte (hex-encoded) indicates the length.
-#define CMD_FLAG_LEN	0x01
-
-int simpleserial_addcmd_flags(char c, unsigned int len, uint8_t (*fp)(uint8_t*, uint8_t), uint8_t);
-int simpleserial_addcmd(char c, unsigned int len, uint8_t (*fp)(uint8_t*, uint8_t));
 #endif
 
 // Attempt to process a command

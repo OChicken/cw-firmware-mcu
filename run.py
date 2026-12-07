@@ -2,7 +2,7 @@
 
 """
 Usage:
-    python run.py <filename> [-s 1.1 -f 7363636 -p True]
+    python run.py <filename> [-s 1.0 -f 7363636 -p True]
 where [program] if is some char (no matter what), would write to target;
                 if it's not given, it will read from target.
 """
@@ -30,13 +30,11 @@ def set_ss_version(ss_ver):
     """Set simple serial version."""
     if ss_ver == '1.0':
         return "SS_VER_1_0"
-    elif ss_ver == '1.1':
-        return "SS_VER_1_1"
     elif ss_ver == '2.1':
         return "SS_VER_2_1"
     else:
         print(f"Invalid ss_ver value: {ss_ver}. "
-              f"Only 1.0 or 1.1 or 2.1 are accepted.")
+              f"Only 1.0 or 2.1 are accepted.")
         sys.exit(1)
 
 
@@ -50,7 +48,7 @@ def parse_arg():
         type=str_to_bool, default=True, help='Program flag (default: True)')
     parser.add_argument(
         '-s', '--ss_ver',
-        type=set_ss_version, default='SS_VER_1_1', help='SS version to be set')
+        type=set_ss_version, default='1.0', help='SS version to be set')
     parser.add_argument(
         '-f', '--freq',
         type=int, default=30000000, help='MCU frequency.')
