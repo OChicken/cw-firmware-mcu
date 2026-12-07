@@ -2,11 +2,11 @@
 #+PROPERTY: header-args:python  :session
 #+PROPERTY: header-args:python+ :results silent
 
-* SimpleSerial 1.0 Board test
+* Board test
 
 Checkout dir to [[file:boardtest/][boardtest/]].
 
-** Test With Interactive Session
+** SimpleSerial 1.0
 
 #+begin_src python
 import os
@@ -228,6 +228,8 @@ assert ct[:-5] == hashlib.shake_256(pt).hexdigest(outlen)
 : 9086b53cf920bc49e3f01462e6af442a07f55dc99a3781625358c36fa60abc640a0605511fea4b04cb16bd2aa620044cf4bec782ef5c09bc80b01fc98f9290dd
 : z00
 
+
+** SimpleSerial 2.2
 
 * PQClean =crypto_kem=
 

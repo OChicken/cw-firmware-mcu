@@ -8,7 +8,7 @@
 #include "hal.h"
 
 
-#define MAX_SS_CMDS 16
+#define MAX_SS_CMDS 95  /* the number of printable characters in ASCII */
 static int num_commands = 0;
 
 #define MAX_SS_LEN 256
@@ -219,8 +219,6 @@ void simpleserial_put(char c, uint8_t size, uint8_t* output)
 
 #undef MAX_SS_LEN
 #define MAX_SS_LEN BUFSIZ
-#undef MAX_SS_CMDS
-#define MAX_SS_CMDS 95  /* the number of printable characters in ASCII */
 
 /* '0'..'9', 'A'..'F', 'a'..'f' → 0..15, anything else → -1 */
 static int hex_nibble(char c)

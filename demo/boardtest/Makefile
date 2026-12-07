@@ -17,11 +17,6 @@ SRC += fips202.c
 #   SRC += fips202.c keccakf1600.c
 # endif
 
-# ifneq (,$(filter test-aes,$(TESTFILE)))
-#   SRC += aes.c
-#   ASRC += aes-keyschedule.S aes-encrypt.S
-# endif
-
 FIRMWAREPATH = ../..
 include $(FIRMWAREPATH)/simpleserial/simpleserial.mk
 include $(FIRMWAREPATH)/config.mk
