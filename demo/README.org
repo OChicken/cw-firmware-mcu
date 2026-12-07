@@ -61,6 +61,49 @@ def do_test(cmd, eingabe, chunk=0xffff):
     print(datetime.now().strftime("%H:%M:%S.%f"))
 #+end_src
 
+*** basic info
+
+#+begin_src python :results output replace :exports both
+target.write('v\n')
+time.sleep(0.1)
+data = target.read()
+print(data[:-5])
+#+end_src
+
+#+RESULTS:
+: 1.0
+
+#+begin_src python :results output replace :exports both
+target.write('w\n')
+time.sleep(0.1)
+data = target.read()
+print(data[:-5])
+#+end_src
+
+#+RESULTS:
+: vwxy012k4
+
+#+begin_src python :results output replace :exports both
+target.write('x\n')
+time.sleep(0.1)
+data = target.read()
+print(data[:-5])
+#+end_src
+
+#+RESULTS:
+: boardtest.elf
+
+#+begin_src python :results output replace :exports both
+target.write('y\n')
+time.sleep(0.1)
+data = target.read()
+print(data[:-5])
+#+end_src
+
+#+RESULTS:
+: stm32f4
+
+
 *** test_str
 
 **** short str

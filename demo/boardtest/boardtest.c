@@ -93,6 +93,8 @@ int main(void)
 	simpleserial_addcmd('2', &test_cycle);
 	simpleserial_addcmd('k', &transit_sk_f);
 	simpleserial_addcmd('4', &test_shake256);
+
+	/* hal_led_on(); */
 	while(1)
 		simpleserial_get();
 }
