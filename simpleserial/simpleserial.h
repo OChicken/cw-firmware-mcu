@@ -16,6 +16,10 @@
 	#warning "SS_VER undefined! Setting SS_VER=SS_VER_1_0"
 #endif
 
+#if SS_VER == SS_VER_2_0
+  #error "SS_VER_2_0 is deprecated! Use SS_VER_2_1 instead."
+#endif
+
 // Set up the SimpleSerial module
 // This prepares any internal commands
 void simpleserial_init(void);
@@ -36,16 +40,17 @@ void simpleserial_init(void);
 // - Returns 1 if either of these fail; otherwise 0
 // - The callback function returns a number in [0x00, 0xFF] as a status code;
 //   in protocol v1.1, this status code is returned through a "z" message
-#if (SS_VER == SS_VER_2_1) || (SS_VER == SS_VER_1_1)
 int hex_decode(int len, char* ascii_buf, uint8_t* data_buf);
-#endif
+
 #if SS_VER == SS_VER_2_1
 int simpleserial_addcmd(char c, unsigned int len, uint8_t (*fp)(uint8_t, uint8_t, uint8_t, uint8_t*));
+#endif
 
-#elif SS_VER == SS_VER_1_0
+#if SS_VER == SS_VER_1_0
 int simpleserial_addcmd(char c, uint8_t (*fp)(uint8_t*, uint32_t));
-#else
+#endif
 
+#if SS_VER == SS_VER_1_1
 #define CMD_FLAG_NONE	0x00
 // If this flag is set, the command supports variable length payload.
 // The first byte (hex-encoded) indicates the length.

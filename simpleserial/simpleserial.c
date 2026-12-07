@@ -18,8 +18,8 @@ static int num_commands = 0;
 //#define SS_VER_2_0 2
 
 
-// 0xA6 formerly 
-#define CW_CRC 0x4D 
+// 0xA6 formerly
+#define CW_CRC 0x4D
 uint8_t ss_crc(uint8_t *buf, uint8_t len)
 {
 	unsigned int k = 0;
@@ -65,10 +65,32 @@ int hex_decode(int len, char* ascii_buf, uint8_t* data_buf)
 	return 0;
 }
 
-//#define SS_VER SS_VER_2_0
-#if SS_VER == SS_VER_2_0
-#error "SS_VER_2_0 is deprecated! Use SS_VER_2_1 instead."
-#elif SS_VER == SS_VER_2_1
+#if 0
+/* '0'..'9', 'A'..'F', 'a'..'f' → 0..15, anything else → -1 */
+static int hex_nibble(char c)
+{
+	if (c >= '0' && c <= '9')
+		return c - '0';
+	c |= 0x20;                      /* ASCII: 'A'..'F' → 'a'..'f' */
+	if (c >= 'a' && c <= 'f')
+		return c - 'a' + 10;
+	return -1;
+}
+
+int hex_decode(int len, const char *ascii_buf, uint8_t *data_buf)
+{
+	for (int i = 0; i < len; i++) {
+		int hi = hex_nibble(ascii_buf[2*i]);
+		int lo = hex_nibble(ascii_buf[2*i + 1]);
+		if ((hi | lo) < 0)
+			return 1;
+		data_buf[i] = (uint8_t)(hi << 4 | lo);
+	}
+	return 0;
+}
+#endif
+
+#if SS_VER == SS_VER_2_1
 
 typedef struct ss_cmd
 {
@@ -242,7 +264,9 @@ void simpleserial_put(char c, uint8_t size, uint8_t* output)
 	}
 }
 
-#elif SS_VER == SS_VER_1_0
+#endif
+
+#if SS_VER == SS_VER_1_0
 
 #undef MAX_SS_LEN
 #define MAX_SS_LEN BUFSIZ
@@ -347,8 +371,9 @@ void simpleserial_get(void)
 	printf("%c%02x%c", 'z', ret, '\n');
 }
 
+#endif
 
-#else  /* SS_VER == SS_VER_1_1 */
+#if SS_VER == SS_VER_1_1
 
 typedef struct ss_cmd
 {
