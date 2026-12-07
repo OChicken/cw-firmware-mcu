@@ -1,4 +1,6 @@
 #+TITLE: Test PQClean with CW
+#+PROPERTY: header-args:python  :session
+#+PROPERTY: header-args:python+ :results silent
 
 * SimpleSerial 1.0 Board test
 
@@ -6,7 +8,7 @@ Checkout dir to [[file:boardtest/][boardtest/]].
 
 ** Test With Interactive Session
 
-#+begin_src python :session :results silent
+#+begin_src python
 import os
 os.chdir("../boardtest")
 import time
@@ -21,26 +23,32 @@ from setup_generic import input2hex
 TARGET = 'stm32f4'
 SS_VER = 'SS_VER_1_0'
 TESTFILE='boardtest'
+
+MCU_FREQ = 25_000_000
+PPC = 8
 #+end_src
 
 The following "program the target with the test file" is expected to be executed only once, until you change another test file.
 
-#+begin_src python :session :results silent
+#+begin_src python
 subprocess.run(["make", f"TARGET={TARGET}", f"SS_VER={SS_VER}",
                 f"TESTFILE={TESTFILE}", "build", "-B"])
 #+end_src
 
-#+begin_src python :session :results silent
+#+begin_src python
 PROGRAM = True
 scope, target = hardware_setup(f"build-{TARGET}/{TESTFILE}.hex", TARGET, SS_VER, PROGRAM)
+#+end_src
+
+#+begin_src python
 target.flush()
 scope_reset(scope, TARGET)
-clkgen_freq_setup(scope, target, 30000000)
+clkgen_freq_setup(scope, target, MCU_FREQ)
 #+end_src
 
 #+begin_src python :session :results silent
 def do_test(cmd, eingabe, chunk=0xffff):
-    # print(datetime.now().strftime("%H:%M:%S.%f"))
+    print(datetime.now().strftime("%H:%M:%S.%f"))
     target.write(cmd + input2hex(eingabe) + '\n')
     data = ''
     it = 0
@@ -49,15 +57,15 @@ def do_test(cmd, eingabe, chunk=0xffff):
         data = target.read(num_char=chunk)
         if data:
             print(data[:-1])
-    # print("How many times to call target.read()?:", it)
-    # print(datetime.now().strftime("%H:%M:%S.%f"))
+    print("How many times to call target.read()?:", it)
+    print(datetime.now().strftime("%H:%M:%S.%f"))
 #+end_src
 
 *** test_str
 
 **** short str
 
-#+begin_src python :session :results output :exports both
+#+begin_src python :results output replace :exports both
 do_test('0', "OChicken")
 #+end_src
 
@@ -125,7 +133,7 @@ do_test('2', "")
 
 *** transit_sk_f
 
-#+begin_src python :session :results output :exports both
+#+begin_src python :results output replace :exports both
 key = [-2, 10, 3, 2, -3, -3, 3, -4, 3, 3, 1, 5, 3, 2, -1, -5, -4, 4, 4, -1, 7, -6, 7, 5, 0, 2, 2, -5, -5, -1, -6, 5, -1, 6, -2, -3, 2, -1, -7, 0, -1, -2, 9, 0, -1, 2, 1, 3, 2, 4, 0, -3, 3, 2, -2, -1, 2, 2, 2, -4, -3, 6, -2, 0, -4, 1, 6, -3, -3, 2, 1, -2, 5, -1, 4, -1, 0, 7, -3, 4, -4, -4, -5, -1, -2, -2, 2, -2, 2, -4, -4, -2, 3, 1, 2, 0, -5, 3, -1, 8, -5, -2, 5, -1, 2, -8, 4, -2, 0, -11, -4, 3, 7, -4, 4, 2, 6, 1, -2, -2, 2, -3, -1, -4, -2, -2, 2, 2, 1, 1, 1, -6, 7, 6, 1, 5, -1, 5, -7, 5, 6, 0, 3, -6, -1, 5, -10, -2, 6, -4, -1, -4, 5, 4, 5, 0, -4, 4, 1, 3, 1, 2, 3, -7, 4, -3, 2, -9, -2, 3, 3, -1, -2, -2, -5, -7, 4, -3, 6, 0, 7, 2, -1, 0, 2, -6, 2, 2, -1, 4, -1, -2, 2, 1, 3, -1, -5, -6, 5, -3, -3, -4, 8, 3, 1, -2, -1, 1, -1, -8, 0, 0, 8, 5, 7, 1, 4, 0, 0, -5, 5, -2, 1, -3, 7, -6, 3, 2, 5, 4, 5, 1, 4, -5, 7, 1, 1, -7, -2, -3, -3, -5, -5, -9, -6, -4, -4, 1, -3, -4, 0, -6, 2, 1, 2, 2, 5, 2, 1, 5, -2, 8, 0, 3, -2, -2, -3, 0, 1, 2, -2, -2, -6, -2, 3, 8, 0, -4, 8, 0, 6, -1, -3, -3, 3, -3, 7, -4, 1, -2, 1, 4, 4, -6, 0, 2, 2, 1, 0, -3, 6, 1, -1, -1, -2, 5, -1, 1, 2, -5, 0, -5, -4, 4, -11, 0, 2, 5, -2, 0, 5, 3, 1, -1, -5, -1, -9, 4, -1, -6, -1, -3, -6, 5, -5, 0, 10, 2, 7, -3, -6, 0, -3, -4, -2, 4, -1, -5, -2, 6, 6, 2, -5, -4, -5, 2, 0, -6, -2, 1, -5, -1, 5, 6, 0, -4, -3, 1, 2, 5, 1, 1, 8, -1, 0, -5, 2, 1, 0, 4, 3, 2, 0, 0, 0, -1, 0, -6, 2, -1, -5, -2, 7, 5, 5, 0, 0, 3, -8, -3, 3, -1, -4, -2, 0, -6, 7, -7, -2, -3, 2, -4, -5, 2, 4, -3, 10, -5, 6, -4, 1, 2, 2, 1, 4, 2, -3, 5, 1, 1, 0, -2, -6, -5, -1, -1, 10, -7, 6, 7, 4, -3, 10, 0, 2, -4, -2, 0, -2, 6, -5, -5, 2, 6, 2, 1, -4, 0, -3, 0, -2, 2, -3, 2, 3, 0, -3, 3, 5, 10, 3, -1, -5, 9, -1, -4, 4, 2, -3, 1, 4, -6, -4, -4, -4, 2, -8, 5, -3, -12, 3, 3, 4, 4, 7, -3, 1, 5, 6, 4, 5, 8, -2, -5, 1, -4, 3, 4, 3, -1, -2, 3]
 print("first 64 bytes:\n", input2hex(key[0:64]))
 print("last  64 bytes:\n", input2hex(key[-64:]))
@@ -137,7 +145,7 @@ print("last  64 bytes:\n", input2hex(key[-64:]))
 : last  64 bytes:
 :  fe06fbfb02060201fc00fd00fe02fd020300fd03050a03fffb09fffc0402fd0104fafcfcfc02f805fdf40303040407fd010506040508fefb01fc030403fffe03
 
-#+begin_src python :session :results output :exports both
+#+begin_src python :results output replace :exports both
 target.write('k' + input2hex(key) + '\n')
 data = target.read(num_char=0xffff)
 print(data[:-1])
@@ -146,6 +154,35 @@ print(data[:-1])
 #+RESULTS:
 : fe0a0302fdfd03fc030301050302fffbfc0404ff07fa0705000202fbfbfffa05ff06fefd02fff900fffe0900ff020103020400fd0302feff020202fcfd06fe00
 : fe06fbfb02060201fc00fd00fe02fd020300fd03050a03fffb09fffc0402fd0104fafcfcfc02f805fdf40303040407fd010506040508fefb01fc030403fffe03
+: z00
+
+
+*** shake256
+
+#+begin_src python
+import hashlib
+
+inlen  = 128
+outlen = 64
+pt = os.urandom(inlen)
+#+end_src
+
+#+begin_src python
+target.write('4' + input2hex(pt) + '\n')
+target.flush()
+#+end_src
+
+#+begin_src python :results output replace :exports both
+ct = ''
+while 'z00\n' not in ct:
+    ct += target.read(num_char=0xffff)
+target.flush()
+print(ct)
+assert ct[:-5] == hashlib.shake_256(pt).hexdigest(outlen)
+#+end_src
+
+#+RESULTS:
+: 9086b53cf920bc49e3f01462e6af442a07f55dc99a3781625358c36fa60abc640a0605511fea4b04cb16bd2aa620044cf4bec782ef5c09bc80b01fc98f9290dd
 : z00
 
 

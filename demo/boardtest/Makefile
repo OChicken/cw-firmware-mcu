@@ -5,10 +5,11 @@
 OPT?=-O3
 TARGET?=stm32f4
 
-CFLAGS += -Icommon
-VPATH += common
-
 SRC += $(TESTFILE).c
+
+CFLAGS += -I ../PQClean/common
+VPATH += ../PQClean/common
+SRC += fips202.c
 
 # ifneq (,$(filter boardtest test-random,$(TESTFILE)))
 #   SRC += randombytes.c
@@ -19,10 +20,6 @@ SRC += $(TESTFILE).c
 # ifneq (,$(filter test-aes,$(TESTFILE)))
 #   SRC += aes.c
 #   ASRC += aes-keyschedule.S aes-encrypt.S
-# endif
-
-# ifneq (,$(filter test-fips,$(TESTFILE)))
-#   SRC += fips202.c keccakf1600.c
 # endif
 
 FIRMWAREPATH = ../..

@@ -7,6 +7,7 @@
 #include "hal.h"
 #define FALCON_N 512
 uint8_t sk_f[FALCON_N];
+#include "fips202.h"
 // #include "randombytes.h"
 #define SS_VER SS_VER_1_0
 #include "simpleserial.h"
@@ -70,6 +71,18 @@ uint8_t transit_sk_f(uint8_t* x, uint32_t len) {
     return 0;
 }
 
+uint8_t test_shake256(uint8_t *x, uint32_t len)
+{
+	uint32_t inlen = 128;
+	uint32_t outlen = 64;
+	uint8_t out[outlen];
+	shake256(out, outlen, x, inlen);
+	for (uint32_t i = 0; i < outlen; i++)
+		printf("%02x", out[i]);
+	printf("\n");
+	return 0;
+}
+
 int main(void)
 {
 	hal_setup();
@@ -78,6 +91,7 @@ int main(void)
 	simpleserial_addcmd('1', test_num);
 	simpleserial_addcmd('2', test_cycle);
 	simpleserial_addcmd('k', transit_sk_f);
+	simpleserial_addcmd('4', test_shake256);
 	while(1)
 		simpleserial_get();
 }

@@ -26,4 +26,6 @@
          "/home/OChicken/sca/cw-firmware-mcu/hal/sam4s/inc/sam4s/"
          "/home/OChicken/sca/cw-firmware-mcu/simpleserial/"
          "/home/OChicken/sca/cw-firmware-mcu/tracewhisperer/"
-         "/home/OChicken/pqc/PQClean/crypto_kem/hqc-128/clean/")))))
+	 "/home/OChicken/sca/cw-firmware-mcu/tracewhisperer/"
+	 "/home/OChicken/sca/cw-firmware-mcu/demo/PQClean/common/"
+         "/home/OChicken/sca/cw-firmware-mcu/demo/PQClean/crypto_kem/hqc-128/clean/")))))
