@@ -155,6 +155,24 @@ size_t hal_checkstack(void)
 	return result;
 }
 
+
+#define _EVAL(TARGET) #TARGET
+#define BOARD_NAME(TARGET) _EVAL(TARGET)
+
+extern const char _elf_name[];
+const char _board_name[] = BOARD_NAME(TARGET);
+
+const char* hal_board_name(void)
+{
+	return _board_name;
+}
+
+const char* hal_executable_name(void)
+{
+	return _elf_name;
+}
+
+
 /*****************************************************************************/
 /*                define syscall stubs (pseudo "system call")                */
 /*****************************************************************************/

@@ -301,14 +301,26 @@ uint8_t ss_get_commands(uint8_t *x, uint32_t len)
         return SS_ERR_OK;
 }
 
+uint8_t ss_get_executable(uint8_t *x, uint32_t len)
+{
+        printf("%s\n", hal_executable_name());
+        return SS_ERR_OK;
+}
+
+uint8_t ss_get_board(uint8_t *x, uint32_t len)
+{
+	printf("%s\n", hal_board_name());
+        return SS_ERR_OK;
+}
+
 // Set up the SimpleSerial module by preparing internal commands
 // This just adds the "v" command for now...
 void simpleserial_init()
 {
 	simpleserial_addcmd('v', &check_version);
 	simpleserial_addcmd('w', &ss_get_commands);
-	/* simpleserial_addcmd('x', &ss_get_executable); */
-	/* simpleserial_addcmd('y', &ss_get_board); */
+	simpleserial_addcmd('x', &ss_get_executable);
+	simpleserial_addcmd('y', &ss_get_board);
 }
 
 int simpleserial_addcmd(char c, uint8_t (*fp)(uint8_t*, uint32_t))

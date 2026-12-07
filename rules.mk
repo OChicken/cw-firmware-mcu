@@ -81,8 +81,14 @@ $(OBJDIR)/%.o : %.s | $(OBJDIR)
 	@[ -d $(@D) ] || mkdir -p $(@D)
 	@$(CC) -c $(ALL_ASFLAGS) $< -o $@
 
+# Generate the ELF name string returned by hal_executable_name().
+.PRECIOUS: $(OBJDIR)/_ELFNAME_%.o
+$(OBJDIR)/_ELFNAME_%.o: | $(OBJDIR)
+	@echo "   GEN   $@"
+	@echo 'const char _elf_name[] = "$*.elf";' | $(CC) -x c -c $(ALL_CFLAGS) -o $@ -
+
 # Link: create ELF output file from object files.
-$(BUILD)/%.elf: $(OBJ) | $(BUILD)/ldscript.ld
+$(BUILD)/%.elf: $(OBJ) $(OBJDIR)/_ELFNAME_%.o | $(BUILD)/ldscript.ld
 	@echo "   LD    $@ $(OBJDIR)/*.o $(if $(VERBOSE), $(LDFLAGS),)"
 	@$(LD) $(ALL_CFLAGS) $^ --output $@ $(LDFLAGS)
 
