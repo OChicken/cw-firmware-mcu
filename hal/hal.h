@@ -127,6 +127,30 @@ char getch(void);  // Receive single char, blocking
 void led_ok(unsigned int status);
 void led_error(unsigned int status);
 
+/**
+ * \brief Turn on the LED.
+ */
+void hal_led_on(void);
+
+/**
+ * \brief Turn off the LED.
+ */
+void hal_led_off(void);
+
+/**
+ * \brief Get target board name.
+ *
+ * \return String with the name
+ */
+const char* hal_board_name(void);
+
+/**
+ * \brief Get executable name.
+ *
+ * \return String with the name
+ */
+const char* hal_executable_name(void);
+
 /*****************************************************************************/
 /*                   Below are from /pqm4/mupq/common/hal.h                  */
 /*****************************************************************************/
