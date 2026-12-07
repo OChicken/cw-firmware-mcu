@@ -103,110 +103,25 @@ char getch(void);  // Receive single char, blocking
 
 #if HAL_TYPE == HAL_mps2
     #include "mps2/CMSDK_CM4.h"
-#elif HAL_TYPE == HAL_avr
-    #include <avr/io.h>
-    #include <util/delay.h>
-    #include "avr/avr_hal.h"
 #elif HAL_TYPE == HAL_xmega
     #include <avr/io.h>
     #include <util/delay.h>
     #include "xmega/xmega_hal.h"
     #include "xmega/avr_compiler.h"
-#elif HAL_TYPE == HAL_pic24f
-    #include <xc.h>
-    #include "pic24f/pic24f_hal.h"
-    #include "pic24f/uart.h"
-#elif HAL_TYPE == HAL_sam4l
-    #include "chipwhisperer-fw-extra/sam4l/sam4l_hal.h"
 #elif HAL_TYPE == HAL_stm32f0
 	#include "stm32f0/stm32f0_hal.h"
-#elif HAL_TYPE == HAL_stm32f1
-	#include "chipwhisperer-fw-extra/stm32f1/stm32f1_hal.h"
-#elif HAL_TYPE == HAL_stm32f2
-	#include "chipwhisperer-fw-extra/stm32f2/stm32f2_hal.h"
 #elif HAL_TYPE == HAL_stm32f3
 	#include "stm32f3/stm32f3_hal.h"
 #elif HAL_TYPE == HAL_stm32f4
 	#include "stm32f4/stm32f4_hal.h"
-#elif HAL_TYPE == HAL_cc2538
-	#include "chipwhisperer-fw-extra/cc2538/cc2538_hal.h"
-#elif HAL_TYPE == HAL_k24f
-    #include "chipwhisperer-fw-extra/k24f/k24f_hal.h"
-#elif HAL_TYPE == HAL_k82f
-#include "chipwhisperer-fw-extra/k82f/k82f_hal.h"
-#elif HAL_TYPE == HAL_nrf52840
-    #include "chipwhisperer-fw-extra/nrf52840/nrf52840_hal.h"
 #elif HAL_TYPE == HAL_stm32f0_nano
     #include "stm32f0/stm32f0_hal.h"
     void led_error(unsigned int status);
     void led_ok(unsigned int status);
-#elif HAL_TYPE == HAL_aurix
-    #include "chipwhisperer-fw-extra/aurix/aurix_hal.h"
-#elif HAL_TYPE == HAL_saml11
-     #include "chipwhisperer-fw-extra/saml11/saml11_hal.h"
-#elif HAL_TYPE == HAL_efm32tg11b
-     #include "chipwhisperer-fw-extra/efm32tg11b/efm32tg11b_hal.h"
-#elif HAL_TYPE == HAL_lpc55s6x
-     #include "chipwhisperer-fw-extra/lpc55s6x/lpc55s6x_hal.h"
-#elif HAL_TYPE == HAL_psoc62
-    #include "chipwhisperer-fw-extra/psoc62/psoc62_hal.h"
-#elif HAL_TYPE == HAL_imxrt1062
-    #include "chipwhisperer-fw-extra/imxrt1062/imxrt1062_hal.h"
-#elif HAL_TYPE == HAL_fe310
-    #include "chipwhisperer-fw-extra/fe310/fe310_hal.h"
-#elif HAL_TYPE == HAL_efr32mg21a
-    #include "chipwhisperer-fw-extra/efr32mg21a/efr32mg21a_hal.h"
-#elif HAL_TYPE == HAL_efm32gg11
-    #include "chipwhisperer-fw-extra/efm32gg11/efm32gg11_hal.h"
-#elif HAL_TYPE == HAL_stm32l5
-    #include "chipwhisperer-fw-extra/stm32l5/stm32l5_hal.h"
-#elif HAL_TYPE == HAL_stm32l4
-    #include "chipwhisperer-fw-extra/stm32l4/stm32l4_hal.h"
-#elif HAL_TYPE == HAL_rx65n
-    #include "chipwhisperer-fw-extra/rx65n/rx65n_hal.h"
-#elif HAL_TYPE == HAL_mpc5676r
-    #include "chipwhisperer-fw-extra/mpc5676r/MPC5676R_hal.h"
-#elif HAL_TYPE == HAL_neorv32
-    #include "neorv32/neorv32_hal.h"
-#elif HAL_TYPE == HAL_sam4s
-    #include "sam4s/sam4s_hal.h"
 #elif HAL_TYPE == HAL_ibex
     #include "ibex/ibex_hal.h"
 #else
     #error "Unsupported HAL Type"
-#endif
-
-#if 0
-#if PLATFORM == CW308_MEGARF
-    #undef trigger_setup
-    #undef trigger_high
-    #undef trigger_low
-    #define trigger_setup() DDRD |= 0x02
-    #define trigger_high()  PORTD |= 0x02
-    #define trigger_low()   PORTD &= ~(0x02)
-
-    #define HW_AES128_Init();      AES_CTRL = 0x00;
-
-    #define HW_AES128_LoadKey(key);  for (uint8_t i = 0; i < 16; i++){ \
-                                     AES_KEY = *(key+i); \
-                                  }
-
-    #define HW_AES128_Enc(pt);  for (uint8_t i = 0; i < 16; i++){ \
-                                    AES_STATE = *(pt+i); \
-                                } \
-                                  \
-                                AES_CTRL |= 1<<AES_REQUEST; \
-                                  \
-                                /*Wait for done  */ \
-                                while ((AES_STATUS & (1<<AES_DONE)) == 0){ \
-                                    ; \
-                                } \
-                                  \
-                                for (uint8_t i = 0; i < 16; i++){ \
-                                    *(pt+i) = AES_STATE; \
-                                }
-
-#endif
 #endif
 
 void led_ok(unsigned int status);
