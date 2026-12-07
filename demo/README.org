@@ -556,6 +556,119 @@ do_test('5', "")
 : 00:42:08.073517
 
 
+* PQClean ML-DSA
+
+Checkout dir to [[file:PQClean-test/][PQClean-test/]]. Firmware: [[file:PQClean-test/crypto_sign/basic.c][PQClean-test/crypto_sign/basic.c]], built with =TYPE=sign=.
+
+#+begin_src python :session :results silent
+import os
+import time
+import chipwhisperer as cw
+from datetime import datetime
+from tqdm import trange
+import subprocess
+from tqdm.notebook import trange
+from setup_generic import hardware_setup, clkgen_freq_setup, scope_reset
+from setup_generic import input2hex
+
+TARGET = 'stm32f4'
+SS_VER = 'SS_VER_1_0'
+TYPE   = 'sign'
+TEST   = 'basic'
+SCHEME = 'ml-dsa-44'
+IMPLEMENTATION = 'clean'
+TESTFILE = f'{TEST}_{SCHEME}_{IMPLEMENTATION}'
+
+MCU_FREQ = 25_000_000
+CRYPTO_PUBLICKEYBYTES = 1312   # PQClean/crypto_sign/ml-dsa-44/clean/api.h
+CRYPTO_SECRETKEYBYTES = 2560
+CRYPTO_BYTES          = 2420
+#+end_src
+
+
+** SS 1.0
+
+=EXTRA_CDEFS== on the make line drops the =-DSTANDALONE= of =Makefile= line 10, so the firmware waits for SimpleSerial commands:
+
+#+begin_src python :session :results silent
+subprocess.run(["make", f"TARGET={TARGET}", f"SS_VER={SS_VER}", f"TYPE={TYPE}",
+                f"TEST={TEST}", f"SCHEME={SCHEME}", f"IMPLEMENTATION={IMPLEMENTATION}",
+                "EXTRA_CDEFS=", "build", "-B"])
+#+end_src
+
+#+begin_src python :session :results silent
+PROGRAM = True
+scope, target = hardware_setup(f"build-{TARGET}/{TESTFILE}.hex", TARGET, SS_VER, PROGRAM)
+target.flush()
+scope_reset(scope, TARGET)
+clkgen_freq_setup(scope, target, MCU_FREQ)
+#+end_src
+
+=ss_run= sends one command, collects =target.read= until the closing =zXX= line, and returns the hex lines and the status:
+
+#+begin_src python :session :results silent
+def ss_run(cmd, data=b'', timeout=30):
+    target.write(cmd + data.hex() + '\n')
+    buf, t0 = '', time.time()
+    while not buf.rstrip('\n').split('\n')[-1].startswith('z'):
+        buf += target.read(num_char=0xffff)
+        if time.time() - t0 > timeout:
+            raise TimeoutError(buf[-200:])
+    *lines, z = buf.strip().split('\n')
+    return lines, z
+#+end_src
+
+| cmd | input     | output                   |
+|-----+-----------+--------------------------|
+| =k=   | ---       | pk hex line, sk hex line |
+| =s=   | sk ∥ msg | sig hex line             |
+
+Status: =z00= OK, =z01= input shorter than sk, =z02= signing failed. SS 1.0 takes at most =MAX_SS_LEN= = 4096 data bytes per line, so the message can be at most 4096 − 2560 = 1536 bytes.
+
+
+*** keygen
+
+Target should send back the generated key.
+
+#+begin_src python :session :results output replace :exports both
+(pk_hex, sk_hex), z = ss_run('k')
+pk, sk = bytes.fromhex(pk_hex), bytes.fromhex(sk_hex)
+assert (len(pk), len(sk)) == (CRYPTO_PUBLICKEYBYTES, CRYPTO_SECRETKEYBYTES)
+print(z)
+print(f"pk ({len(pk)} B): {pk[:16].hex()}…")
+print(f"sk ({len(sk)} B): {sk[:16].hex()}…")
+#+end_src
+
+#+RESULTS:
+: z00
+: pk (1312 B): e1aed9fe3c2cb570d1825108123c3639…
+: sk (2560 B): e1aed9fe3c2cb570d1825108123c3639…
+
+pk and sk start with the same bytes: both begin with the public seed ρ.
+
+
+*** sign
+
+Send the key to the target, the target do signing, and return the signature.
+
+#+begin_src python :session :results output replace :exports both
+msg = b"hello"
+(sig_hex,), z = ss_run('s', sk + msg)
+sig = bytes.fromhex(sig_hex)
+assert len(sig) == CRYPTO_BYTES
+print(z)
+print(f"sig ({len(sig)} B): {sig[:16].hex()}…")
+#+end_src
+
+#+RESULTS:
+: z00
+: sig (2420 B): f36c33a2b17b9de2094b7c426f32e631…
+
+The firmware uses PQClean's =notrandombytes.c= (deterministic), so the same session gives the same key pair after every reset.
+
+
+** SS 2.1
+
 * fpr Template O0
 
 This is taken from our [[https://eprint.iacr.org/2025/2159][paper]], see [[file:tches27_1_fpr_attack_pqclean/][tches27_1_fpr_attack_pqclean/]] the 1_*.org to 4_*.org.

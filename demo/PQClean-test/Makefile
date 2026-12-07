@@ -11,7 +11,8 @@ EXTRA_CDEFS+=-DSTANDALONE
 #EXTRA_CDEFS+=-DUSE_HW_RANDOM
 
 # from PQClean/test/Makefile
-TYPE=kem
+# kem or sign
+TYPE ?= kem
 SCHEME ?= frodokem1344shake
 IMPLEMENTATION ?= clean
 KAT_RNG=nist
@@ -26,11 +27,13 @@ TEST_DIR  =./crypto_$(TYPE)
 
 # Src
 SRC += $(TEST_DIR)/$(TEST).c
-SRC += $(TEST_DIR)/printparams.c
-SRC += $(TEST_DIR)/functest.c
-SRC += $(TEST_DIR)/testvectors.c
-SRC += $(TEST_DIR)/speed.c
-SRC += $(TEST_DIR)/stack.c
+ifeq ($(TYPE),kem)
+  SRC += $(TEST_DIR)/printparams.c
+  SRC += $(TEST_DIR)/functest.c
+  SRC += $(TEST_DIR)/testvectors.c
+  SRC += $(TEST_DIR)/speed.c
+  SRC += $(TEST_DIR)/stack.c
+endif
 SRC += $(ROOT)/test/common/notrandombytes.c
 SRC += $(wildcard $(SCHEME_DIR)/*.c)
 ASRC += $(wildcard $(SCHEME_DIR)/*.[sS])
