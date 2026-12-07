@@ -167,7 +167,7 @@ void platform_init(void)
 	 * (Assumes scope.io.hs2 = "clkgen" and HS2 is connected to MCU clock input)
 	 */
 
-	/* ===== Oscillator Configuration ===== */
+	/* Oscillator Configuration ******************************************/
 	RCC_OscInitTypeDef RCC_OscInitStruct;
 	RCC_OscInitStruct.OscillatorType = RCC_OSCILLATORTYPE_HSE | RCC_OSCILLATORTYPE_HSI;
 	/* HSE (High Speed External): External clock from ChipWhisperer HS2 pin.
@@ -187,7 +187,7 @@ void platform_init(void)
 		for(;;);
 	}
 
-	/* ===== Clock Configuration ===== */
+	/* Clock Configuration ***********************************************/
 	RCC_ClkInitTypeDef RCC_ClkInitStruct;
 	RCC_ClkInitStruct.ClockType      = (RCC_CLOCKTYPE_SYSCLK | RCC_CLOCKTYPE_HCLK | RCC_CLOCKTYPE_PCLK1 | RCC_CLOCKTYPE_PCLK2);
 	/* SYSCLKSource: Select HSE directly (NOT RCC_SYSCLKSOURCE_PLLCLK!)
@@ -200,17 +200,28 @@ void platform_init(void)
 	HAL_RCC_ClockConfig(&RCC_ClkInitStruct, FLASH_ACR_LATENCY_0WS); // 0 wait states OK for HSE
 #endif
 
-	// Configure and starts the RNG
+	/* Configure and starts the RNG **************************************/
 	__HAL_RCC_RNG_CLK_ENABLE();
 	RngHandle.Instance = RNG;
 	RngHandle.State = HAL_RNG_STATE_RESET;
 	HAL_RNG_Init(&RngHandle);
 
-	/* Enable cycle counter */
+	/* Enable cycle counter **********************************************/
 	/* from /pqm4/common/test.c: cyccnt_enable() */
 	SCS_DEMCR |= SCS_DEMCR_TRCENA;
 	DWT_CYCCNT = 0;
 	DWT_CTRL |= DWT_CTRL_CYCCNTENA;
+
+	/* LED Configuration *************************************************/
+	__HAL_RCC_GPIOC_CLK_ENABLE();
+	GPIO_InitTypeDef led = {
+		.Pin   = GPIO_PIN_13,
+		.Mode  = GPIO_MODE_OUTPUT_PP,
+		.Pull  = GPIO_NOPULL,
+		.Speed = GPIO_SPEED_FREQ_LOW,   /* PC13 (backup domain): ≤ 2 MHz, ≤ 3 mA sink, not a current source */
+        };
+	HAL_GPIO_Init(GPIOC, &led);
+	HAL_GPIO_WritePin(GPIOC, GPIO_PIN_13, GPIO_PIN_RESET);
 }
 
 void init_uart(void)
@@ -345,6 +356,16 @@ uint32_t get_rand(void)
 		error = HAL_RNG_GenerateRandomNumber(&RngHandle, &next_rand);
   	} while (error != HAL_OK && prev_rand == next_rand);
   	return next_rand;
+}
+
+void hal_led_on(void)
+{
+	HAL_GPIO_WritePin(GPIOC, GPIO_PIN_13, GPIO_PIN_SET);
+}
+
+void hal_led_off(void)
+{
+	HAL_GPIO_WritePin(GPIOC, GPIO_PIN_13, GPIO_PIN_RESET);
 }
 
 #ifdef STM32F415xx

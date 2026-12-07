@@ -155,7 +155,6 @@ size_t hal_checkstack(void)
 	return result;
 }
 
-
 #define _EVAL(TARGET) #TARGET
 #define BOARD_NAME(TARGET) _EVAL(TARGET)
 
