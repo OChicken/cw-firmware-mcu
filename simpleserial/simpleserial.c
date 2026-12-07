@@ -90,6 +90,8 @@ int hex_decode(int len, const char *ascii_buf, uint8_t *data_buf)
 }
 #endif
 
+
+
 #if SS_VER == SS_VER_2_1
 
 typedef struct ss_cmd
@@ -266,6 +268,8 @@ void simpleserial_put(char c, uint8_t size, uint8_t* output)
 
 #endif
 
+
+
 #if SS_VER == SS_VER_1_0
 
 #undef MAX_SS_LEN
@@ -280,6 +284,32 @@ typedef struct ss_cmd
 } ss_cmd;
 
 static ss_cmd commands[MAX_SS_CMDS];
+
+// Callback function for "v" command.
+// This can exist in v1.0 as long as we don't actually send back an ack ("z")
+uint8_t check_version(uint8_t *x, uint32_t len)
+{
+	printf("%d.%d\n", SS_VER_MAJOR, SS_VER_MINOR);
+	return SS_ERR_OK;
+}
+
+uint8_t ss_get_commands(uint8_t *x, uint32_t len)
+{
+        for (int i = 0; i < num_commands; i++)
+                putchar(commands[i].c);
+        putchar('\n');
+        return SS_ERR_OK;
+}
+
+// Set up the SimpleSerial module by preparing internal commands
+// This just adds the "v" command for now...
+void simpleserial_init()
+{
+	simpleserial_addcmd('v', &check_version);
+	simpleserial_addcmd('w', &ss_get_commands);
+	/* simpleserial_addcmd('x', &ss_get_executable); */
+	/* simpleserial_addcmd('y', &ss_get_board); */
+}
 
 int simpleserial_addcmd(char c, uint8_t (*fp)(uint8_t*, uint32_t))
 {
@@ -372,6 +402,8 @@ void simpleserial_get(void)
 }
 
 #endif
+
+
 
 #if SS_VER == SS_VER_1_1
 

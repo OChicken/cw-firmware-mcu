@@ -6,10 +6,13 @@
 
 #include <stdint.h>
 
-#define SS_VER_1_0 0
-#define SS_VER_1_1 1
-#define SS_VER_2_0 2
-#define SS_VER_2_1 3
+#define SS_VER_1_0 0x10
+#define SS_VER_1_1 0x11
+#define SS_VER_2_0 0x20
+#define SS_VER_2_1 0x21
+
+#define SS_VER_MAJOR (SS_VER >> 4)
+#define SS_VER_MINOR (SS_VER & 0xF)
 
 #ifndef SS_VER
 	#define SS_VER SS_VER_1_0

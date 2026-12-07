@@ -87,11 +87,12 @@ int main(void)
 {
 	hal_setup();
 
-	simpleserial_addcmd('0', test_str);
-	simpleserial_addcmd('1', test_num);
-	simpleserial_addcmd('2', test_cycle);
-	simpleserial_addcmd('k', transit_sk_f);
-	simpleserial_addcmd('4', test_shake256);
+	simpleserial_init();
+	simpleserial_addcmd('0', &test_str);
+	simpleserial_addcmd('1', &test_num);
+	simpleserial_addcmd('2', &test_cycle);
+	simpleserial_addcmd('k', &transit_sk_f);
+	simpleserial_addcmd('4', &test_shake256);
 	while(1)
 		simpleserial_get();
 }
