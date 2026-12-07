@@ -12,7 +12,7 @@
  *                  then always an 'e' frame      the callback's return value (ss_err_cmd)
  *
  * Differences to SS 1.0 (ss1p0.c):
- * - The callback is uint8_t f(uint8_t cmd, uint8_t scmd, uint8_t len, uint8_t *data).
+ * - The callback is uint8_t f(uint8_t scmd, uint8_t *x, uint32_t len).
  *   scmd lets one command character carry several sub-commands.
  * - At most 249 data bytes per frame (len is a uint8_t, MAX_SS_LEN = 256).
  * - Replies go through simpleserial_put(); do NOT printf(), any byte that is not
@@ -41,9 +41,9 @@
 #endif
 
 /* 'h': greet. x = name (ASCII). Reply 'r' = "Hello <name>". */
-uint8_t test_str(uint8_t cmd, uint8_t scmd, uint8_t *x, uint32_t len)
+uint8_t test_str(uint8_t scmd, uint8_t *x, uint32_t len)
 {
-	(void)cmd; (void)scmd;
+	(void)scmd;
 	static const char hello[] = "Hello ";
 	uint8_t out[200];
 	if (len > sizeof(out) - (sizeof(hello) - 1))
@@ -56,9 +56,8 @@ uint8_t test_str(uint8_t cmd, uint8_t scmd, uint8_t *x, uint32_t len)
 
 /* 'n': 32-bit arithmetic on a big-endian int. data = 4 bytes.
  * scmd selects the operation: 0 → n+1, 1 → n-1, 2 → -n. Reply 'r' = 4 bytes, big-endian. */
-uint8_t test_num(uint8_t cmd, uint8_t scmd, uint8_t *x, uint32_t len)
+uint8_t test_num(uint8_t scmd, uint8_t *x, uint32_t len)
 {
-	(void)cmd;
 	if (len != 4)
 		return SS_ERR_LEN;
 	int32_t n = (int32_t)((uint32_t)x[0] << 24 | (uint32_t)x[1] << 16 |
@@ -77,9 +76,9 @@ uint8_t test_num(uint8_t cmd, uint8_t scmd, uint8_t *x, uint32_t len)
 /* 'c': cycle count of a tiny workload, measured with the DWT cycle counter.
  * No input. Reply 'r' = 4 bytes, big-endian. Also raises the trigger around
  * the workload, so a scope capture can be armed on it. */
-uint8_t test_cycle(uint8_t cmd, uint8_t scmd, uint8_t *x, uint32_t len)
+uint8_t test_cycle(uint8_t scmd, uint8_t *x, uint32_t len)
 {
-	(void)cmd; (void)scmd; (void)len; (void)x;
+	(void)scmd; (void)len; (void)x;
 	volatile uint32_t a = 0x2BAA;
 	uint32_t t0, t1;
 
@@ -96,9 +95,9 @@ uint8_t test_cycle(uint8_t cmd, uint8_t scmd, uint8_t *x, uint32_t len)
 }
 
 /* 's': SHAKE256(data), 64-byte digest. data = 0 … 249 bytes. Reply 'r' = 64 bytes. */
-uint8_t test_shake256(uint8_t cmd, uint8_t scmd, uint8_t *x, uint32_t len)
+uint8_t test_shake256(uint8_t scmd, uint8_t *x, uint32_t len)
 {
-	(void)cmd; (void)scmd;
+	(void)scmd;
 	uint8_t out[64];
 	shake256(out, sizeof(out), x, len);
 	simpleserial_put('r', sizeof(out), out);

@@ -11,7 +11,7 @@
 #define MAX_SS_CMDS 95  /* the number of printable characters in ASCII */
 static int num_commands = 0;
 
-#define MAX_SS_LEN 256
+#define MAX_SS_LEN 4096
 
 //#define SS_VER_1_0 0
 //#define SS_VER_2_0 2
@@ -22,7 +22,7 @@ typedef struct ss_cmd
 #if SS_VER == SS_VER_1_0
 	uint8_t (*fp)(uint8_t*, uint32_t);
 #elif SS_VER == SS_VER_2_1
-	uint8_t (*fp)(uint8_t, uint8_t, uint8_t *, uint32_t);
+	uint8_t (*fp)(uint8_t, uint8_t *, uint32_t);
 #else
 #error ("SS_VER not defined or unsupported version! Close.")
 #endif
@@ -42,7 +42,7 @@ void simpleserial_init()
 #if SS_VER == SS_VER_1_0
 int simpleserial_addcmd(char c, uint8_t (*fp)(uint8_t*, uint32_t))
 #elif SS_VER == SS_VER_2_1
-int simpleserial_addcmd(char c, uint8_t (*fp)(uint8_t, uint8_t, uint8_t*, uint32_t))
+int simpleserial_addcmd(char c, uint8_t (*fp)(uint8_t, uint8_t*, uint32_t))
 #else
 #error ("SS_VER not defined or unsupported version! Close.")
 #endif
@@ -81,14 +81,14 @@ uint8_t ss_crc(uint8_t *buf, uint8_t len)
 
 #define FRAME_BYTE 0x00
 
-uint8_t check_version(uint8_t cmd, uint8_t scmd, uint8_t *x, uint32_t len)
+uint8_t check_version(uint8_t scmd, uint8_t *x, uint32_t len)
 {
 	uint8_t ver = SS_VER;
 	simpleserial_put('r', 1, &ver);
 	return SS_ERR_OK;
 }
 
-uint8_t ss_get_commands(uint8_t cmd, uint8_t scmd, uint8_t *x, uint32_t len)
+uint8_t ss_get_commands(uint8_t scmd, uint8_t *x, uint32_t len)
 {
 	uint8_t cmd_chars[MAX_SS_CMDS];
 	for (uint8_t i = 0; i < (num_commands & 0xFF); i++)
@@ -98,9 +98,8 @@ uint8_t ss_get_commands(uint8_t cmd, uint8_t scmd, uint8_t *x, uint32_t len)
 
 }
 
-uint8_t ss_get_executable(uint8_t cmd, uint8_t scmd, uint8_t* x, uint32_t len)
+uint8_t ss_get_executable(uint8_t scmd, uint8_t* x, uint32_t len)
 {
-	(void) cmd;
 	(void) scmd;
 	(void) len;
 	(void) x;
@@ -111,9 +110,8 @@ uint8_t ss_get_executable(uint8_t cmd, uint8_t scmd, uint8_t* x, uint32_t len)
 	return 0;
 }
 
-uint8_t ss_get_board(uint8_t cmd, uint8_t scmd, uint8_t* x, uint32_t len)
+uint8_t ss_get_board(uint8_t scmd, uint8_t* x, uint32_t len)
 {
-	(void) cmd;
 	(void) scmd;
 	(void) len;
 	(void) x;
@@ -213,7 +211,7 @@ void simpleserial_get(void)
 		goto ERROR;
 	}
 
-	err = commands[c].fp(data_buf[1], data_buf[2], data_buf+4, data_buf[3]);
+	err = commands[c].fp(data_buf[2], data_buf+4, data_buf[3]);
 
 ERROR:
 	simpleserial_put('e', 0x01, &err);
@@ -244,9 +242,6 @@ void simpleserial_put(char c, uint8_t size, uint8_t* output)
 
 
 #if SS_VER == SS_VER_1_0
-
-#undef MAX_SS_LEN
-#define MAX_SS_LEN BUFSIZ
 
 /* '0'..'9', 'A'..'F', 'a'..'f' → 0..15, anything else → -1 */
 static int hex_nibble(char c)
