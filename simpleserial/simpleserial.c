@@ -35,60 +35,6 @@ uint8_t ss_crc(uint8_t *buf, uint8_t len)
 
 // [B_STUFF, CMD, SCMD, LEN, B_STUFF, DATA..., CRC, TERM]
 
-int hex_decode(int len, char* ascii_buf, uint8_t* data_buf)
-{
-	for(int i = 0; i < len; i++)
-	{
-		char n_hi = ascii_buf[2*i];
-		char n_lo = ascii_buf[2*i+1];
-
-		if(n_lo >= '0' && n_lo <= '9')
-			data_buf[i] = n_lo - '0';
-		else if(n_lo >= 'A' && n_lo <= 'F')
-			data_buf[i] = n_lo - 'A' + 10;
-		else if(n_lo >= 'a' && n_lo <= 'f')
-			data_buf[i] = n_lo - 'a' + 10;
-		else
-			return 1;
-
-		if(n_hi >= '0' && n_hi <= '9')
-			data_buf[i] |= (n_hi - '0') << 4;
-		else if(n_hi >= 'A' && n_hi <= 'F')
-			data_buf[i] |= (n_hi - 'A' + 10) << 4;
-		else if(n_hi >= 'a' && n_hi <= 'f')
-			data_buf[i] |= (n_hi - 'a' + 10) << 4;
-		else
-			return 1;
-	}
-
-	return 0;
-}
-
-#if 0
-/* '0'..'9', 'A'..'F', 'a'..'f' → 0..15, anything else → -1 */
-static int hex_nibble(char c)
-{
-	if (c >= '0' && c <= '9')
-		return c - '0';
-	c |= 0x20;                      /* ASCII: 'A'..'F' → 'a'..'f' */
-	if (c >= 'a' && c <= 'f')
-		return c - 'a' + 10;
-	return -1;
-}
-
-int hex_decode(int len, const char *ascii_buf, uint8_t *data_buf)
-{
-	for (int i = 0; i < len; i++) {
-		int hi = hex_nibble(ascii_buf[2*i]);
-		int lo = hex_nibble(ascii_buf[2*i + 1]);
-		if ((hi | lo) < 0)
-			return 1;
-		data_buf[i] = (uint8_t)(hi << 4 | lo);
-	}
-	return 0;
-}
-#endif
-
 
 
 #if SS_VER == SS_VER_2_1
@@ -276,6 +222,29 @@ void simpleserial_put(char c, uint8_t size, uint8_t* output)
 #undef MAX_SS_CMDS
 #define MAX_SS_CMDS 95  /* the number of printable characters in ASCII */
 
+/* '0'..'9', 'A'..'F', 'a'..'f' → 0..15, anything else → -1 */
+static int hex_nibble(char c)
+{
+	if (c >= '0' && c <= '9')
+		return c - '0';
+	c |= 0x20;                      /* ASCII: 'A'..'F' → 'a'..'f' */
+	if (c >= 'a' && c <= 'f')
+		return c - 'a' + 10;
+	return -1;
+}
+
+static int hex_decode(int len, const char *ascii_buf, uint8_t *data_buf)
+{
+	for (int i = 0; i < len; i++) {
+		int hi = hex_nibble(ascii_buf[2*i]);
+		int lo = hex_nibble(ascii_buf[2*i + 1]);
+		if ((hi | lo) < 0)
+			return 1;
+		data_buf[i] = (uint8_t)(hi << 4 | lo);
+	}
+	return 0;
+}
+
 typedef struct ss_cmd
 {
 	char c;
@@ -342,36 +311,6 @@ void simpleserial_get(void)
 	unsigned int len;
 	int cmd;
 
-#if 0
-	char ascii_buf[2*MAX_SS_LEN];
-	unsigned int i;
-
-	/* Find which command we're receiving */
-	c = getch();
-
-	for(cmd = 0; cmd < num_commands; cmd++) {
-		if(commands[cmd].c == c)
-			break;
-	}
-
-	// If we didn't find a match, give up right away
-	if(cmd == num_commands)
-		return;
-
-	/* Receive characters until we fill the ASCII buffer */
-	for(i = 0; i < 2 * MAX_SS_LEN; i++) {
-		c = getch();
-		if(c == '\n' || c == '\r') /* Check for early \n */
-			break;
-		ascii_buf[i] = c;
-	}
-	len = (i + 1) / 2;
-
-	// ASCII buffer is full: convert to bytes
-	// Check for illegal characters here
-	if(hex_decode(len, ascii_buf, data_buf))
-		return;
-#else
 	/* Read entire line at once until \n */
 	if (fgets(line_buf, sizeof(line_buf), stdin) == NULL)
 		return;  /* Read error or EOF */
@@ -405,7 +344,6 @@ void simpleserial_get(void)
 	/* Decode hex data (skip first character which is the command) */
 	if (hex_decode(len, line_buf + 1, data_buf))  /* +1 to skip cmd char */
 		return;  /* Decode error */
-#endif
 
 	/* Callback */
 	uint8_t ret = commands[cmd].fp(data_buf, len);
