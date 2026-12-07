@@ -16,6 +16,46 @@ static int num_commands = 0;
 //#define SS_VER_1_0 0
 //#define SS_VER_2_0 2
 
+typedef struct ss_cmd
+{
+	char c;
+#if SS_VER == SS_VER_1_0
+	uint8_t (*fp)(uint8_t*, uint32_t);
+#elif SS_VER == SS_VER_2_1
+	uint8_t (*fp)(uint8_t, uint8_t, uint8_t *, uint32_t);
+#else
+#error ("SS_VER not defined or unsupported version! Close.")
+#endif
+} ss_cmd;
+static ss_cmd commands[MAX_SS_CMDS];
+
+// Set up the SimpleSerial module by preparing internal commands
+// This just adds the "v" command for now...
+void simpleserial_init()
+{
+	simpleserial_addcmd('v', &check_version);
+	simpleserial_addcmd('w', &ss_get_commands);
+	simpleserial_addcmd('x', &ss_get_executable);
+	simpleserial_addcmd('y', &ss_get_board);
+}
+
+#if SS_VER == SS_VER_1_0
+int simpleserial_addcmd(char c, uint8_t (*fp)(uint8_t*, uint32_t))
+#elif SS_VER == SS_VER_2_1
+int simpleserial_addcmd(char c, uint8_t (*fp)(uint8_t, uint8_t, uint8_t*, uint32_t))
+#else
+#error ("SS_VER not defined or unsupported version! Close.")
+#endif
+{
+	if(num_commands >= MAX_SS_CMDS)
+		return 1;
+
+	commands[num_commands].c  = c; /* any printable char is sufficient */
+	commands[num_commands].fp = fp;
+	num_commands++;
+
+	return 0;
+}
 
 // 0xA6 formerly
 #define CW_CRC 0x4D
@@ -39,33 +79,49 @@ uint8_t ss_crc(uint8_t *buf, uint8_t len)
 
 #if SS_VER == SS_VER_2_1
 
-typedef struct ss_cmd
-{
-	char c;
-	unsigned int len;
-	uint8_t (*fp)(uint8_t, uint8_t, uint8_t, uint8_t *);
-} ss_cmd;
-static ss_cmd commands[MAX_SS_CMDS];
-
 #define FRAME_BYTE 0x00
 
-uint8_t check_version(uint8_t cmd, uint8_t scmd, uint8_t len, uint8_t *data)
+uint8_t check_version(uint8_t cmd, uint8_t scmd, uint8_t *x, uint32_t len)
 {
 	uint8_t ver = SS_VER;
 	simpleserial_put('r', 1, &ver);
 	return SS_ERR_OK;
 }
 
-uint8_t ss_get_commands(uint8_t cmd, uint8_t scmd, uint8_t len, uint8_t *data)
+uint8_t ss_get_commands(uint8_t cmd, uint8_t scmd, uint8_t *x, uint32_t len)
 {
-    uint8_t cmd_chars[MAX_SS_CMDS];
-    for (uint8_t i = 0; i < (num_commands & 0xFF); i++) {
-        cmd_chars[i] = commands[i].c;
-    }
+	uint8_t cmd_chars[MAX_SS_CMDS];
+	for (uint8_t i = 0; i < (num_commands & 0xFF); i++)
+		cmd_chars[i] = commands[i].c;
+	simpleserial_put('r', num_commands & 0xFF, (void *)cmd_chars);
+	return SS_ERR_OK;
 
-    simpleserial_put('r', num_commands & 0xFF, (void *)cmd_chars);
-    return 0x00;
+}
 
+uint8_t ss_get_executable(uint8_t cmd, uint8_t scmd, uint8_t* x, uint32_t len)
+{
+	(void) cmd;
+	(void) scmd;
+	(void) len;
+	(void) x;
+	const char* elf = hal_executable_name();
+	len = strlen(elf);
+	memcpy(x, elf, len);
+	simpleserial_put('r', len, x);
+	return 0;
+}
+
+uint8_t ss_get_board(uint8_t cmd, uint8_t scmd, uint8_t* x, uint32_t len)
+{
+	(void) cmd;
+	(void) scmd;
+	(void) len;
+	(void) x;
+	const char* board = hal_board_name();
+	len = strlen(board);
+	memcpy(x, board, len);
+	simpleserial_put('r', len, x);
+	return 0;
 }
 
 uint8_t stuff_data(uint8_t *buf, uint8_t len)
@@ -93,34 +149,6 @@ uint8_t unstuff_data(uint8_t *buf, uint8_t len)
 		next += tmp;
 	}
 	return next;
-}
-
-// Set up the SimpleSerial module by preparing internal commands
-// This just adds the "v" command for now...
-void simpleserial_init()
-{
-	simpleserial_addcmd('v', 0, check_version);
-	simpleserial_addcmd('w', 0, ss_get_commands);
-}
-
-int simpleserial_addcmd(char c, unsigned int len, uint8_t (*fp)(uint8_t, uint8_t, uint8_t, uint8_t*))
-{
-	if(num_commands >= MAX_SS_CMDS) {
-		putch('a');
-		return 1;
-	}
-
-	if(len >= MAX_SS_LEN) {
-		putch('b');
-		return 1;
-	}
-
-	commands[num_commands].c   = c;
-	commands[num_commands].len = len;
-	commands[num_commands].fp  = fp;
-	num_commands++;
-
-	return 0;
 }
 
 void simpleserial_get(void)
@@ -185,7 +213,7 @@ void simpleserial_get(void)
 		goto ERROR;
 	}
 
-	err = commands[c].fp(data_buf[1], data_buf[2], data_buf[3], data_buf+4);
+	err = commands[c].fp(data_buf[1], data_buf[2], data_buf+4, data_buf[3]);
 
 ERROR:
 	simpleserial_put('e', 0x01, &err);
@@ -243,14 +271,6 @@ static int hex_decode(int len, const char *ascii_buf, uint8_t *data_buf)
 	return 0;
 }
 
-typedef struct ss_cmd
-{
-	char c;
-	uint8_t (*fp)(uint8_t*, uint32_t);
-} ss_cmd;
-
-static ss_cmd commands[MAX_SS_CMDS];
-
 // Callback function for "v" command.
 // This can exist in v1.0 as long as we don't actually send back an ack ("z")
 uint8_t check_version(uint8_t *x, uint32_t len)
@@ -277,28 +297,6 @@ uint8_t ss_get_board(uint8_t *x, uint32_t len)
 {
 	printf("%s\n", hal_board_name());
         return SS_ERR_OK;
-}
-
-// Set up the SimpleSerial module by preparing internal commands
-// This just adds the "v" command for now...
-void simpleserial_init()
-{
-	simpleserial_addcmd('v', &check_version);
-	simpleserial_addcmd('w', &ss_get_commands);
-	simpleserial_addcmd('x', &ss_get_executable);
-	simpleserial_addcmd('y', &ss_get_board);
-}
-
-int simpleserial_addcmd(char c, uint8_t (*fp)(uint8_t*, uint32_t))
-{
-	if(num_commands >= MAX_SS_CMDS)
-		return 1;
-
-	commands[num_commands].c   = c; /* any printable char is sufficient */
-	commands[num_commands].fp  = fp;
-	num_commands++;
-
-	return 0;
 }
 
 void simpleserial_get(void)

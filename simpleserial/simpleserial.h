@@ -46,11 +46,19 @@ void simpleserial_init(void);
 // - The callback function returns a number in [0x00, 0xFF] as a status code.
 
 #if SS_VER == SS_VER_2_1
-int simpleserial_addcmd(char c, unsigned int len, uint8_t (*fp)(uint8_t, uint8_t, uint8_t, uint8_t*));
+int simpleserial_addcmd(char c, uint8_t (*fp)(uint8_t, uint8_t, uint8_t*, uint32_t));
+uint8_t check_version(uint8_t cmd, uint8_t scmd, uint8_t *x, uint32_t len);
+uint8_t ss_get_commands(uint8_t cmd, uint8_t scmd, uint8_t *x, uint32_t len);
+uint8_t ss_get_executable(uint8_t cmd, uint8_t scmd, uint8_t* x, uint32_t len);
+uint8_t ss_get_board(uint8_t cmd, uint8_t scmd, uint8_t* x, uint32_t len);
 #endif
 
 #if SS_VER == SS_VER_1_0
 int simpleserial_addcmd(char c, uint8_t (*fp)(uint8_t*, uint32_t));
+uint8_t check_version(uint8_t *x, uint32_t len);
+uint8_t ss_get_commands(uint8_t *x, uint32_t len);
+uint8_t ss_get_executable(uint8_t *x, uint32_t len);
+uint8_t ss_get_board(uint8_t *x, uint32_t len);
 #endif
 
 // Attempt to process a command

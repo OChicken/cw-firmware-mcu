@@ -12,6 +12,7 @@ Checkout dir to [[file:boardtest/][boardtest/]].
 import os
 os.chdir("../boardtest")
 import time
+import hashlib
 import chipwhisperer as cw
 from datetime import datetime
 from tqdm import trange
@@ -25,7 +26,6 @@ SS_VER = 'SS_VER_1_0'
 TESTFILE='ss1p0'
 
 MCU_FREQ = 25_000_000
-PPC = 8
 #+end_src
 
 The following "program the target with the test file" is expected to be executed only once, until you change another test file.
@@ -64,43 +64,17 @@ def do_test(cmd, eingabe, chunk=0xffff):
 *** basic info
 
 #+begin_src python :results output replace :exports both
-target.write('v\n')
-time.sleep(0.1)
-data = target.read()
-print(data[:-5])
+for c in ('v', 'w', 'x', 'y'):
+    target.write(c + '\n')
+    time.sleep(0.1)
+    data = target.read()
+    print(data[:-5])
 #+end_src
 
 #+RESULTS:
 : 1.0
-
-#+begin_src python :results output replace :exports both
-target.write('w\n')
-time.sleep(0.1)
-data = target.read()
-print(data[:-5])
-#+end_src
-
-#+RESULTS:
 : vwxy012k4
-
-#+begin_src python :results output replace :exports both
-target.write('x\n')
-time.sleep(0.1)
-data = target.read()
-print(data[:-5])
-#+end_src
-
-#+RESULTS:
-: boardtest.elf
-
-#+begin_src python :results output replace :exports both
-target.write('y\n')
-time.sleep(0.1)
-data = target.read()
-print(data[:-5])
-#+end_src
-
-#+RESULTS:
+: ss1p0.elf
 : stm32f4
 
 
@@ -203,8 +177,6 @@ print(data[:-1])
 *** shake256
 
 #+begin_src python
-import hashlib
-
 inlen  = 128
 outlen = 64
 pt = os.urandom(inlen)
@@ -231,25 +203,193 @@ assert ct[:-5] == hashlib.shake_256(pt).hexdigest(outlen)
 
 ** SimpleSerial 2.1
 
+Firmware: [[file:boardtest/ss2p1.c][boardtest/ss2p1.c]]. SS 2.1 is a binary, framed protocol (COBS byte-stuffing, CRC-8 with polynomial 0x4D), unlike the ASCII-hex lines of SS 1.0:
+
+#+begin_example
+host → target: 00-stuffed [cmd, scmd, len, data[len], crc] 00
+target → host: 00-stuffed [cmd, len, data[len], crc] 00     reply, e.g. 'r'
+               00-stuffed ['e', 1, err, crc] 00             always last: the callback's return value
+#+end_example
+
+| cmd | data             | scmd                  | reply ='r'=                  |
+|-----+------------------+-----------------------+----------------------------|
+| =v=   | ---              | ---                   | 1 byte, =SS_VER= = 0x21      |
+| =w=   | ---              | ---                   | the command chars          |
+| =h=   | name (ASCII)     | ---                   | ="Hello <name>"=             |
+| =n=   | 4 bytes, big-end | 0: n+1, 1: n−1, 2: −n | 4 bytes, big-end           |
+| =c=   | ---              | ---                   | 4 bytes, cycles (big-end)  |
+| =s=   | 0 … 249 bytes    | ---                   | 64 bytes, SHAKE256 of data |
+
+=err= of the ='e'= frame: 0x00 OK, 0x01 unknown cmd / scmd, 0x02 CRC, 0x04 length.
+
 #+begin_src python
 import os
 os.chdir("../boardtest")
 import time
+import hashlib
 import chipwhisperer as cw
-from datetime import datetime
-from tqdm import trange
 import subprocess
-from tqdm.notebook import trange
 from setup_generic import hardware_setup, clkgen_freq_setup, scope_reset
-from setup_generic import input2hex
 
 TARGET = 'stm32f4'
-SS_VER = 'SS_VER_1_0'
-TESTFILE='ss2p1'
+SS_VER = 'SS_VER_2_1'
+TESTFILE = 'ss2p1'
 
 MCU_FREQ = 25_000_000
-PPC = 8
 #+end_src
+
+#+begin_src python
+subprocess.run(["make", f"TARGET={TARGET}", f"SS_VER={SS_VER}",
+                f"TESTFILE={TESTFILE}", "build", "-B"])
+#+end_src
+
+=hardware_setup= picks =cw.targets.SimpleSerial2= for =SS_VER_2_1=:
+
+#+begin_src python
+PROGRAM = True
+scope, target = hardware_setup(f"build-{TARGET}/{TESTFILE}.hex", TARGET, SS_VER, PROGRAM)
+#+end_src
+
+#+begin_src python
+target.flush()
+scope_reset(scope, TARGET)
+clkgen_freq_setup(scope, target, MCU_FREQ)
+#+end_src
+
+
+*** CW's official API: =simpleserial_write= / =simpleserial_read=
+
+=SimpleSerial2= does the stuffing and the CRC. Two traps:
+- =simpleserial_write(cmd, data)= always sends =scmd = 0= (its 3rd argument is =end=, not =scmd=). For a sub-command use =send_cmd(cmd, scmd, data)=.
+- =simpleserial_read(cmd, n)= also consumes the ='e'= ack (=ack=True=); with =ack=False=, read it yourself with =simpleserial_wait_ack()=.
+
+#+begin_src python :results output replace :exports both
+target.simpleserial_write('v', bytearray())
+print("v:", target.simpleserial_read('r', 1).hex())
+
+target.simpleserial_write('h', bytearray(b'world'))
+print("h:", bytes(target.simpleserial_read('r', 11)))
+
+for scmd in (0, 1, 2):
+    target.send_cmd('n', scmd, bytearray((41).to_bytes(4, 'big')))
+    r = target.simpleserial_read('r', 4, ack=False)
+    ack = target.simpleserial_wait_ack()
+    print(f"n scmd={scmd}:", int.from_bytes(bytes(r), 'big', signed=True), " ack", bytes(ack))
+
+target.send_cmd('n', 7, bytearray(4))             # unknown scmd → no 'r', ack 0x01
+print("n scmd=7: ack", bytes(target.simpleserial_wait_ack()))
+
+target.simpleserial_write('c', bytearray())
+print("c:", int.from_bytes(bytes(target.simpleserial_read('r', 4)), 'big'), "cycles")
+
+msg = bytes(range(200))
+target.simpleserial_write('s', bytearray(msg))
+print("s == hashlib.shake_256:", bytes(target.simpleserial_read('r', 64)) == hashlib.shake_256(msg).digest(64))
+#+end_src
+
+#+RESULTS:
+#+begin_example
+v: 21
+h: b'Hello world'
+n scmd=0: 42  ack b'\x00'
+n scmd=1: 40  ack b'\x00'
+n scmd=2: -41  ack b'\x00'
+(ChipWhisperer Target ERROR|File SimpleSerial2.py:322) Device reported error invalid comand (0x1)
+(ChipWhisperer Target ERROR|File SimpleSerial2.py:323) Full packet: CWbytearray(b'00 65 01 01 a6 00')
+n scmd=7: ack b'\x01'
+c: 9 cycles
+s == hashlib.shake_256: True
+#+end_example
+
+
+*** Plain =target.write= / =target.read=
+
+The same, with the framing done by hand: =ss_write= builds and stuffs a frame and sends it with =target.write=; =ss_read= collects =target.read= until the ='e'= frame, and returns all frames as =[(cmd, data), …]=. =target.read= returns a =str= (latin-1), so encode it back to bytes.
+
+#+begin_src python
+def ss_crc(buf):
+    crc = 0
+    for b in buf:
+        crc ^= b
+        for _ in range(8):
+            crc = ((crc << 1) ^ 0x4D) & 0xFF if crc & 0x80 else (crc << 1) & 0xFF
+    return crc
+
+
+def ss_write(cmd, data=b'', scmd=0):
+    buf = [0x00, ord(cmd), scmd, len(data), *data]
+    buf += [ss_crc(buf[1:]), 0x00]
+    last = 0                    # COBS: each 0x00 → distance to the next 0x00
+    for i in range(1, len(buf)):
+        if buf[i] == 0x00:
+            buf[last] = i - last
+            last = i
+    target.write(bytearray(buf))
+
+
+def ss_read(timeout=1.0):
+    raw, frames, t0 = bytearray(), [], time.time()
+    while time.time() - t0 < timeout:
+        raw += target.read(timeout=20).encode('latin-1')
+        while 0x00 in raw:      # after stuffing, 0x00 only marks the frame end
+            k = raw.index(0x00)
+            fr, raw = bytearray(raw[:k]), raw[k+1:]
+            nxt = fr[0]         # unstuff: follow the pointer chain, put the 0x00 back
+            fr[0] = 0x00
+            while nxt < len(fr):
+                fr[nxt], nxt = 0x00, nxt + fr[nxt]
+            cmd, n, data, crc = chr(fr[1]), fr[2], bytes(fr[3:-1]), fr[-1]
+            assert n == len(data) and crc == ss_crc(fr[1:-1]), f"bad frame {fr.hex()}"
+            frames.append((cmd, data))
+            if cmd == 'e':      # the ack is always the last frame of a reply
+                return frames
+    raise TimeoutError(frames)
+#+end_src
+
+#+begin_src python :results output replace :exports both
+ss_write('v')
+print("v:", ss_read())
+
+ss_write('h', b'world')
+print("h:", ss_read())
+
+for scmd in (0, 1, 2, 7):
+    ss_write('n', (41).to_bytes(4, 'big'), scmd)
+    print(f"n scmd={scmd}:", ss_read())
+
+ss_write('c')
+(_, r), _ = ss_read()
+print("c:", int.from_bytes(r, 'big'), "cycles")
+
+msg = bytes(range(200))
+ss_write('s', msg)
+(_, r), ack = ss_read()
+print("s == hashlib.shake_256:", r == hashlib.shake_256(msg).digest(64), ack)
+#+end_src
+
+#+RESULTS:
+: v: [('r', b'!'), ('e', b'\x00')]
+: h: [('r', b'Hello world'), ('e', b'\x00')]
+: n scmd=0: [('r', b'\x00\x00\x00*'), ('e', b'\x00')]
+: n scmd=1: [('r', b'\x00\x00\x00('), ('e', b'\x00')]
+: n scmd=2: [('r', b'\xff\xff\xff\xd7'), ('e', b'\x00')]
+: n scmd=7: [('e', b'\x01')]
+: c: 9 cycles
+: s == hashlib.shake_256: True ('e', b'\x00')
+
+Note: =b'!'= is 0x21, =b'*'= is 42, =b'('= is 40, =b'\xff\xff\xff\xd7'= is −41.
+
+#+begin_src python :results output replace :exports both
+for c in ('v', 'w', 'x', 'y'):
+    ss_write(c)
+    print(ss_read())
+#+end_src
+
+#+RESULTS:
+: [('r', b'!'), ('e', b'\x00')]
+: [('r', b'vwxyhncs'), ('e', b'\x00')]
+: [('r', b'ss2p1.elf'), ('e', b'\x00')]
+: [('r', b'stm32f4'), ('e', b'\x00')]
 
 
 * PQClean =crypto_kem=
