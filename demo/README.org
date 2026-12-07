@@ -22,7 +22,7 @@ from setup_generic import input2hex
 
 TARGET = 'stm32f4'
 SS_VER = 'SS_VER_1_0'
-TESTFILE='boardtest'
+TESTFILE='ss1p0'
 
 MCU_FREQ = 25_000_000
 PPC = 8
@@ -229,7 +229,28 @@ assert ct[:-5] == hashlib.shake_256(pt).hexdigest(outlen)
 : z00
 
 
-** SimpleSerial 2.2
+** SimpleSerial 2.1
+
+#+begin_src python
+import os
+os.chdir("../boardtest")
+import time
+import chipwhisperer as cw
+from datetime import datetime
+from tqdm import trange
+import subprocess
+from tqdm.notebook import trange
+from setup_generic import hardware_setup, clkgen_freq_setup, scope_reset
+from setup_generic import input2hex
+
+TARGET = 'stm32f4'
+SS_VER = 'SS_VER_1_0'
+TESTFILE='ss2p1'
+
+MCU_FREQ = 25_000_000
+PPC = 8
+#+end_src
+
 
 * PQClean =crypto_kem=
 
