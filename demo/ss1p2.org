@@ -1,0 +1,299 @@
+#+TITLE: SimpleSerial 1.2 board test
+#+PROPERTY: header-args:python  :session Python/ss1p2
+#+PROPERTY: header-args:python+ :results silent
+
+Firmware: [[file:ss1p2.c][ss1p2.c]]. SS 1.2 is my own variant: binary frames with CRC, but the callbacks keep the 1.x signature =uint8_t f(uint8_t *x, uint32_t len)=, and the length field is 2 bytes (little-endian), so one frame carries up to =MAX_SS_LEN= = 4096 bytes. Same layout in both directions, standard COBS (254-byte blocks), 230400 baud:
+
+#+begin_example
+frame = COBS(cmd | lenL | lenH | data[len] | crc) 00        crc = CRC-8, poly 0x4D, over cmd … data
+host → target: one frame
+target → host: any number of reply frames, then always ['e', 1, 0, err]
+#+end_example
+
+| cmd | data                              | reply ='r'=                               |
+|-----+-----------------------------------+-----------------------------------------|
+| =v=   | ---                               | 1 byte, =SS_VER= = 0x12                   |
+| =w=   | ---                               | the command chars                       |
+| =x=   | ---                               | ELF name                                |
+| =y=   | ---                               | board name                              |
+| =0=   | name (ASCII)                      | ="Hello <name>"=                          |
+| =1=   | 4 bytes n (big-end) + 1 byte op † | 4 bytes, big-end                        |
+| =2=   | ---                               | 4 bytes, cycles (big-end)               |
+| =3=   | 0 … 4096 bytes                    | 64 bytes, SHAKE256 of data              |
+| =E=   | 0 … 4096 bytes                    | the same bytes (echo)                   |
+| =K=   | ---                               | ML-DSA-44 pk (1312 B), then sk (2560 B) |
+| =S=   | sk ∥ msg, msg ≤ 1536 B           | ML-DSA-44 sig (2420 B)                  |
+
+†: op 0 is n+1, op 1 is n−1, op 2 is −n
+
+=err= of the ='e'= frame: 0x00 OK, 0x01 unknown cmd / op, 0x02 CRC, 0x04 length (or malformed COBS, or =S= data shorter than sk), 0x10 =S= signing failed.
+
+=E=, =K= and =S= exercise long frames: =K= replies with two frames in a row, of 1312 and 2560 bytes.
+
+
+* Common
+
+#+begin_src python
+import os
+import time
+import hashlib
+import chipwhisperer as cw
+import subprocess
+from setup_generic import hardware_setup, clkgen_freq_setup, scope_reset
+
+TARGET = 'stm32f4'
+SS_VER = 'SS_VER_1_2'
+TESTFILE = 'ss1p2'
+
+MCU_FREQ = 25_000_000
+#+end_src
+
+#+begin_src python
+subprocess.run(["make", f"TARGET={TARGET}", f"SS_VER={SS_VER}",
+                f"TESTFILE={TESTFILE}", "build", "-B"])
+#+end_src
+
+#+begin_src python
+PROGRAM = True
+scope, target = hardware_setup(f"build-{TARGET}/{TESTFILE}.hex", TARGET, SS_VER, PROGRAM)
+#+end_src
+
+#+begin_src python
+target.flush()
+scope_reset(scope, TARGET)
+clkgen_freq_setup(scope, target, MCU_FREQ)
+#+end_src
+
+=ss12_write= frames a request and sends it with =target.write=; =ss12_read= collects =target.read= until the ='e'= frame and returns all frames as =[(cmd, data), …]=. =target.read= returns a =str= (latin-1), so encode it back to bytes.
+
+#+begin_src python
+def ss_crc(buf):
+    crc = 0
+    for b in buf:
+        crc ^= b
+        for _ in range(8):
+            crc = ((crc << 1) ^ 0x4D) & 0xFF if crc & 0x80 else (crc << 1) & 0xFF
+    return crc
+
+
+def cobs_encode(data):
+    out, ci, code = bytearray([0]), 0, 1   # out[ci] ← code of the current block
+    for b in data:
+        if b:
+            out.append(b)
+            code += 1
+        if b == 0 or code == 0xFF:         # block ends at a 0x00, or after 254 bytes
+            out[ci], ci, code = code, len(out), 1
+            out.append(0)
+    out[ci] = code
+    return bytes(out)
+
+
+def cobs_decode(enc):
+    out, i = bytearray(), 0
+    while i < len(enc):
+        code = enc[i]
+        out += enc[i+1:i+code]
+        i += code
+        if code != 0xFF and i < len(enc):
+            out.append(0)
+    return bytes(out)
+
+
+def ss12_write(cmd, data=b''):
+    body = bytes([ord(cmd), len(data) & 0xFF, len(data) >> 8]) + bytes(data)
+    target.write(bytearray(cobs_encode(body + bytes([ss_crc(body)])) + b'\x00'))
+
+
+def ss12_read(timeout=2.0):
+    raw, frames, t0 = bytearray(), [], time.time()
+    while time.time() - t0 < timeout:
+        raw += target.read(timeout=20).encode('latin-1')
+        while 0x00 in raw:                 # after COBS, 0x00 only marks the frame end
+            k = raw.index(0x00)
+            fr, raw = cobs_decode(raw[:k]), raw[k+1:]
+            n = fr[1] | fr[2] << 8
+            assert len(fr) == n + 4 and fr[-1] == ss_crc(fr[:-1]), f"bad frame {fr.hex()}"
+            frames.append((chr(fr[0]), fr[3:-1]))
+            if fr[0] == ord('e'):          # the ack is always the last frame of a reply
+                return frames
+    raise TimeoutError(frames)
+#+end_src
+
+
+* basic tests
+
+#+begin_src python :results output replace :exports both
+for c in ('v', 'w', 'x', 'y'):
+    ss12_write(c)
+    print(c, ss12_read())
+
+ss12_write('0', b'OChicken')
+print("0:", ss12_read())
+
+for op in (0, 1, 2, 7):
+    ss12_write('1', (41).to_bytes(4, 'big') + bytes([op]))
+    print(f"1 op={op}:", ss12_read())
+
+ss12_write('2')
+(_, r), _ = ss12_read()
+print("2:", int.from_bytes(r, 'big'), "cycles")
+
+msg = os.urandom(3000)
+ss12_write('3', msg)
+(_, r), ack = ss12_read()
+print("3 3000 B == hashlib.shake_256:", r == hashlib.shake_256(msg).digest(64), ack)
+
+msg = os.urandom(4096)
+ss12_write('E', msg)
+(_, r), ack = ss12_read()
+print("E 4096 B echo:", r == msg, ack)
+#+end_src
+
+#+RESULTS:
+#+begin_example
+v [('r', b'\x12'), ('e', b'\x00')]
+w [('r', b'vwxy0123EKS'), ('e', b'\x00')]
+x [('r', b'ss1p2.elf'), ('e', b'\x00')]
+y [('r', b'stm32f4'), ('e', b'\x00')]
+0: [('r', b'Hello OChicken'), ('e', b'\x00')]
+1 op=0: [('r', b'\x00\x00\x00*'), ('e', b'\x00')]
+1 op=1: [('r', b'\x00\x00\x00('), ('e', b'\x00')]
+1 op=2: [('r', b'\xff\xff\xff\xd7'), ('e', b'\x00')]
+1 op=7: [('e', b'\x01')]
+2: 9 cycles
+3 3000 B == hashlib.shake_256: True ('e', b'\x00')
+E 4096 B echo: True ('e', b'\x00')
+#+end_example
+
+Error paths: a flipped CRC byte → ='e'= 0x02, an unknown cmd → ='e'= 0x01, more than 4096 bytes → ='e'= 0x04.
+
+#+begin_src python :results output replace :exports both
+body = bytes([ord('0'), 5, 0]) + b'world'
+target.write(bytearray(cobs_encode(body + bytes([ss_crc(body) ^ 1])) + b'\x00'))
+print("bad crc:", ss12_read())
+
+ss12_write('Q')
+print("unknown cmd:", ss12_read())
+
+ss12_write('E', bytes(4097))
+print("too long:", ss12_read())
+#+end_src
+
+#+RESULTS:
+: bad crc: [('e', b'\x02')]
+: unknown cmd: [('e', b'\x01')]
+: too long: [('e', b'\x04')]
+
+** Detail
+
+#+begin_src python
+def ss12_read(timeout=2.0):
+    raw, frames, t0 = bytearray(), [], time.time()
+    while time.time() - t0 < timeout:
+        raw += target.read(timeout=20).encode('latin-1')
+        while 0x00 in raw:                 # after COBS, 0x00 only marks the frame end
+            k = raw.index(0x00)
+            fr, raw = cobs_decode(raw[:k]), raw[k+1:]
+            n = fr[1] | fr[2] << 8
+            print(fr, len(fr), n)
+            assert len(fr) == n + 4 and fr[-1] == ss_crc(fr[:-1]), f"bad frame {fr.hex()}"
+            frames.append((chr(fr[0]), fr[3:-1]))
+            print(frames)
+            if fr[0] == ord('e'):          # the ack is always the last frame of a reply
+                return frames
+    raise TimeoutError(frames)
+#+end_src
+
+#+begin_src python :results output replace :exports both
+ss12_write('0', b'OChicken')
+ss12_read()
+#+end_src
+
+#+RESULTS:
+: b'r\x0e\x00Hello OChicken\x0f' 18 14
+: [('r', b'Hello OChicken')]
+: b'e\x01\x00\x00x' 5 1
+: [('r', b'Hello OChicken'), ('e', b'\x00')]
+
+#+begin_src python :results output replace :exports both
+ss12_write('0', b'OChicken')
+raw, frames, t0 = bytearray(), [], time.time()
+raw += target.read(timeout=20).encode('latin-1')
+print(raw)
+#+end_src
+
+#+RESULTS:
+: bytearray(b'\x03r\x0e\x10Hello OChicken\x0f\x00\x03e\x01\x01\x02x\x00')
+
+#+begin_src python :results output replace :exports both
+while 0x00 in raw:                 # after COBS, 0x00 only marks the frame end
+    k = raw.index(0x00)
+    fr, raw = cobs_decode(raw[:k]), raw[k+1:]
+    n = fr[1] | fr[2] << 8
+    print(fr, len(fr), n)
+    assert len(fr) == n + 4 and fr[-1] == ss_crc(fr[:-1]), f"bad frame {fr.hex()}"
+    frames.append((chr(fr[0]), fr[3:-1]))
+    print(frames)
+print(fr[0])
+#+end_src
+
+#+RESULTS:
+: b'r\x0e\x00Hello OChicken\x0f' 18 14
+: [('r', b'Hello OChicken')]
+: b'e\x01\x00\x00x' 5 1
+: [('r', b'Hello OChicken'), ('e', b'\x00')]
+: 101
+
+
+* ML-DSA-44
+
+#+begin_src python
+CRYPTO_PUBLICKEYBYTES = 1312   # PQClean/crypto_sign/ml-dsa-44/clean/api.h
+CRYPTO_SECRETKEYBYTES = 2560
+CRYPTO_BYTES          = 2420
+#+end_src
+
+** keygen
+
+#+begin_src python :results output replace :exports both
+ss12_write('K')
+(_, pk), (_, sk), ack = ss12_read()
+print(ack, f"pk {len(pk)} B, sk {len(sk)} B")
+print(f"pk: {pk[:16].hex()}…")
+print(f"sk: {sk[:16].hex()}…")
+assert (len(pk), len(sk)) == (CRYPTO_PUBLICKEYBYTES, CRYPTO_SECRETKEYBYTES)
+#+end_src
+
+#+RESULTS:
+: ('e', b'\x00') pk 1312 B, sk 2560 B
+: pk: 49bfd560297f5c22edeffd1d24ee7f08…
+: sk: 49bfd560297f5c22edeffd1d24ee7f08…
+
+pk and sk start with the same bytes: both begin with the public seed ρ.
+
+
+** sign
+
+#+begin_src python :results output replace :exports both
+for msg in (b"hello", os.urandom(1536)):
+    t0 = time.time()
+    ss12_write('S', sk + msg)
+    (_, sig), ack = ss12_read()
+    t1 = time.time()
+    print(f"dauert {t1-t0}")
+    print(ack, f"msg {len(msg)} B → sig {len(sig)} B, sig: {sig[:16].hex()}…")
+    assert len(sig) == CRYPTO_BYTES
+
+ss12_write('S', sk[:100])
+print("data shorter than sk:", ss12_read())
+#+end_src
+
+#+RESULTS:
+: dauert 0.39543747901916504
+: ('e', b'\x00') msg 5 B → sig 2420 B, sig: fa752411fc09dbceca87d74dc20ff3cc…
+: dauert 0.42954516410827637
+: ('e', b'\x00') msg 1536 B → sig 2420 B, sig: ff37c98d44270bcf1412fb90a5fa6089…
+: data shorter than sk: [('e', b'\x04')]
+
+The firmware uses PQClean's =notrandombytes.c= (deterministic), so =K= gives the same key pair after every reset.

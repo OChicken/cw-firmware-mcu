@@ -11,9 +11,9 @@
          "STM32F071RBTX"
          "PQCLEAN_NAMESPACE=PQCLEAN_HQC128_CLEAN"))
      (flycheck-clang-include-path
-      . ("/home/OChicken/arm/CMSIS_6/CMSIS/Core/Include/"
-         "/home/OChicken/arm/cmsis-device-f3/Include/"
-         "/home/OChicken/arm/cmsis-device-f4/Include/"
+      . ("/home/OChicken/sca/cw-firmware-mcu/CMSIS_6/CMSIS/Core/Include/"
+         "/home/OChicken/sca/cw-firmware-mcu/cmsis-device-f3/Include/"
+         "/home/OChicken/sca/cw-firmware-mcu/cmsis-device-f4/Include/"
          "/home/OChicken/sca/cw-firmware-mcu/hal/"
          "/home/OChicken/sca/cw-firmware-mcu/hal/driver/stm32f3/Inc/"
          "/home/OChicken/sca/cw-firmware-mcu/hal/driver/stm32f4/Inc/"
@@ -27,5 +27,6 @@
          "/home/OChicken/sca/cw-firmware-mcu/simpleserial/"
          "/home/OChicken/sca/cw-firmware-mcu/tracewhisperer/"
 	 "/home/OChicken/sca/cw-firmware-mcu/tracewhisperer/"
-	 "/home/OChicken/sca/cw-firmware-mcu/demo/PQClean/common/"
-         "/home/OChicken/sca/cw-firmware-mcu/demo/PQClean/crypto_kem/hqc-128/clean/")))))
+	 "PQClean/common/"
+	 "PQClean/crypto_sign/ml-dsa-44/clean/"
+         "PQClean/crypto_kem/hqc-128/clean/")))))

@@ -1,0 +1,239 @@
+#+TITLE: SimpleSerial 1.0 board test
+#+PROPERTY: header-args:python  :session Python/ss1p0
+#+PROPERTY: header-args:python+ :results silent
+
+Firmware: [[file:ss1p0.c][ss1p0.c]]. One ASCII line per request, =<cmd><data as hex>\n=, at most =MAX_SS_LEN= = 4096 data bytes. The callback prints its reply with =printf()=, of any length, and the firmware closes it with =zXX\n=, =XX= = the callback's return value.
+
+| cmd | data                    | reply                                               |
+|-----+-------------------------+-----------------------------------------------------|
+| =v=   | ---                     | =1.0=                                                 |
+| =w=   | ---                     | the command chars                                   |
+| =x=   | ---                     | ELF name                                            |
+| =y=   | ---                     | board name                                          |
+| =0=   | name (ASCII)            | =Hello <name>=                                        |
+| =1=   | ≤ 4 bytes, big-end      | the int                                             |
+| =2=   | ---                     | =Cycles: N=                                           |
+| =k=   | Falcon f, 512 bytes     | first 64 bytes, last 64 bytes (hex)                 |
+| =4=   | 128 bytes               | SHAKE256, 64 bytes (hex)                            |
+| =K=   | ---                     | ML-DSA-44 pk (1312 B), sk (2560 B), 1 hex line each |
+| =S=   | sk ∥ msg, msg ≤ 1536 B | ML-DSA-44 sig (2420 B), 1 hex line                  |
+
+=K= and =S= exercise long printouts: up to 5120 hex chars on one line. =S= returns =z01= if the data is shorter than sk, =z02= if signing fails.
+
+
+* Common
+
+#+begin_src python
+import os
+import time
+import hashlib
+import chipwhisperer as cw
+from datetime import datetime
+import subprocess
+from setup_generic import hardware_setup, clkgen_freq_setup, scope_reset
+from setup_generic import input2hex
+
+TARGET = 'stm32f4'
+SS_VER = 'SS_VER_1_0'
+TESTFILE = 'ss1p0'
+
+MCU_FREQ = 25_000_000
+#+end_src
+
+The following "program the target with the test file" is expected to be executed only once, until you change another test file.
+
+#+begin_src python
+subprocess.run(["make", f"TARGET={TARGET}", f"SS_VER={SS_VER}",
+                f"TESTFILE={TESTFILE}", "build", "-B"])
+#+end_src
+
+#+begin_src python
+PROGRAM = True
+scope, target = hardware_setup(f"build-{TARGET}/{TESTFILE}.hex", TARGET, SS_VER, PROGRAM)
+#+end_src
+
+#+begin_src python
+target.flush()
+scope_reset(scope, TARGET)
+clkgen_freq_setup(scope, target, MCU_FREQ)
+#+end_src
+
+#+begin_src python
+def do_test(cmd, eingabe, chunk=0xffff):
+    t0 = time.time()
+    target.write(cmd + input2hex(eingabe) + '\n')
+    data = ''
+    it = 0
+    while 'z00\n' not in data:
+        it += 1
+        data = target.read(num_char=chunk)
+        if data:
+            print(data[:-1])
+    print("How many times to call target.read()?:", it)
+    t1 = time.time()
+    print(f"dauert {t1-t0}")
+#+end_src
+
+=ss_run= sends one request and collects =target.read= until the closing =zXX= line; it returns the reply lines, the status and the number of =target.read()= calls:
+
+#+begin_src python
+def ss_run(cmd, data=b'', timeout=30):
+    target.write(cmd + data.hex() + '\n')
+    buf, it, t0 = '', 0, time.time()
+    while not buf.rstrip('\n').split('\n')[-1].startswith('z'):
+        buf += target.read(num_char=0xffff)
+        it += 1
+        if time.time() - t0 > timeout:
+            raise TimeoutError(buf[-200:])
+    *lines, z = buf.strip().split('\n')
+    return lines, z, it
+#+end_src
+
+
+* basic info
+
+#+begin_src python :results output replace :exports both
+for c in ('v', 'w', 'x', 'y'):
+    lines, z, _ = ss_run(c)
+    print(c, lines, z)
+#+end_src
+
+#+RESULTS:
+: v ['1.0'] z00
+: w ['vwxy012k4KS'] z00
+: x ['ss1p0.elf'] z00
+: y ['stm32f4'] z00
+
+
+* test_str
+
+** short str
+
+#+begin_src python :results output replace :exports both
+do_test('0', "OChicken")
+#+end_src
+
+#+RESULTS:
+: Hello OChicken
+: z00
+: How many times to call target.read()?: 1
+: dauert 0.3513469696044922
+
+
+** long str
+
+#+begin_src python :results output replace :exports both
+text = "." * 2000
+(line,), z, it = ss_run('0', text.encode())
+print(line == "Hello " + text, z, f"({len(line)} chars, {it} target.read() calls)")
+#+end_src
+
+#+RESULTS:
+: True z00 (2006 chars, 1 target.read() calls)
+
+
+* test_num
+
+#+begin_src python :results output replace :exports both
+do_test('1', -12)
+#+end_src
+
+#+RESULTS:
+: -12
+: z00
+: How many times to call target.read()?: 1
+: dauert 0.3542900085449219
+
+
+* test_cycle
+
+#+begin_src python :results output replace :exports both
+do_test('2', "")
+#+end_src
+
+#+RESULTS:
+: Cycles: 9
+: z00
+: How many times to call target.read()?: 1
+: dauert 0.34207916259765625
+
+
+* transit_sk_f
+
+#+begin_src python :results output replace :exports both
+key = [(i * 7) % 23 - 11 for i in range(512)]   # stand-in for a Falcon f, coefficients in [−11, 11]
+lines, z, _ = ss_run('k', bytes.fromhex(input2hex(key)))
+print("first 64:", lines[0] == input2hex(key[:64]))
+print("last  64:", lines[1] == input2hex(key[-64:]), z)
+#+end_src
+
+#+RESULTS:
+: first 64: True
+: last  64: True z00
+
+
+* shake256
+
+#+begin_src python :results output replace :exports both
+pt = os.urandom(128)
+(line,), z, _ = ss_run('4', pt)
+print(line)
+print(line == hashlib.shake_256(pt).hexdigest(64), z)
+#+end_src
+
+#+RESULTS:
+: 93236cc365e509d34023ed9f26461190540ddabc3df5c337ad318b0f0985e65dbfa2c53e911c8ebb16d2a398b2afe115f89fd57448559ccdd5ee21e42fcc6407
+: True z00
+
+
+* ML-DSA-44
+
+#+begin_src python
+CRYPTO_PUBLICKEYBYTES = 1312   # PQClean/crypto_sign/ml-dsa-44/clean/api.h
+CRYPTO_SECRETKEYBYTES = 2560
+CRYPTO_BYTES          = 2420
+#+end_src
+
+** keygen
+
+#+begin_src python :results output replace :exports both
+(pk_hex, sk_hex), z, it = ss_run('K')
+pk, sk = bytes.fromhex(pk_hex), bytes.fromhex(sk_hex)
+print(z, f"pk {len(pk)} B, sk {len(sk)} B, {it} target.read() calls")
+print(f"pk: {pk[:16].hex()}…")
+print(f"sk: {sk[:16].hex()}…")
+assert (len(pk), len(sk)) == (CRYPTO_PUBLICKEYBYTES, CRYPTO_SECRETKEYBYTES)
+#+end_src
+
+#+RESULTS:
+: z00 pk 1312 B, sk 2560 B, 3 target.read() calls
+: pk: e1aed9fe3c2cb570d1825108123c3639…
+: sk: e1aed9fe3c2cb570d1825108123c3639…
+
+pk and sk start with the same bytes: both begin with the public seed ρ.
+
+
+** sign
+
+#+begin_src python :results output replace :exports both
+for msg in (b"hello", os.urandom(1536)):
+    t0 = time.time()
+    (sig_hex,), z, it = ss_run('S', sk + msg)
+    t1 = time.time()
+    print(f"dauert {t1-t0}")
+    sig = bytes.fromhex(sig_hex)
+    print(z, f"msg {len(msg)} B → sig {len(sig)} B, {it} target.read() calls, sig: {sig[:16].hex()}…")
+    assert len(sig) == CRYPTO_BYTES
+
+_, z, _ = ss_run('S', sk[:100])
+print("data shorter than sk:", z)
+#+end_src
+
+#+RESULTS:
+: dauert 1.5158815383911133
+: z00 msg 5 B → sig 2420 B, 3 target.read() calls, sig: f8112f6b6064b0ce11d49fa29b9445a6…
+: dauert 1.7488110065460205
+: z00 msg 1536 B → sig 2420 B, 3 target.read() calls, sig: 1ecd862098fd692aa64188be3b302758…
+: data shorter than sk: z01
+
+The firmware uses PQClean's =notrandombytes.c= (deterministic), so =K= gives the same key pair after every reset.
