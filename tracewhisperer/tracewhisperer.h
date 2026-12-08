@@ -26,7 +26,7 @@ uint8_t set_pcsample_params(uint8_t* x, uint8_t len);
    Used in 'info' */
 uint8_t info(uint8_t* x, uint8_t len);
 
-#elif SS_VER==SS_VER_1_0
+#elif SS_VER==SS_VER_1_0 || SS_VER==SS_VER_1_2
 /* simpleserial_addcmd('s', setreg);
    Used in '_set' */
 uint8_t setreg(uint8_t* x, uint32_t len);

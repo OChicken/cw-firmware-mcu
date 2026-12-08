@@ -22,13 +22,7 @@ static int num_commands = 0;
 typedef struct ss_cmd
 {
 	char c;
-#if SS_VER == SS_VER_1_0 || SS_VER == SS_VER_1_2
 	uint8_t (*fp)(uint8_t*, uint32_t);
-#elif SS_VER == SS_VER_2_1
-	uint8_t (*fp)(uint8_t, uint8_t *, uint32_t);
-#else
-#error ("SS_VER not defined or unsupported version! Close.")
-#endif
 } ss_cmd;
 static ss_cmd commands[MAX_SS_CMDS] INCCMRAM;
 
@@ -42,13 +36,7 @@ void simpleserial_init()
 	simpleserial_addcmd('y', &ss_get_board);
 }
 
-#if SS_VER == SS_VER_1_0 || SS_VER == SS_VER_1_2
 int simpleserial_addcmd(char c, uint8_t (*fp)(uint8_t*, uint32_t))
-#elif SS_VER == SS_VER_2_1
-int simpleserial_addcmd(char c, uint8_t (*fp)(uint8_t, uint8_t*, uint32_t))
-#else
-#error ("SS_VER not defined or unsupported version! Close.")
-#endif
 {
 	if(num_commands >= MAX_SS_CMDS)
 		return 1;
@@ -60,186 +48,21 @@ int simpleserial_addcmd(char c, uint8_t (*fp)(uint8_t, uint8_t*, uint32_t))
 	return 0;
 }
 
-uint8_t ss_crc(uint8_t *buf, uint32_t len)
-{
-	unsigned int k = 0;
-	uint8_t crc = 0x00;
-	while (len--) {
-		crc ^= *buf++;
-		for (k = 0; k < 8; k++)
-			crc = crc & 0x80 ? (crc << 1) ^ CW_CRC: crc << 1;
-	}
-	return crc;
-}
-
-// [B_STUFF, CMD, SCMD, LEN, B_STUFF, DATA..., CRC, TERM]
-
 
 
-#if SS_VER == SS_VER_2_1
-
-#define FRAME_BYTE 0x00
-
-uint8_t check_version(uint8_t scmd, uint8_t *x, uint32_t len)
-{
-	uint8_t ver = SS_VER;
-	simpleserial_put('r', 1, &ver);
-	return SS_ERR_OK;
-}
-
-uint8_t ss_get_commands(uint8_t scmd, uint8_t *x, uint32_t len)
-{
-	uint8_t cmd_chars[MAX_SS_CMDS];
-	for (uint8_t i = 0; i < (num_commands & 0xFF); i++)
-		cmd_chars[i] = commands[i].c;
-	simpleserial_put('r', num_commands & 0xFF, (void *)cmd_chars);
-	return SS_ERR_OK;
-
-}
-
-uint8_t ss_get_executable(uint8_t scmd, uint8_t* x, uint32_t len)
-{
-	(void) scmd;
-	(void) len;
-	(void) x;
-	const char* elf = hal_executable_name();
-	len = strlen(elf);
-	memcpy(x, elf, len);
-	simpleserial_put('r', len, x);
-	return 0;
-}
-
-uint8_t ss_get_board(uint8_t scmd, uint8_t* x, uint32_t len)
-{
-	(void) scmd;
-	(void) len;
-	(void) x;
-	const char* board = hal_board_name();
-	len = strlen(board);
-	memcpy(x, board, len);
-	simpleserial_put('r', len, x);
-	return 0;
-}
-
-uint8_t stuff_data(uint8_t *buf, uint8_t len)
-{
-	uint8_t i = 1;
-	uint8_t last = 0;
-	for (; i < len; i++) {
-		if (buf[i] == FRAME_BYTE) {
-			buf[last] = i - last;
-			last = i;
-		}
-	}
-	return 0x00;
-}
-
-uint8_t unstuff_data(uint8_t *buf, uint8_t len)
-{
-	uint8_t next = buf[0];
-	buf[0] = 0x00;
-	//len -= 1;
-	uint8_t tmp = next;
-	while ((next < len) && tmp != 0) {
-		tmp = buf[next];
-		buf[next] = FRAME_BYTE;
-		next += tmp;
-	}
-	return next;
-}
-
-void simpleserial_get(void)
-{
-	uint8_t data_buf[MAX_SS_LEN];
-	uint8_t err = 0;
-
-	for (int i = 0; i < 4; i++) {
-		data_buf[i] = getch(); //PTR, cmd, scmd, len
-		if (data_buf[i] == FRAME_BYTE) {
-			err = SS_ERR_FRAME_BYTE;
-			goto ERROR;
-		}
-	}
-	uint8_t next_frame = unstuff_data(data_buf, 4);
-
-	// check for valid command
-	uint8_t c = 0;
-	for(c = 0; c < num_commands; c++)
-	{
-		if(commands[c].c == data_buf[1])
-			break;
-	}
-
-	if (c == num_commands) {
-		err = SS_ERR_CMD;
-		goto ERROR;
-	}
-
-	//check that next frame not beyond end of message
-	// account for cmd, scmd, len, data, crc, end of frame
-	if ((data_buf[3] + 5) < next_frame) {
-		err = SS_ERR_LEN;
-		goto ERROR;
-	}
-
-	// read in data
-	// eq to len + crc + frame end
-	int i = 4;
-	for (; i < data_buf[3] + 5; i++) {
-		data_buf[i] = getch();
-		if (data_buf[i] == FRAME_BYTE) {
-			err = SS_ERR_FRAME_BYTE;
-			goto ERROR;
-		}
-	}
-
-	//check that final byte is the FRAME_BYTE
-	data_buf[i] = getch();
-	if (data_buf[i] != FRAME_BYTE) {
-		err = SS_ERR_LEN;
-		goto ERROR;
-	}
-
-	//fully unstuff data now
-	unstuff_data(data_buf + next_frame, i - next_frame + 1);
-
-	//calc crc excluding original frame offset and frame end and crc
-	uint8_t crc = ss_crc(data_buf+1, i-2);
-	if (crc != data_buf[i-1]) {
-		err = SS_ERR_CRC;
-		goto ERROR;
-	}
-
-	err = commands[c].fp(data_buf[2], data_buf+4, data_buf[3]);
-
-ERROR:
-	simpleserial_put('e', 0x01, &err);
-	return;
-}
-
-void simpleserial_put(char c, uint32_t len, uint8_t* output)
-{
-    if (!output) return;
-	uint8_t data_buf[MAX_SS_LEN];
-	data_buf[0] = 0x00;
-	data_buf[1] = c;
-	data_buf[2] = len;
-	int i = 0;
-	for (; i < len; i++) {
-		data_buf[i + 3] = output[i];
-	}
-	data_buf[i + 3] = ss_crc(data_buf+1, len+2);
-	data_buf[i + 4] = 0x00;
-	stuff_data(data_buf, i + 5);
-	for (int i = 0; i < len + 5; i++) {
-		putch(data_buf[i]);
-	}
-}
-
-#endif
-
-
-
+/*
+ * SimpleSerial 1.0: ASCII-hex lines, callbacks f(x, len).
+ *
+ *   request = cmd | hex(data[len]) \n         e.g. "p00112233\n" → x = 00 11 22 33, len = 4
+ *   ack     = 'z' | hex(ret) \n               ret = the callback's return value
+ *
+ * One line per request, read with fgets() into line_buf; len = (line length
+ * − 1) / 2, up to MAX_SS_LEN bytes. No CRC and no length field: the line end
+ * is the only framing. An unknown cmd or a non-hex character drops the line
+ * without any reply. Replies are plain text: the callback printf()s whatever
+ * it wants before the 'z' ack. Built-ins 'v', 'w', 'x', 'y' print one line
+ * each ("1.0", the command chars, the ELF name, the board name).
+ */
 #if SS_VER == SS_VER_1_0
 
 /* '0'..'9', 'A'..'F', 'a'..'f' → 0..15, anything else → -1 */
@@ -392,6 +215,18 @@ uint8_t ss_get_board(uint8_t *x, uint32_t len)
 	const char *board = hal_board_name();
 	simpleserial_put('r', strlen(board), (uint8_t *)board);
 	return SS_ERR_OK;
+}
+
+static uint8_t ss_crc(uint8_t *buf, uint32_t len)
+{
+	unsigned int k = 0;
+	uint8_t crc = 0x00;
+	while (len--) {
+		crc ^= *buf++;
+		for (k = 0; k < 8; k++)
+			crc = crc & 0x80 ? (crc << 1) ^ CW_CRC: crc << 1;
+	}
+	return crc;
 }
 
 /* In-place COBS decode of buf[0 .. len-1] (no trailing 00). Returns the

@@ -62,11 +62,15 @@ void init_uart(void)
 	__HAL_RCC_USART1_CLK_ENABLE();
 	__HAL_RCC_USART1_CONFIG(RCC_USART1CLKSOURCE_SYSCLK);
 	UartHandle.Instance        = USART1;
-  #if SS_VER==SS_VER_2_0
-  UartHandle.Init.BaudRate   = 230400;
-  #else
-  UartHandle.Init.BaudRate   = 38400;
-  #endif
+#if SS_VER==SS_VER_1_0
+#pragma message "Using 38400 baud rate for SS_VER_1_0"
+	UartHandle.Init.BaudRate   = 38400;
+#elif SS_VER==SS_VER_1_2
+#pragma message "Using 230400 baud rate for SS_VER_1_2"
+	UartHandle.Init.BaudRate   = 230400;
+#else
+#error ("SS_VER not defined or unsupported version! Close.")
+#endif
 	UartHandle.Init.WordLength = UART_WORDLENGTH_8B;
 	UartHandle.Init.StopBits   = UART_STOPBITS_1;
 	UartHandle.Init.Parity     = UART_PARITY_NONE;

@@ -13,17 +13,7 @@ from pathlib import Path
 
 def target_set(scope, SS_VER):
     """Set target according to SS version (SS_VER)."""
-    try:
-        if SS_VER in ("SS_VER_2_1", "SS_VER_1_2"):
-            # 1.2 only uses target.write/read; SimpleSerial2 for its 230400 baud
-            target_type = cw.targets.SimpleSerial2
-        elif SS_VER == "SS_VER_2_0":
-            raise OSError("SS_VER_2_0 is deprecated. Use SS_VER_2_1")
-        else:
-            target_type = cw.targets.SimpleSerial
-    except Exception:
-        SS_VER = "SS_VER_1_0"
-        target_type = cw.targets.SimpleSerial
+    target_type = cw.targets.SimpleSerial
     try:
         target = cw.target(scope, target_type)
     except Exception:
@@ -33,6 +23,8 @@ def target_set(scope, SS_VER):
               "knowing. Ignore errors above this line.")
         scope = cw.scope()
         target = cw.target(scope, target_type)
+    if SS_VER == "SS_VER_1_2":
+        target.baud = 230400
     print("INFO: Found ChipWhisperer 😍")
     return target
 

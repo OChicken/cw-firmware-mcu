@@ -29,12 +29,15 @@ void												init_uart0
 	 * Baudrate select = (1/(16*(((I/O clock frequency)/Baudrate)-1)
 	 *                 = 12
 	 */
-	#if SS_VER==SS_VER_2_1
-	USART_Baudrate_Set(&USART, 1, 0);
-	#else
+#if SS_VER==SS_VER_1_0
+#pragma message "Using 38400 baud rate for SS_VER_1_0"
 	USART_Baudrate_Set(&USART, 11, 0);
-	#endif
-
+#elif SS_VER==SS_VER_1_2
+#pragma message "Using 230400 baud rate for SS_VER_1_2"
+	USART_Baudrate_Set(&USART, 1, 0);
+#else
+#error ("SS_VER not defined or unsupported version! Close.")
+#endif
 	/* Enable both RX and TX. */
 	USART_Rx_Enable(&USART);
 	USART_Tx_Enable(&USART);
@@ -48,10 +51,10 @@ unsigned char									input_ch_w_timeout_0
    {
    unsigned int				timeout_counter = 0;
 
-   
+
    //check if a byte has been recieved or if the timeout has been excedded
    while (timeout_counter != timeout)
-		{	
+		{
 		if (USART_IsRXComplete(&USART))
 			{
 			*data = USART_GetChar(&USART);
@@ -59,10 +62,10 @@ unsigned char									input_ch_w_timeout_0
 			}
 		timeout_counter++;
 		}
-		
+
 	return TIMEOUT;
 	}
-		
+
 char												input_ch_0
 	(
    void
@@ -71,11 +74,11 @@ char												input_ch_0
    //check if a byte has been recieved or if the timeout has been excedded
    while (!USART_IsRXComplete(&USART))
 		{
-		continue;		
-		}		
+		continue;
+		}
 	return USART_GetChar(&USART);;
 	}
-	
+
 void												output_ch_0
 	(
 	char							data
