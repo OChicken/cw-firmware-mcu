@@ -13,8 +13,11 @@ static int num_commands = 0;
 
 #define MAX_SS_LEN 4096
 
-//#define SS_VER_1_0 0
-//#define SS_VER_2_0 2
+#if defined(STM32F4)
+#define INCCMRAM __attribute__((section(".ccmram")))
+#else
+#define INCCMRAM
+#endif
 
 typedef struct ss_cmd
 {
@@ -27,7 +30,7 @@ typedef struct ss_cmd
 #error ("SS_VER not defined or unsupported version! Close.")
 #endif
 } ss_cmd;
-static ss_cmd commands[MAX_SS_CMDS];
+static ss_cmd commands[MAX_SS_CMDS] INCCMRAM;
 
 // Set up the SimpleSerial module by preparing internal commands
 // This just adds the "v" command for now...
@@ -309,7 +312,7 @@ void simpleserial_get(void)
 	/* Remove trailing newline/carriage return */
 	size_t line_len = strlen(line_buf);
 	while (line_len > 0 && (line_buf[line_len-1] == '\n' ||
-	                         line_buf[line_len-1] == '\r'))
+	                        line_buf[line_len-1] == '\r'))
 		line_buf[--line_len] = '\0';
 
 	/* Check if we got at least the command character */
@@ -345,7 +348,6 @@ void simpleserial_get(void)
 
 
 
-#if SS_VER == SS_VER_1_2
 /*
  * SimpleSerial 1.2: binary frames with CRC, 1.x-style callbacks f(x, len).
  *
@@ -356,6 +358,7 @@ void simpleserial_get(void)
  * any number of reply frames (simpleserial_put), then always an 'e' frame
  * carrying one ss_err_cmd byte.
  */
+#if SS_VER == SS_VER_1_2
 
 uint8_t check_version(uint8_t *x, uint32_t len)
 {
@@ -429,7 +432,8 @@ static void cobs_send(const uint8_t *p, uint32_t n)
 		uint8_t b = *p++;
 		cobs.crc ^= b;
 		for (int k = 0; k < 8; k++)
-			cobs.crc = cobs.crc & 0x80 ? (cobs.crc << 1) ^ CW_CRC : cobs.crc << 1;
+			cobs.crc = cobs.crc & 0x80 ?
+				(cobs.crc << 1) ^ CW_CRC : cobs.crc << 1;
 		if (b != SS_FRAME_BYTE)
 			cobs.buf[cobs.buf[0]++] = b;
 		if (b == SS_FRAME_BYTE || cobs.buf[0] == 0xFF)
@@ -444,8 +448,7 @@ void simpleserial_put(char c, uint32_t len, uint8_t *output)
 	cobs.crc = 0;
 	cobs_send(head, sizeof(head));
 	cobs_send(output, len);
-	uint8_t crc = cobs.crc;
-	cobs_send(&crc, 1);
+	cobs_send(&cobs.crc, 1);
 	cobs_flush();
 	putch(SS_FRAME_BYTE);
 }
@@ -453,7 +456,7 @@ void simpleserial_put(char c, uint32_t len, uint8_t *output)
 void simpleserial_get(void)
 {
 	/* encoded frame: 3 header + data + 1 crc, plus one COBS code per 254 bytes */
-	static uint8_t buf[MAX_SS_LEN + 4 + (MAX_SS_LEN + 4) / 254 + 1];
+	static uint8_t buf[MAX_SS_LEN + 4 + (MAX_SS_LEN + 4) / 254 + 1] INCCMRAM;
 	uint32_t n = 0, len;
 	uint8_t err = SS_ERR_OK, b;
 	int c;

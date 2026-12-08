@@ -440,7 +440,7 @@ subprocess.run(["make", f"TARGET={TARGET}", f"SS_VER={SS_VER}",
 #+end_src
 
 #+begin_src python
-PROGRAM = False
+PROGRAM = True
 scope, target = hardware_setup(f"build-{TARGET}/{TESTFILE}.hex", TARGET, SS_VER, PROGRAM)
 #+end_src
 
@@ -509,21 +509,21 @@ for c in ('v', 'w', 'x', 'y'):
     ss12_write(c)
     print(ss12_read())
 
-ss12_write('h', b'world')
-print("h:", ss12_read())
+ss12_write('0', b'world')
+print("0:", ss12_read())
 
 for op in (0, 1, 2, 7):
-    ss12_write('n', (41).to_bytes(4, 'big') + bytes([op]))
-    print(f"n op={op}:", ss12_read())
+    ss12_write('1', (41).to_bytes(4, 'big') + bytes([op]))
+    print(f"1 op={op}:", ss12_read())
 
-ss12_write('c')
+ss12_write('2')
 (_, r), _ = ss12_read()
-print("c:", int.from_bytes(r, 'big'), "cycles")
+print("2:", int.from_bytes(r, 'big'), "cycles")
 
 msg = os.urandom(3000)
-ss12_write('s', msg)
+ss12_write('3', msg)
 (_, r), ack = ss12_read()
-print("s 3000 B == hashlib.shake_256:", r == hashlib.shake_256(msg).digest(64), ack)
+print("3 3000 B == hashlib.shake_256:", r == hashlib.shake_256(msg).digest(64), ack)
 
 msg = os.urandom(4096)
 ss12_write('E', msg)
@@ -534,23 +534,23 @@ print("E 4096 B echo:", r == msg, ack)
 #+RESULTS:
 #+begin_example
 [('r', b'\x12'), ('e', b'\x00')]
-[('r', b'vwxyhncsE'), ('e', b'\x00')]
+[('r', b'vwxy0123E'), ('e', b'\x00')]
 [('r', b'ss1p2.elf'), ('e', b'\x00')]
 [('r', b'stm32f4'), ('e', b'\x00')]
-h: [('r', b'Hello world'), ('e', b'\x00')]
-n op=0: [('r', b'\x00\x00\x00*'), ('e', b'\x00')]
-n op=1: [('r', b'\x00\x00\x00('), ('e', b'\x00')]
-n op=2: [('r', b'\xff\xff\xff\xd7'), ('e', b'\x00')]
-n op=7: [('e', b'\x01')]
-c: 9 cycles
-s 3000 B == hashlib.shake_256: True ('e', b'\x00')
+0: [('r', b'Hello world'), ('e', b'\x00')]
+1 op=0: [('r', b'\x00\x00\x00*'), ('e', b'\x00')]
+1 op=1: [('r', b'\x00\x00\x00('), ('e', b'\x00')]
+1 op=2: [('r', b'\xff\xff\xff\xd7'), ('e', b'\x00')]
+1 op=7: [('e', b'\x01')]
+2: 9 cycles
+3 3000 B == hashlib.shake_256: True ('e', b'\x00')
 E 4096 B echo: True ('e', b'\x00')
 #+end_example
 
 Error paths: a flipped CRC byte → ='e'= 0x02, an unknown cmd → ='e'= 0x01, more than 4096 bytes → ='e'= 0x04.
 
 #+begin_src python :results output replace :exports both
-body = bytes([ord('h'), 5, 0]) + b'world'
+body = bytes([ord('0'), 5, 0]) + b'world'
 target.write(bytearray(cobs_encode(body + bytes([ss_crc(body) ^ 1])) + b'\x00'))
 print("bad crc:", ss12_read())
 

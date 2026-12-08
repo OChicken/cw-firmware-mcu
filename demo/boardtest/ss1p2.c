@@ -107,10 +107,10 @@ int main(void)
 	trigger_setup();
 
 	simpleserial_init();  /* adds 'v', 'w', 'x', 'y' */
-	simpleserial_addcmd('h', test_str);
-	simpleserial_addcmd('n', test_num);
-	simpleserial_addcmd('c', test_cycle);
-	simpleserial_addcmd('s', test_shake256);
+	simpleserial_addcmd('0', test_str);
+	simpleserial_addcmd('1', test_num);
+	simpleserial_addcmd('2', test_cycle);
+	simpleserial_addcmd('3', test_shake256);
 	simpleserial_addcmd('E', test_echo);
 
 	while (1)
