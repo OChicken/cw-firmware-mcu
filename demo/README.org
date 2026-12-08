@@ -392,6 +392,181 @@ for c in ('v', 'w', 'x', 'y'):
 : [('r', b'stm32f4'), ('e', b'\x00')]
 
 
+** SimpleSerial 1.2
+
+Firmware: [[file:boardtest/ss1p2.c][boardtest/ss1p2.c]]. SS 1.2 is my own variant: binary frames with CRC like SS 2.1, but the callbacks keep the 1.x signature =uint8_t f(uint8_t *x, uint32_t len)= (no =scmd=), and the length field is 2 bytes (little-endian), so one frame carries up to =MAX_SS_LEN= = 4096 bytes. Same layout in both directions, standard COBS (254-byte blocks), 230400 baud:
+
+#+begin_example
+frame = COBS(cmd | lenL | lenH | data[len] | crc) 00        crc = CRC-8, poly 0x4D, over cmd … data
+host → target: one frame
+target → host: any number of reply frames, then always ['e', 1, 0, err]
+#+end_example
+
+| cmd | data                                                   | reply ='r'=                  |
+|-----+--------------------------------------------------------+----------------------------|
+| =v=   | ---                                                    | 1 byte, =SS_VER= = 0x12      |
+| =w=   | ---                                                    | the command chars          |
+| =x=   | ---                                                    | ELF name                   |
+| =y=   | ---                                                    | board name                 |
+| =h=   | name (ASCII)                                           | ="Hello <name>"=             |
+| =n=   | 4 bytes n (big-end) + 1 byte op: 0: n+1, 1: n−1, 2: −n | 4 bytes, big-end           |
+| =c=   | ---                                                    | 4 bytes, cycles (big-end)  |
+| =s=   | 0 … 4096 bytes                                         | 64 bytes, SHAKE256 of data |
+| =E=   | 0 … 4096 bytes                                         | the same bytes (echo)      |
+
+=err= of the ='e'= frame: 0x00 OK, 0x01 unknown cmd / op, 0x02 CRC, 0x04 length (or malformed COBS).
+
+CW's =SimpleSerial2= helpers (=simpleserial_write=, =send_cmd=, …) do *not* speak 1.2 (1-byte length, =scmd=). =hardware_setup= still picks =cw.targets.SimpleSerial2= for =SS_VER_1_2=, only for its 230400 baud; all traffic goes through =target.write= / =target.read=.
+
+#+begin_src python
+import os
+os.chdir("../boardtest")
+import time
+import hashlib
+import chipwhisperer as cw
+import subprocess
+from setup_generic import hardware_setup, clkgen_freq_setup, scope_reset
+
+TARGET = 'stm32f4'
+SS_VER = 'SS_VER_1_2'
+TESTFILE = 'ss1p2'
+
+MCU_FREQ = 25_000_000
+#+end_src
+
+#+begin_src python
+subprocess.run(["make", f"TARGET={TARGET}", f"SS_VER={SS_VER}",
+                f"TESTFILE={TESTFILE}", "build", "-B"])
+#+end_src
+
+#+begin_src python
+PROGRAM = False
+scope, target = hardware_setup(f"build-{TARGET}/{TESTFILE}.hex", TARGET, SS_VER, PROGRAM)
+#+end_src
+
+#+begin_src python
+target.flush()
+scope_reset(scope, TARGET)
+clkgen_freq_setup(scope, target, MCU_FREQ)
+#+end_src
+
+#+begin_src python
+def ss_crc(buf):
+    crc = 0
+    for b in buf:
+        crc ^= b
+        for _ in range(8):
+            crc = ((crc << 1) ^ 0x4D) & 0xFF if crc & 0x80 else (crc << 1) & 0xFF
+    return crc
+
+
+def cobs_encode(data):
+    out, ci, code = bytearray([0]), 0, 1   # out[ci] ← code of the current block
+    for b in data:
+        if b:
+            out.append(b)
+            code += 1
+        if b == 0 or code == 0xFF:         # block ends at a 0x00, or after 254 bytes
+            out[ci], ci, code = code, len(out), 1
+            out.append(0)
+    out[ci] = code
+    return bytes(out)
+
+
+def cobs_decode(enc):
+    out, i = bytearray(), 0
+    while i < len(enc):
+        code = enc[i]
+        out += enc[i+1:i+code]
+        i += code
+        if code != 0xFF and i < len(enc):
+            out.append(0)
+    return bytes(out)
+
+
+def ss12_write(cmd, data=b''):
+    body = bytes([ord(cmd), len(data) & 0xFF, len(data) >> 8]) + bytes(data)
+    target.write(bytearray(cobs_encode(body + bytes([ss_crc(body)])) + b'\x00'))
+
+
+def ss12_read(timeout=2.0):
+    raw, frames, t0 = bytearray(), [], time.time()
+    while time.time() - t0 < timeout:
+        raw += target.read(timeout=20).encode('latin-1')
+        while 0x00 in raw:                 # after COBS, 0x00 only marks the frame end
+            k = raw.index(0x00)
+            fr, raw = cobs_decode(raw[:k]), raw[k+1:]
+            n = fr[1] | fr[2] << 8
+            assert len(fr) == n + 4 and fr[-1] == ss_crc(fr[:-1]), f"bad frame {fr.hex()}"
+            frames.append((chr(fr[0]), fr[3:-1]))
+            if fr[0] == ord('e'):          # the ack is always the last frame of a reply
+                return frames
+    raise TimeoutError(frames)
+#+end_src
+
+#+begin_src python :results output replace :exports both
+for c in ('v', 'w', 'x', 'y'):
+    ss12_write(c)
+    print(ss12_read())
+
+ss12_write('h', b'world')
+print("h:", ss12_read())
+
+for op in (0, 1, 2, 7):
+    ss12_write('n', (41).to_bytes(4, 'big') + bytes([op]))
+    print(f"n op={op}:", ss12_read())
+
+ss12_write('c')
+(_, r), _ = ss12_read()
+print("c:", int.from_bytes(r, 'big'), "cycles")
+
+msg = os.urandom(3000)
+ss12_write('s', msg)
+(_, r), ack = ss12_read()
+print("s 3000 B == hashlib.shake_256:", r == hashlib.shake_256(msg).digest(64), ack)
+
+msg = os.urandom(4096)
+ss12_write('E', msg)
+(_, r), ack = ss12_read()
+print("E 4096 B echo:", r == msg, ack)
+#+end_src
+
+#+RESULTS:
+#+begin_example
+[('r', b'\x12'), ('e', b'\x00')]
+[('r', b'vwxyhncsE'), ('e', b'\x00')]
+[('r', b'ss1p2.elf'), ('e', b'\x00')]
+[('r', b'stm32f4'), ('e', b'\x00')]
+h: [('r', b'Hello world'), ('e', b'\x00')]
+n op=0: [('r', b'\x00\x00\x00*'), ('e', b'\x00')]
+n op=1: [('r', b'\x00\x00\x00('), ('e', b'\x00')]
+n op=2: [('r', b'\xff\xff\xff\xd7'), ('e', b'\x00')]
+n op=7: [('e', b'\x01')]
+c: 9 cycles
+s 3000 B == hashlib.shake_256: True ('e', b'\x00')
+E 4096 B echo: True ('e', b'\x00')
+#+end_example
+
+Error paths: a flipped CRC byte → ='e'= 0x02, an unknown cmd → ='e'= 0x01, more than 4096 bytes → ='e'= 0x04.
+
+#+begin_src python :results output replace :exports both
+body = bytes([ord('h'), 5, 0]) + b'world'
+target.write(bytearray(cobs_encode(body + bytes([ss_crc(body) ^ 1])) + b'\x00'))
+print("bad crc:", ss12_read())
+
+ss12_write('Q')
+print("unknown cmd:", ss12_read())
+
+ss12_write('E', bytes(4097))
+print("too long:", ss12_read())
+#+end_src
+
+#+RESULTS:
+: bad crc: [('e', b'\x02')]
+: unknown cmd: [('e', b'\x01')]
+: too long: [('e', b'\x04')]
+
+
 * PQClean =crypto_kem=
 
 Checkout dir to [[file:PQClean-test/][PQClean-test/]].

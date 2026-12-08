@@ -30,11 +30,13 @@ def set_ss_version(ss_ver):
     """Set simple serial version."""
     if ss_ver == '1.0':
         return "SS_VER_1_0"
+    elif ss_ver == '1.2':
+        return "SS_VER_1_2"
     elif ss_ver == '2.1':
         return "SS_VER_2_1"
     else:
         print(f"Invalid ss_ver value: {ss_ver}. "
-              f"Only 1.0 or 2.1 are accepted.")
+              f"Only 1.0, 1.2 or 2.1 are accepted.")
         sys.exit(1)
 
 

@@ -236,8 +236,8 @@ void init_uart(void)
 	HAL_GPIO_Init(GPIOA, &GpioInit);
 
 	UartHandle.Instance        = USART1;
-  #if SS_VER==SS_VER_2_1
-	#pragma message "Using 230400 baud rate for SS_VER_2_1"
+  #if SS_VER==SS_VER_2_1 || SS_VER==SS_VER_1_2
+	#pragma message "Using 230400 baud rate for SS_VER_2_1 / SS_VER_1_2"
   UartHandle.Init.BaudRate   = 230400;
   #elif SS_VER==SS_VER_1_0
   	#pragma message "Using 38400 baud rate for SS_VER_1_0"

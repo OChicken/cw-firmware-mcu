@@ -2,7 +2,7 @@ SRC += simpleserial.c
 VPATH += :$(FIRMWAREPATH)/simpleserial/
 CFLAGS += -I$(FIRMWAREPATH)/simpleserial/
 
-SS_VERS_ALLOWED = SS_VER_1_0 SS_VER_2_1
+SS_VERS_ALLOWED = SS_VER_1_0 SS_VER_1_2 SS_VER_2_1
 
 define SS_VERS_LIST
 
@@ -10,6 +10,7 @@ define SS_VERS_LIST
   | Version | SS_VER value |
   +---------+--------------+
   | V1.0    | SS_VER_1_0   |
+  | V1.2    | SS_VER_1_2   |
   | V2.1    | SS_VER_2_1   |
   +---------+--------------+
 
