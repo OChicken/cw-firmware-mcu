@@ -15,6 +15,12 @@ CFLAGS += -I PQClean/common
 VPATH += PQClean/common PQClean/test/common
 SRC += fips202.c notrandombytes.c
 
+# ifneq (,$(filter boardtest test-random,$(TESTFILE)))
+#   SRC += randombytes.c
+#   SRC += test-hal.c test-fips.c
+#   SRC += fips202.c keccakf1600.c
+# endif
+
 # PQClean ML-DSA-44 (clean)
 MLDSA_DIR = PQClean/crypto_sign/ml-dsa-44/clean
 CFLAGS += -I $(MLDSA_DIR)
@@ -25,3 +31,17 @@ FIRMWAREPATH = ..
 include $(FIRMWAREPATH)/simpleserial/simpleserial.mk
 include $(FIRMWAREPATH)/config.mk
 include $(FIRMWAREPATH)/rules.mk
+
+ifeq ($(TARGET), mps2)
+boardtest-stack: test-stack-$(TARGET).elf
+	$(QEMU) $(QEMUFLAGS) -kernel $<
+
+boardtest-hal: test-hal-$(TARGET).elf
+	$(QEMU) $(QEMUFLAGS) -kernel $<
+
+test-aes: build-mps2/test-aes.elf
+	$(QEMU) $(QEMUFLAGS) -kernel $<
+
+test-fips: build-mps2/test-fips.elf
+	$(QEMU) $(QEMUFLAGS) -kernel $<
+endif
