@@ -187,7 +187,7 @@ uint8_t check_version(uint8_t *x, uint32_t len)
 {
 	(void)x; (void)len;
 	uint8_t ver = SS_VER;
-	simpleserial_put('r', 1, &ver);
+	simpleserial_put('r', &ver, 1);
 	return SS_ERR_OK;
 }
 
@@ -197,7 +197,7 @@ uint8_t ss_get_commands(uint8_t *x, uint32_t len)
 	uint8_t cmd_chars[MAX_SS_CMDS];
 	for (int i = 0; i < num_commands; i++)
 		cmd_chars[i] = commands[i].c;
-	simpleserial_put('r', num_commands, cmd_chars);
+	simpleserial_put('r', cmd_chars, num_commands);
 	return SS_ERR_OK;
 }
 
@@ -205,7 +205,7 @@ uint8_t ss_get_executable(uint8_t *x, uint32_t len)
 {
 	(void)x; (void)len;
 	const char *elf = hal_executable_name();
-	simpleserial_put('r', strlen(elf), (uint8_t *)elf);
+	simpleserial_put('r', (uint8_t *)elf, strlen(elf));
 	return SS_ERR_OK;
 }
 
@@ -213,7 +213,7 @@ uint8_t ss_get_board(uint8_t *x, uint32_t len)
 {
 	(void)x; (void)len;
 	const char *board = hal_board_name();
-	simpleserial_put('r', strlen(board), (uint8_t *)board);
+	simpleserial_put('r', (uint8_t *)board, strlen(board));
 	return SS_ERR_OK;
 }
 
@@ -276,13 +276,13 @@ static void cobs_send(const uint8_t *p, uint32_t n)
 	}
 }
 
-void simpleserial_put(char c, uint32_t len, uint8_t *output)
+void simpleserial_put(char c, uint8_t *x, uint32_t len)
 {
 	uint8_t head[3] = {(uint8_t)c, (uint8_t)len, (uint8_t)(len >> 8)};
 	cobs.buf[0] = 1;
 	cobs.crc = 0;
 	cobs_send(head, sizeof(head));
-	cobs_send(output, len);
+	cobs_send(x, len);
 	cobs_send(&cobs.crc, 1);
 	cobs_flush();
 	putch(SS_FRAME_BYTE);
@@ -334,7 +334,7 @@ void simpleserial_get(void)
 	err = commands[c].fp(buf + 3, len);
 
 ERROR:
-	simpleserial_put('e', 1, &err);
+	simpleserial_put('e', &err, 1);
 }
 
 #endif

@@ -41,7 +41,7 @@ uint8_t test_str(uint8_t *x, uint32_t len)
 		return SS_ERR_LEN;
 	memcpy(out, hello, sizeof(hello) - 1);
 	memcpy(out + sizeof(hello) - 1, x, len);
-	simpleserial_put('r', sizeof(hello) - 1 + len, out);
+	simpleserial_put('r', out, sizeof(hello) - 1 + len);
 	return SS_ERR_OK;
 }
 
@@ -60,7 +60,7 @@ uint8_t test_num(uint8_t *x, uint32_t len)
 	default: return SS_ERR_CMD;
 	}
 	uint8_t out[4] = {(uint8_t)(n >> 24), (uint8_t)(n >> 16), (uint8_t)(n >> 8), (uint8_t)n};
-	simpleserial_put('r', 4, out);
+	simpleserial_put('r', out, 4);
 	return SS_ERR_OK;
 }
 
@@ -81,7 +81,7 @@ uint8_t test_cycle(uint8_t *x, uint32_t len)
 
 	uint32_t d = t1 - t0;
 	uint8_t out[4] = {(uint8_t)(d >> 24), (uint8_t)(d >> 16), (uint8_t)(d >> 8), (uint8_t)d};
-	simpleserial_put('r', 4, out);
+	simpleserial_put('r', out, 4);
 	return SS_ERR_OK;
 }
 
@@ -90,14 +90,14 @@ uint8_t test_shake256(uint8_t *x, uint32_t len)
 {
 	uint8_t out[64];
 	shake256(out, sizeof(out), x, len);
-	simpleserial_put('r', sizeof(out), out);
+	simpleserial_put('r', out, sizeof(out));
 	return SS_ERR_OK;
 }
 
 /* 'E': echo ('e' is taken by the ack frame). Reply 'r' = x, unchanged. Exercises long frames in both directions. */
 uint8_t test_echo(uint8_t *x, uint32_t len)
 {
-	simpleserial_put('r', len, x);
+	simpleserial_put('r', x, len);
 	return SS_ERR_OK;
 }
 
