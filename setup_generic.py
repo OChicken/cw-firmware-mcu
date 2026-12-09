@@ -11,31 +11,19 @@ from pathlib import Path
 #                                ChipWhisperer                                #
 ###############################################################################
 
-def target_set(ss_ver, scope=None, sn=None):
-    """Set target according to SS version (ss_ver).
+def target_set(ss_ver, sn=None):
+    """The SimpleSerial target for ss_ver: "SS_VER_1_0" → SimpleSerial_1p0,
+    "SS_VER_1_2" → SimpleSerial_1p2, both on the Husky's USB-CDC tty
+    (simpleserial.HuskyCDC), independent of the scope.
 
-    SS_VER_1_2: simpleserial.SimpleSerial over the Husky's USB-CDC tty
-        (simpleserial.HuskyCDC), independent of the scope. The scope must
-        have routed the UART to CDC first: scope.io.cdc_enabled = 1.
-    SS_VER_1_0: cw.targets.SimpleSerial on the scope's USART (needs scope).
+    The scope must have routed the UART to CDC first: scope.io.cdc_enabled = 1
+    (hardware_setup does this). sn: the Husky's serial number (scope.sn),
+    needed only with several Huskies.
     """
-    if ss_ver == "SS_VER_1_2":
-        from simpleserial import SimpleSerial, SimpleSerialVersion, HuskyCDC
-        target = SimpleSerial(HuskyCDC(sn=sn, baudrate=230400),
-                              SimpleSerialVersion.SS_VER_1_2)
-        print(f"INFO: SimpleSerial 1.2 on {target.serial.port} 😍")
-        return target
-    target_type = cw.targets.SimpleSerial
-    try:
-        target = cw.target(scope, target_type)
-    except Exception:
-        print("INFO: Caught exception on reconnecting to target - attempting "
-              "to reconnect to scope first.")
-        print("INFO: This is a work-around when USB has died without Python "
-              "knowing. Ignore errors above this line.")
-        scope = cw.scope()
-        target = cw.target(scope, target_type)
-    print("INFO: Found ChipWhisperer 😍")
+    from simpleserial import SimpleSerial_1p0, SimpleSerial_1p2, HuskyCDC
+    cls = {"SS_VER_1_0": SimpleSerial_1p0, "SS_VER_1_2": SimpleSerial_1p2}[ss_ver]
+    target = cls(HuskyCDC(sn=sn, baudrate=cls.BAUD))
+    print(f"INFO: {cls.__name__} on {target.serial.port} 😍")
     return target
 
 
@@ -100,9 +88,8 @@ def hardware_setup(filename, platform, ss_ver, program):
         print("Program the target success 🎉")
     else:
         print("The target is NOT programmed; it's original setting is kept 😗")
-    if ss_ver == "SS_VER_1_2":
-        scope.io.cdc_enabled = 1  # route the UART to the Husky's CDC tty
-    target = target_set(ss_ver, scope, sn=scope.sn)
+    scope.io.cdc_enabled = 1  # route the UART to the Husky's CDC tty
+    target = target_set(ss_ver, sn=scope.sn)
     scope_reset(scope, platform)
     ring_bell()
 
@@ -176,19 +163,13 @@ def tracewhisperer_husky_setup(scope, target):
 
 
 def input2hex(x):
-    """Return hex representation of input x."""
-    if isinstance(x, str):
-        return bytes.hex(x.encode())
-    elif isinstance(x, (int, float)):
-        return f"{int(x) & 0xffffffff:08x}"  # = WORDSIZ * 2. Check WORDSIZ in the *.c file.
-    elif isinstance(x, bytes):
-        return bytes.hex(x)
-    elif isinstance(x, (list, tuple)):
-        # Handle int8/uint8 array - convert to bytes then hex
-        byte_values = [val & 0xff for val in x]
-        return bytes(byte_values).hex()
-    else:
-        raise TypeError("Input must be a string, number, byte string, or int8/uint8 array.")
+    """Return hex representation of input x: simpleserial.to_bytes(x).hex().
+
+    Only for code that builds SS 1.0 lines by hand (target.write(cmd +
+    input2hex(x) + '\\n')); target.send(cmd, x) takes x directly.
+    """
+    from simpleserial import to_bytes
+    return to_bytes(x).hex()
 
 
 def cw_core_routine(cmd, text, scope, target, tracewhisperer=None,
@@ -201,7 +182,7 @@ def cw_core_routine(cmd, text, scope, target, tracewhisperer=None,
 
     Args:
         cmd: SimpleSerial command character (e.g., 'k', 'l')
-        text: Data to send (will be converted to hex via input2hex)
+        text: Data to send (anything simpleserial.to_bytes accepts)
         scope: ChipWhisperer scope object
         target: ChipWhisperer target object
         tracewhisperer: Optional TraceWhisperer object for cycle timing
@@ -233,10 +214,7 @@ def cw_core_routine(cmd, text, scope, target, tracewhisperer=None,
         target.flush()
         tracewhisperer.arm_trace()
     scope.arm()
-    if hasattr(target, "send"):  # simpleserial.SimpleSerial (SS 1.2)
-        target.send(cmd, bytes.fromhex(input2hex(text)) if text != '' else b'')
-    else:                        # cw.targets.SimpleSerial (SS 1.0)
-        target.write(cmd + input2hex(text) + '\n')
+    target.send(cmd, text)
     ret = scope.capture()
     if ret:
         print('Timeout happened during acquisition')

@@ -28,10 +28,9 @@ import os
 import time
 import hashlib
 import chipwhisperer as cw
-from datetime import datetime
 import subprocess
 from setup_generic import hardware_setup, clkgen_freq_setup, scope_reset
-from setup_generic import input2hex
+from simpleserial import to_bytes
 
 TARGET = 'stm32f4'
 SS_VER = 'SS_VER_1_0'
@@ -58,132 +57,123 @@ scope_reset(scope, TARGET)
 clkgen_freq_setup(scope, target, MCU_FREQ)
 #+end_src
 
-#+begin_src python
-def do_test(cmd, eingabe, chunk=0xffff):
-    t0 = time.time()
-    target.write(cmd + input2hex(eingabe) + '\n')
-    data = ''
-    it = 0
-    while 'z00\n' not in data:
-        it += 1
-        data = target.read(num_char=chunk)
-        if data:
-            print(data[:-1])
-    print("How many times to call target.read()?:", it)
-    t1 = time.time()
-    print(f"dauert {t1-t0}")
-#+end_src
+=target= is a [[file:../simpleserial.py][simpleserial.SimpleSerial]] on the Husky's USB-CDC tty, the same class as for SS 1.2 (see [[file:ss1p2.org][ss1p2.org]]); only the framing differs.
 
-=ss_run= sends one request and collects =target.read= until the closing =zXX= line; it returns the reply lines, the status and the number of =target.read()= calls:
+- =target.send(cmd, data)= sends =cmd= + =data.hex()= + =\n=.
+- =target.recv()= returns the reply lines as =('r', line)= and the closing =zXX= as =('e', bytes([XX]))=: =[(cmd, data), …]=, the same shape as SS 1.2.
+- =target.query(cmd, data)= does both and returns the lines, raising if the ack is not =z00=.
 
-#+begin_src python
-def ss_run(cmd, data=b'', timeout=30):
-    target.write(cmd + data.hex() + '\n')
-    buf, it, t0 = '', 0, time.time()
-    while not buf.rstrip('\n').split('\n')[-1].startswith('z'):
-        buf += target.read(num_char=0xffff)
-        it += 1
-        if time.time() - t0 > timeout:
-            raise TimeoutError(buf[-200:])
-    *lines, z = buf.strip().split('\n')
-    return lines, z, it
-#+end_src
+An unknown command or a non-hex digit gets *no* reply in SS 1.0 (not even =zXX=), so =target.recv()= raises =TimeoutError=.
 
 
-* basic info
+* basic tests
 
 #+begin_src python :results output replace :exports both
 for c in ('v', 'w', 'x', 'y'):
-    lines, z, _ = ss_run(c)
-    print(c, lines, z)
+    target.send(c)
+    print(c, target.recv())
 #+end_src
 
 #+RESULTS:
-: v ['1.0'] z00
-: w ['vwxy012k4KS'] z00
-: x ['ss1p0.elf'] z00
-: y ['stm32f4'] z00
+: v [('r', b'1.0'), ('e', b'\x00')]
+: w [('r', b'vwxy012k4KS'), ('e', b'\x00')]
+: x [('r', b'ss1p0.elf'), ('e', b'\x00')]
+: y [('r', b'stm32f4'), ('e', b'\x00')]
 
 
-* test_str
+** test_str
 
-** short str
+short str
 
 #+begin_src python :results output replace :exports both
-do_test('0', "OChicken")
+t0 = time.time()
+target.send('0', 'OChicken')
+print(target.recv())
+print(f"dauert {time.time()-t0}")
 #+end_src
 
 #+RESULTS:
-: Hello OChicken
-: z00
-: How many times to call target.read()?: 1
-: dauert 0.3513469696044922
+: [('r', b'Hello OChicken'), ('e', b'\x00')]
+: dauert 0.0038003921508789062
 
-
-** long str
+long str
 
 #+begin_src python :results output replace :exports both
 text = "." * 2000
-(line,), z, it = ss_run('0', text.encode())
-print(line == "Hello " + text, z, f"({len(line)} chars, {it} target.read() calls)")
+t0 = time.time()
+target.send('0', text.encode())
+(_, line), ack = target.recv()
+print(line == b"Hello " + text.encode(), ack, f"({len(line)} chars)")
+print(f"dauert {time.time()-t0}")
 #+end_src
 
 #+RESULTS:
-: True z00 (2006 chars, 1 target.read() calls)
+: True ('e', b'\x00') (2006 chars)
+: dauert 0.47219181060791016
 
 
-* test_num
+** test_num
 
 #+begin_src python :results output replace :exports both
-do_test('1', -12)
+t0 = time.time()
+target.send('1', -12)
+print(target.recv())
+print(f"dauert {time.time()-t0}")
 #+end_src
 
 #+RESULTS:
-: -12
-: z00
-: How many times to call target.read()?: 1
-: dauert 0.3542900085449219
+: [('r', b'-12'), ('e', b'\x00')]
+: dauert 0.004881381988525391
 
 
-* test_cycle
+** test_cycle
 
 #+begin_src python :results output replace :exports both
-do_test('2', "")
+t0 = time.time()
+target.send('2')
+print(target.recv())
+print(f"dauert {time.time()-t0}")
 #+end_src
 
 #+RESULTS:
-: Cycles: 9
-: z00
-: How many times to call target.read()?: 1
-: dauert 0.34207916259765625
+: [('r', b'Cycles: 9'), ('e', b'\x00')]
+: dauert 0.0019216537475585938
 
 
-* transit_sk_f
+** transit_sk_f
 
 #+begin_src python :results output replace :exports both
 key = [(i * 7) % 23 - 11 for i in range(512)]   # stand-in for a Falcon f, coefficients in [−11, 11]
-lines, z, _ = ss_run('k', bytes.fromhex(input2hex(key)))
-print("first 64:", lines[0] == input2hex(key[:64]))
-print("last  64:", lines[1] == input2hex(key[-64:]), z)
+t0 = time.time()
+target.send('k', key)
+(_, first), (_, last), ack = target.recv()
+print(f"dauert {time.time()-t0}")
+print("first 64:", first.decode() == to_bytes(key[:64]).hex())
+print("last  64:", last.decode() == to_bytes(key[-64:]).hex(), ack)
 #+end_src
 
 #+RESULTS:
+: dauert 0.10994219779968262
 : first 64: True
-: last  64: True z00
+: last  64: True ('e', b'\x00')
 
 
-* shake256
+** shake256
 
 #+begin_src python :results output replace :exports both
 pt = os.urandom(128)
-(line,), z, _ = ss_run('4', pt)
-print(line)
-print(line == hashlib.shake_256(pt).hexdigest(64), z)
+t0 = time.time()
+target.send('4', pt)
+(_, line), ack = target.recv()
+print(f"dauert {time.time()-t0}")
+print(line.decode())
+print(line.decode() == hashlib.shake_256(pt).hexdigest(64), ack)
 #+end_src
 
 #+RESULTS:
-: 93236cc365e509d34023ed9f26461190540ddabc3df5c337ad318b0f0985e65dbfa2c53e911c8ebb16d2a398b2afe115f89fd57448559ccdd5ee21e42fcc6407
-: True z00
+: dauert 0.04121804237365723
+: 6636e2ea967e197c7fc5415bc3f60c2822fdba15ca6d447618151c6362f94935c05da348946d2b932d839e19a7d68a516818392daf25d5746384551afb9b8629
+: True ('e', b'\x00')
 
 
 * ML-DSA-44
@@ -197,16 +187,20 @@ CRYPTO_BYTES          = 2420
 ** keygen
 
 #+begin_src python :results output replace :exports both
-(pk_hex, sk_hex), z, it = ss_run('K')
-pk, sk = bytes.fromhex(pk_hex), bytes.fromhex(sk_hex)
-print(z, f"pk {len(pk)} B, sk {len(sk)} B, {it} target.read() calls")
+target.send('K')
+t0 = time.time()
+(_, pk_hex), (_, sk_hex), ack = target.recv(timeout=5)
+print(f"dauert {time.time()-t0}")
+pk, sk = bytes.fromhex(pk_hex.decode()), bytes.fromhex(sk_hex.decode())
+print(ack, f"pk {len(pk)} B, sk {len(sk)} B")
 print(f"pk: {pk[:16].hex()}…")
 print(f"sk: {sk[:16].hex()}…")
 assert (len(pk), len(sk)) == (CRYPTO_PUBLICKEYBYTES, CRYPTO_SECRETKEYBYTES)
 #+end_src
 
 #+RESULTS:
-: z00 pk 1312 B, sk 2560 B, 3 target.read() calls
+: dauert 0.9258456230163574
+: ('e', b'\x00') pk 1312 B, sk 2560 B
 : pk: e1aed9fe3c2cb570d1825108123c3639…
 : sk: e1aed9fe3c2cb570d1825108123c3639…
 
@@ -218,22 +212,23 @@ pk and sk start with the same bytes: both begin with the public seed ρ.
 #+begin_src python :results output replace :exports both
 for msg in (b"hello", os.urandom(1536)):
     t0 = time.time()
-    (sig_hex,), z, it = ss_run('S', sk + msg)
+    target.send('S', sk + msg)
+    (_, sig_hex), ack = target.recv(timeout=5)
     t1 = time.time()
     print(f"dauert {t1-t0}")
-    sig = bytes.fromhex(sig_hex)
-    print(z, f"msg {len(msg)} B → sig {len(sig)} B, {it} target.read() calls, sig: {sig[:16].hex()}…")
+    sig = bytes.fromhex(sig_hex.decode())
+    print(ack, f"msg {len(msg)} B → sig {len(sig)} B, sig: {sig[:16].hex()}…")
     assert len(sig) == CRYPTO_BYTES
 
-_, z, _ = ss_run('S', sk[:100])
-print("data shorter than sk:", z)
+target.send('S', sk[:100])
+print("data shorter than sk:", target.recv())
 #+end_src
 
 #+RESULTS:
-: dauert 1.5158815383911133
-: z00 msg 5 B → sig 2420 B, 3 target.read() calls, sig: f8112f6b6064b0ce11d49fa29b9445a6…
-: dauert 1.7488110065460205
-: z00 msg 1536 B → sig 2420 B, 3 target.read() calls, sig: 1ecd862098fd692aa64188be3b302758…
-: data shorter than sk: z01
+: dauert 1.3357248306274414
+: ('e', b'\x00') msg 5 B → sig 2420 B, sig: f8112f6b6064b0ce11d49fa29b9445a6…
+: dauert 1.4034600257873535
+: ('e', b'\x00') msg 1536 B → sig 2420 B, sig: 63f77f46037b1f0c93567bae9ad872e6…
+: data shorter than sk: [('e', b'\x01')]
 
 The firmware uses PQClean's =notrandombytes.c= (deterministic), so =K= gives the same key pair after every reset.

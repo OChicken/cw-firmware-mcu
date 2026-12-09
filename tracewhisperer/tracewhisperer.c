@@ -66,6 +66,8 @@ uint8_t getreg(uint8_t* x, uint32_t len)
 #if SS_VER==SS_VER_1_2
 	simpleserial_put('r', x, 4);
 #elif SS_VER==SS_VER_1_0
+	/* "r" + 8 hex: TraceWhisperer parses int(line[1:], 16) */
+	printf("r");
 	for (int i = 0; i < 4; i++)
 		printf("%02x", x[i]);
 	printf("\n");
@@ -193,6 +195,7 @@ uint8_t set_pcsample_params(uint8_t* x, uint32_t len)
 #if SS_VER==SS_VER_1_2
     simpleserial_put('r', x, 4);
 #elif SS_VER==SS_VER_1_0
+    printf("r");
     for (int i = 0; i < 4; i++)
 	printf("%02x", x[i]);
     printf("\n");

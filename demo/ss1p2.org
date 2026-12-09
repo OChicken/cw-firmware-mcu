@@ -91,55 +91,115 @@ for c in ('v', 'w', 'x', 'y'):
 : x [('r', b'ss1p2.elf'), ('e', b'\x00')]
 : y [('r', b'stm32f4'), ('e', b'\x00')]
 
+** test str
+
 #+begin_src python :results output replace :exports both
-target.send('0', b'OChicken')
+t0 = time.time()
+target.send('0', 'OChicken')
 print("0:", target.recv())
+print(f"dauert {time.time()-t0}")
 #+end_src
 
 #+RESULTS:
 : 0: [('r', b'Hello OChicken'), ('e', b'\x00')]
+: dauert 0.0015904903411865234
+
+#+begin_src python :results output replace :exports both
+text = "." * 2000
+t0 = time.time()
+target.send('0', text.encode())
+(_, line), ack = target.recv()
+print(line == b"Hello " + text.encode(), ack, f"({len(line)} chars)")
+print(f"dauert {time.time()-t0}")
+#+end_src
+
+#+RESULTS:
+: True ('e', b'\x00') (2006 chars)
+: dauert 0.0875394344329834
+
+
+** test_num
 
 #+begin_src python :results output replace :exports both
 for op in (0, 1, 2, 7):
+    t0 = time.time()
     target.send('1', (41).to_bytes(4, 'big') + bytes([op]))
     print(f"1 op={op}:", target.recv())
+    print(f"dauert {time.time()-t0}")
 #+end_src
 
 #+RESULTS:
 : 1 op=0: [('r', b'\x00\x00\x00*'), ('e', b'\x00')]
+: dauert 0.0011243820190429688
 : 1 op=1: [('r', b'\x00\x00\x00('), ('e', b'\x00')]
+: dauert 0.0013508796691894531
 : 1 op=2: [('r', b'\xff\xff\xff\xd7'), ('e', b'\x00')]
+: dauert 0.0012044906616210938
 : 1 op=7: [('e', b'\x01')]
+: dauert 0.0008671283721923828
+
+
+** test_cycle
 
 #+begin_src python :results output replace :exports both
+t0 = time.time()
 target.send('2')
 (_, r), _ = target.recv()
+print(f"dauert {time.time()-t0}")
 print("2:", int.from_bytes(r, 'big'), "cycles")
 #+end_src
 
 #+RESULTS:
+: dauert 0.0009655952453613281
 : 2: 9 cycles
+
+
+** test_shake256
+
+#+begin_src python :results output replace :exports both
+msg = os.urandom(128)
+t0 = time.time()
+target.send('3', msg)
+(_, r), ack = target.recv()
+print(f"dauert {time.time()-t0}")
+print("3 128 B == hashlib.shake_256:", r == hashlib.shake_256(msg).digest(64))
+print(ack)
+#+end_src
+
+#+RESULTS:
+: dauert 0.005250692367553711
+: 3 128 B == hashlib.shake_256: True
+: ('e', b'\x00')
 
 #+begin_src python :results output replace :exports both
 msg = os.urandom(3000)
+t0 = time.time()
 target.send('3', msg)
 (_, r), ack = target.recv()
+print(f"dauert {time.time()-t0}")
 print("3 3000 B == hashlib.shake_256:", r == hashlib.shake_256(msg).digest(64))
 print(ack)
 #+end_src
 
 #+RESULTS:
+: dauert 0.07476377487182617
 : 3 3000 B == hashlib.shake_256: True
 : ('e', b'\x00')
 
+
+** test_echo
+
 #+begin_src python :results output replace :exports both
 msg = os.urandom(4096)
+t0 = time.time()
 target.send('E', msg)
 (_, r), ack = target.recv()
+print(f"dauert {time.time()-t0}")
 print("E 4096 B echo:", r == msg, ack)
 #+end_src
 
 #+RESULTS:
+: dauert 0.15753865242004395
 : E 4096 B echo: True ('e', b'\x00')
 
 Error paths: a flipped CRC byte → ='e'= 0x02, an unknown cmd → ='e'= 0x01, more than 4096 bytes → ='e'= 0x04.
@@ -169,7 +229,7 @@ print("too long:", target.recv())
 What =target.recv()= does with the raw bytes: read up to each 0x00 (after COBS, 0x00 only marks a frame end), decode, check length and CRC.
 
 #+begin_src python :results output replace :exports both
-target.send('0', b'OChicken')
+target.send('0', 'OChicken')
 raw = target.serial.read_until(b'\x00') + target.serial.read_until(b'\x00')
 print(raw)
 #+end_src
@@ -207,7 +267,9 @@ CRYPTO_BYTES          = 2420
 
 #+begin_src python :results output replace :exports both
 target.send('K')
+t0 = time.time()
 (_, pk), (_, sk), ack = target.recv()
+print(f"dauert {time.time()-t0}")
 print(ack, f"pk {len(pk)} B, sk {len(sk)} B")
 print(f"pk: {pk[:16].hex()}…")
 print(f"sk: {sk[:16].hex()}…")
@@ -215,6 +277,7 @@ assert (len(pk), len(sk)) == (CRYPTO_PUBLICKEYBYTES, CRYPTO_SECRETKEYBYTES)
 #+end_src
 
 #+RESULTS:
+: dauert 0.20539164543151855
 : ('e', b'\x00') pk 1312 B, sk 2560 B
 : pk: e1aed9fe3c2cb570d1825108123c3639…
 : sk: e1aed9fe3c2cb570d1825108123c3639…
@@ -239,10 +302,10 @@ print("data shorter than sk:", target.recv())
 #+end_src
 
 #+RESULTS:
-: dauert 0.5619251728057861
+: dauert 0.5608575344085693
 : ('e', b'\x00') msg 5 B → sig 2420 B, sig: f36c33a2b17b9de2094b7c426f32e631…
-: dauert 0.4494922161102295
-: ('e', b'\x00') msg 1536 B → sig 2420 B, sig: c4b5eab1193cd921152830f9b95317ee…
+: dauert 0.5272636413574219
+: ('e', b'\x00') msg 1536 B → sig 2420 B, sig: 1d3591922299920ab650f2e0d2bf47e3…
 : data shorter than sk: [('e', b'\x04')]
 
 The firmware uses PQClean's =notrandombytes.c= (deterministic), so =K= gives the same key pair after every reset.

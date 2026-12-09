@@ -39,13 +39,15 @@
 #error "ss1p2.c needs SS_VER=SS_VER_1_2"
 #endif
 
+#define MAX_SS_LEN 4096
+
 /* 'h': greet. x = name (ASCII). Reply 'r' = "Hello <name>". */
 uint8_t test_str(uint8_t *x, uint32_t len)
 {
 	static const char hello[] = "Hello ";
-	uint8_t out[200];
+	static uint8_t out[MAX_SS_LEN];	  /* static: 4 KB is too much for the stack */
 	if (len > sizeof(out) - (sizeof(hello) - 1))
-		return SS_ERR_LEN;
+		return SS_ERR_LEN;	      /* name ≤ 4096 − 6 = 4090 bytes */
 	memcpy(out, hello, sizeof(hello) - 1);
 	memcpy(out + sizeof(hello) - 1, x, len);
 	simpleserial_put('r', out, sizeof(hello) - 1 + len);
