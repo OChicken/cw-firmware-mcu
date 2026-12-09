@@ -3,7 +3,7 @@
   "O0": {
     "n_concatenate": 74,
     "scaled": {
-      "addr_global": "0x080010a4",
+      "addr_global": "0x08000594",
       "rel_start": "0x00",
       "rel_end": "0x576",
       "expected_delta": {
@@ -467,7 +467,7 @@
        }
     },
     "mul": {
-      "addr_global": "0x08001ed8",
+      "addr_global": "0x080013c8",
       "rel_start": "0x19e",
       "rel_end": "0x2d0",
       "expected_delta": {
@@ -576,7 +576,7 @@
       }
     },
     "shift55": {
-      "addr_global": "0x08001ed8",
+      "addr_global": "0x080013c8",
       "rel_start": "0x302",
       "rel_end": "0x3a2",
       "expected_delta": {

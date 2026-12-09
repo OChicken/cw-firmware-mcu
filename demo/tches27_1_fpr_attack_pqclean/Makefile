@@ -1,5 +1,5 @@
 TARGET?=stm32f4
-SS_VER?=SS_VER_1_0
+SS_VER?=SS_VER_1_2
 TESTFILE?=pqclean-clean
 FALCON_N=512
 

@@ -17,26 +17,13 @@ The main purpose of this file is to help you settle down the parameters in the j
 
 #+begin_src shell
 for d in O0 ; do
-    (cd "$d" && make build -B && make objdump-scaled && make objdump-mul)
+    (cd "$d"-falcon512 && make build -B && make objdump-scaled && make objdump-mul)
 done
-find . -type f -name "*.s" -exec md5sum {} \;
 #+end_src
-
-#+begin_example
-032426842223b18a33767f4116994f39  ./Os/lss/fpr_scaled.s
-b64c749a89e2b110996a9d93ca80a112  ./Os/lss/fpr_mul.s
-3ce524ced37d5b3a98c34473e5d4fd59  ./O3/lss/fpr_scaled.s
-a85ba5a55e7e569e1c669c4073170b13  ./O3/lss/fpr_mul.s
-b5c4c6dfe9288ff0caf46045dd2d2143  ./O0/lss/fpr_scaled.s
-595e02fe3f389c98f962b5ea2f1dcb16  ./O0/lss/fpr_mul.s
-3ce524ced37d5b3a98c34473e5d4fd59  ./O2/lss/fpr_scaled.s
-a85ba5a55e7e569e1c669c4073170b13  ./O2/lss/fpr_mul.s
-da6d7d86bf7d42df9a9edc74e8e910e3  ./O1/lss/fpr_scaled.s
-d2a3880db195d385709781ded361ead9  ./O1/lss/fpr_mul.s
-#+end_example
 
 #+begin_src python
 OPT = "O0"
+SS_VER = "SS_VER_1_2"  # or "SS_VER_1_0"; build the hex with the same: make build SS_VER=…
 FALCON_LOGN = 9
 FALCON_N = 2**FALCON_LOGN
 #+end_src
@@ -53,7 +40,7 @@ import subprocess
 from tqdm import trange, tnrange
 from setup_generic import hardware_setup, clkgen_freq_setup, scope_reset, \
     tracewhisperer_husky_setup
-from setup_generic import input2hex, cw_core_routine
+from setup_generic import cw_core_routine
 
 MCU_FREQ = 25_000_000
 if OPT == "O0":
@@ -66,7 +53,7 @@ PROGRAM = True
 
 #+begin_src python
 scope, target = hardware_setup(f"{OPT}-falcon{FALCON_N}/build-stm32f4/pqclean-clean.hex",
-                               "stm32f4", 'SS_VER_1_0', PROGRAM)
+                               "stm32f4", SS_VER, PROGRAM)
 #+end_src
 
 #+begin_src python
@@ -83,12 +70,12 @@ scope_reset(scope)
 
 #+begin_src python
 def set_key(cmd, key, target):
-    target.write(cmd + input2hex(key) + '\n')
-    buf = ''
-    while 'z00\n' not in buf:
-        buf += target.read(num_char=0xffff)
-    print(buf[:-5])
-    target.flush()
+    (r,) = target.query(cmd, key)
+    if SS_VER == "SS_VER_1_2":  # 'r' = sk[0], sk[1], sk[N-2], sk[N-1] as int8
+        a, b, c, d = (int(v) for v in np.frombuffer(r, np.int8))
+        print(f"[{a:2d}, {b:2d}, ..., {c:2d}, {d:2d}]")
+    else:                       # the printed line
+        print(r.decode())
 #+end_src
 
 #+begin_src python :results output replace :exports both
@@ -148,10 +135,7 @@ def cycloc_pair(cmd, text, addr_global, rel_start, rel_end,
     while True:
         _, loc0 = cw_core_routine(cmd, text, scope, target, tracewhisperer,
                                   addr_global, rel_start, rel_end, 0)
-        data = ''
-        while 'z00\n' not in data:
-            data += target.read(num_char=0xffff)
-        target.flush()
+        target.recv(timeout=5)  # the reply of cmd ('z00' / 'e' ack)
         if len(loc0) == 0:
             print("Detect len(loc0) = 0, retry.")
             continue
@@ -159,10 +143,7 @@ def cycloc_pair(cmd, text, addr_global, rel_start, rel_end,
     while True:
         _, loc1 = cw_core_routine(cmd, text, scope, target, tracewhisperer,
                                   addr_global, rel_start, rel_end, 1)
-        data = ''
-        while 'z00\n' not in data:
-            data += target.read(num_char=0xffff)
-        target.flush()
+        target.recv(timeout=5)  # the reply of cmd ('z00' / 'e' ack)
         if len(loc1) == 0:
             print("Detect len(loc1) = 0, retry.")
             continue

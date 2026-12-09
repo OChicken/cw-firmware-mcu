@@ -37,7 +37,9 @@ import numpy as np
 import subprocess
 from datetime import datetime
 from setup_generic import hardware_setup, clkgen_freq_setup, scope_reset
-from setup_generic import input2hex, cw_core_routine
+from setup_generic import cw_core_routine
+
+SS_VER = "SS_VER_1_2"  # or "SS_VER_1_0"; the hex must be built with the same
 
 HUSKY_MAX_SAMPLES = 131070
 PROGRAM = False
@@ -50,10 +52,7 @@ def record_one_key(scope, target):
     logn = logn.to_bytes(1, byteorder='little')
     for j in range(N_CONCATENATE):
         tmp, _ = cw_core_routine('p', logn, scope, target)
-        data = ''
-        while 'z00\n' not in data:
-            data += target.read(num_char=0xffff)
-        target.flush()
+        target.recv(timeout=5)  # the reply of 'p' ('z00' / 'e' ack)
         seg_wave.append(tmp)
         scope.adc.offset += scope.adc.samples
     return np.hstack(seg_wave)
@@ -89,13 +88,12 @@ if __name__ == '__main__':
 
     # set CW ##################################################################
     scope, target = hardware_setup(f"{OPT}-falcon{FALCON_N}/build-stm32f4/{name}",
-                                   'stm32f4', "SS_VER_1_0", PROGRAM)
+                                   'stm32f4', SS_VER, PROGRAM)
     scope_reset(scope)
     clkgen_freq_setup(scope, target, MCU_FREQ)
 
     target.flush()
     scope_reset(scope)
-    print("HELLO?", target.read())
     scope.clock.adc_mul = PPC
     scope.adc.samples = HUSKY_MAX_SAMPLES
     scope.gain.db = 12
@@ -108,9 +106,7 @@ if __name__ == '__main__':
         key = key_list[key_id]
         if type(key) is not list:
             key = key.tolist()
-        target.write('k' + input2hex(key) + '\n')
-        data = target.read(num_char=0xffff)
-        print(data[:-5])
+        print(target.query('k', key))
         T0 = time.time()
         for n in range(N_TRACE):
             t0 = time.time()

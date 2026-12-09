@@ -81,6 +81,7 @@ def to_bytes(x) -> bytes:
     if isinstance(x, (int, float)):
         return (int(x) & (2**(8*WORDSIZ) - 1)).to_bytes(WORDSIZ, "big")
     if isinstance(x, (list, tuple)):
+        # Handle int8/uint8 array - convert to bytes
         return bytes(int(v) & 0xff for v in x)
     if hasattr(x, "tolist"):                # numpy array / scalar: as its list / int
         return to_bytes(x.tolist())

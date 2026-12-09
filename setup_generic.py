@@ -23,7 +23,7 @@ def target_set(ss_ver, sn=None):
     from simpleserial import SimpleSerial_1p0, SimpleSerial_1p2, HuskyCDC
     cls = {"SS_VER_1_0": SimpleSerial_1p0, "SS_VER_1_2": SimpleSerial_1p2}[ss_ver]
     target = cls(HuskyCDC(sn=sn, baudrate=cls.BAUD))
-    print(f"INFO: {cls.__name__} on {target.serial.port} 😍")
+    print(f"INFO: {cls.__name__} on {target.serial.port}")
     return target
 
 
