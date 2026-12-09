@@ -64,60 +64,16 @@ scope_reset(scope, TARGET)
 clkgen_freq_setup(scope, target, MCU_FREQ)
 #+end_src
 
-=ss12_write= frames a request and sends it with =target.write=; =ss12_read= collects =target.read= until the ='e'= frame and returns all frames as =[(cmd, data), …]=. =target.read= returns a =str= (latin-1), so encode it back to bytes.
+=target= is a [[file:../simpleserial.py][simpleserial.SimpleSerial]] on the Husky's USB-CDC tty, not a =cw.targets= object: =hardware_setup= programs the target, routes the UART to CDC (=scope.io.cdc_enabled = 1=) and opens the tty (=simpleserial.HuskyCDC=). The scope is only used for clock, reset and programming.
+
+- =target.send(cmd, data)= frames a request (COBS + CRC) and sends it.
+- =target.recv()= receives the reply frames up to and including the ='e'= ack, as =[(cmd, data), …]=.
+- =target.query(cmd, data)= does both and returns the ='r'= payloads, raising if the ack is not 0x00.
 
 #+begin_src python
-def ss_crc(buf):
-    crc = 0
-    for b in buf:
-        crc ^= b
-        for _ in range(8):
-            crc = ((crc << 1) ^ 0x4D) & 0xFF if crc & 0x80 else (crc << 1) & 0xFF
-    return crc
-
-
-def cobs_encode(data):
-    out, ci, code = bytearray([0]), 0, 1   # out[ci] ← code of the current block
-    for b in data:
-        if b:
-            out.append(b)
-            code += 1
-        if b == 0 or code == 0xFF:         # block ends at a 0x00, or after 254 bytes
-            out[ci], ci, code = code, len(out), 1
-            out.append(0)
-    out[ci] = code
-    return bytes(out)
-
-
-def cobs_decode(enc):
-    out, i = bytearray(), 0
-    while i < len(enc):
-        code = enc[i]
-        out += enc[i+1:i+code]
-        i += code
-        if code != 0xFF and i < len(enc):
-            out.append(0)
-    return bytes(out)
-
-
-def ss12_write(cmd, data=b''):
-    body = bytes([ord(cmd), len(data) & 0xFF, len(data) >> 8]) + bytes(data)
-    target.write(bytearray(cobs_encode(body + bytes([ss_crc(body)])) + b'\x00'))
-
-
-def ss12_read(timeout=2.0):
-    raw, frames, t0 = bytearray(), [], time.time()
-    while time.time() - t0 < timeout:
-        raw += target.read(timeout=20).encode('latin-1')
-        while 0x00 in raw:                 # after COBS, 0x00 only marks the frame end
-            k = raw.index(0x00)
-            fr, raw = cobs_decode(raw[:k]), raw[k+1:]
-            n = fr[1] | fr[2] << 8
-            assert len(fr) == n + 4 and fr[-1] == ss_crc(fr[:-1]), f"bad frame {fr.hex()}"
-            frames.append((chr(fr[0]), fr[3:-1]))
-            if fr[0] == ord('e'):          # the ack is always the last frame of a reply
-                return frames
-    raise TimeoutError(frames)
+from cobs import cobs
+from simpleserial import ss_crc
+print(target.serial.port, target.baud)
 #+end_src
 
 
@@ -125,59 +81,81 @@ def ss12_read(timeout=2.0):
 
 #+begin_src python :results output replace :exports both
 for c in ('v', 'w', 'x', 'y'):
-    ss12_write(c)
-    print(c, ss12_read())
+    target.send(c)
+    print(c, target.recv())
+#+end_src
 
-ss12_write('0', b'OChicken')
-print("0:", ss12_read())
+#+RESULTS:
+: v [('r', b'\x12'), ('e', b'\x00')]
+: w [('r', b'vwxy0123EKS'), ('e', b'\x00')]
+: x [('r', b'ss1p2.elf'), ('e', b'\x00')]
+: y [('r', b'stm32f4'), ('e', b'\x00')]
 
+#+begin_src python :results output replace :exports both
+target.send('0', b'OChicken')
+print("0:", target.recv())
+#+end_src
+
+#+RESULTS:
+: 0: [('r', b'Hello OChicken'), ('e', b'\x00')]
+
+#+begin_src python :results output replace :exports both
 for op in (0, 1, 2, 7):
-    ss12_write('1', (41).to_bytes(4, 'big') + bytes([op]))
-    print(f"1 op={op}:", ss12_read())
+    target.send('1', (41).to_bytes(4, 'big') + bytes([op]))
+    print(f"1 op={op}:", target.recv())
+#+end_src
 
-ss12_write('2')
-(_, r), _ = ss12_read()
+#+RESULTS:
+: 1 op=0: [('r', b'\x00\x00\x00*'), ('e', b'\x00')]
+: 1 op=1: [('r', b'\x00\x00\x00('), ('e', b'\x00')]
+: 1 op=2: [('r', b'\xff\xff\xff\xd7'), ('e', b'\x00')]
+: 1 op=7: [('e', b'\x01')]
+
+#+begin_src python :results output replace :exports both
+target.send('2')
+(_, r), _ = target.recv()
 print("2:", int.from_bytes(r, 'big'), "cycles")
+#+end_src
 
+#+RESULTS:
+: 2: 9 cycles
+
+#+begin_src python :results output replace :exports both
 msg = os.urandom(3000)
-ss12_write('3', msg)
-(_, r), ack = ss12_read()
-print("3 3000 B == hashlib.shake_256:", r == hashlib.shake_256(msg).digest(64), ack)
+target.send('3', msg)
+(_, r), ack = target.recv()
+print("3 3000 B == hashlib.shake_256:", r == hashlib.shake_256(msg).digest(64))
+print(ack)
+#+end_src
 
+#+RESULTS:
+: 3 3000 B == hashlib.shake_256: True
+: ('e', b'\x00')
+
+#+begin_src python :results output replace :exports both
 msg = os.urandom(4096)
-ss12_write('E', msg)
-(_, r), ack = ss12_read()
+target.send('E', msg)
+(_, r), ack = target.recv()
 print("E 4096 B echo:", r == msg, ack)
 #+end_src
 
 #+RESULTS:
-#+begin_example
-v [('r', b'\x12'), ('e', b'\x00')]
-w [('r', b'vwxy0123EKS'), ('e', b'\x00')]
-x [('r', b'ss1p2.elf'), ('e', b'\x00')]
-y [('r', b'stm32f4'), ('e', b'\x00')]
-0: [('r', b'Hello OChicken'), ('e', b'\x00')]
-1 op=0: [('r', b'\x00\x00\x00*'), ('e', b'\x00')]
-1 op=1: [('r', b'\x00\x00\x00('), ('e', b'\x00')]
-1 op=2: [('r', b'\xff\xff\xff\xd7'), ('e', b'\x00')]
-1 op=7: [('e', b'\x01')]
-2: 9 cycles
-3 3000 B == hashlib.shake_256: True ('e', b'\x00')
-E 4096 B echo: True ('e', b'\x00')
-#+end_example
+: E 4096 B echo: True ('e', b'\x00')
 
 Error paths: a flipped CRC byte → ='e'= 0x02, an unknown cmd → ='e'= 0x01, more than 4096 bytes → ='e'= 0x04.
 
 #+begin_src python :results output replace :exports both
 body = bytes([ord('0'), 5, 0]) + b'world'
-target.write(bytearray(cobs_encode(body + bytes([ss_crc(body) ^ 1])) + b'\x00'))
-print("bad crc:", ss12_read())
+target.serial.write(cobs.encode(body + bytes([ss_crc(body) ^ 1])) + b'\x00')
+print("bad crc:", target.recv())
 
-ss12_write('Q')
-print("unknown cmd:", ss12_read())
+target.send('Q')
+print("unknown cmd:", target.recv())
 
-ss12_write('E', bytes(4097))
-print("too long:", ss12_read())
+# <<
+body = bytes([ord('E'), 4097 & 0xFF, 4097 >> 8]) + bytes(4097)   # target.send() refuses > 4096
+target.serial.write(cobs.encode(body + bytes([ss_crc(body)])) + b'\x00')
+print("too long:", target.recv())
 #+end_src
 
 #+RESULTS:
@@ -185,65 +163,36 @@ print("too long:", ss12_read())
 : unknown cmd: [('e', b'\x01')]
 : too long: [('e', b'\x04')]
 
+
 ** Detail
 
-#+begin_src python
-def ss12_read(timeout=2.0):
-    raw, frames, t0 = bytearray(), [], time.time()
-    while time.time() - t0 < timeout:
-        raw += target.read(timeout=20).encode('latin-1')
-        while 0x00 in raw:                 # after COBS, 0x00 only marks the frame end
-            k = raw.index(0x00)
-            fr, raw = cobs_decode(raw[:k]), raw[k+1:]
-            n = fr[1] | fr[2] << 8
-            print(fr, len(fr), n)
-            assert len(fr) == n + 4 and fr[-1] == ss_crc(fr[:-1]), f"bad frame {fr.hex()}"
-            frames.append((chr(fr[0]), fr[3:-1]))
-            print(frames)
-            if fr[0] == ord('e'):          # the ack is always the last frame of a reply
-                return frames
-    raise TimeoutError(frames)
-#+end_src
+What =target.recv()= does with the raw bytes: read up to each 0x00 (after COBS, 0x00 only marks a frame end), decode, check length and CRC.
 
 #+begin_src python :results output replace :exports both
-ss12_write('0', b'OChicken')
-ss12_read()
-#+end_src
-
-#+RESULTS:
-: b'r\x0e\x00Hello OChicken\x0f' 18 14
-: [('r', b'Hello OChicken')]
-: b'e\x01\x00\x00x' 5 1
-: [('r', b'Hello OChicken'), ('e', b'\x00')]
-
-#+begin_src python :results output replace :exports both
-ss12_write('0', b'OChicken')
-raw, frames, t0 = bytearray(), [], time.time()
-raw += target.read(timeout=20).encode('latin-1')
+target.send('0', b'OChicken')
+raw = target.serial.read_until(b'\x00') + target.serial.read_until(b'\x00')
 print(raw)
 #+end_src
 
 #+RESULTS:
-: bytearray(b'\x03r\x0e\x10Hello OChicken\x0f\x00\x03e\x01\x01\x02x\x00')
+: b'\x03r\x0e\x10Hello OChicken\x0f\x00\x03e\x01\x01\x02x\x00'
 
 #+begin_src python :results output replace :exports both
-while 0x00 in raw:                 # after COBS, 0x00 only marks the frame end
+frames = []
+while 0x00 in raw:
     k = raw.index(0x00)
-    fr, raw = cobs_decode(raw[:k]), raw[k+1:]
+    fr, raw = cobs.decode(raw[:k]), raw[k+1:]
     n = fr[1] | fr[2] << 8
     print(fr, len(fr), n)
     assert len(fr) == n + 4 and fr[-1] == ss_crc(fr[:-1]), f"bad frame {fr.hex()}"
     frames.append((chr(fr[0]), fr[3:-1]))
-    print(frames)
-print(fr[0])
+print(frames)
 #+end_src
 
 #+RESULTS:
 : b'r\x0e\x00Hello OChicken\x0f' 18 14
-: [('r', b'Hello OChicken')]
 : b'e\x01\x00\x00x' 5 1
 : [('r', b'Hello OChicken'), ('e', b'\x00')]
-: 101
 
 
 * ML-DSA-44
@@ -257,8 +206,8 @@ CRYPTO_BYTES          = 2420
 ** keygen
 
 #+begin_src python :results output replace :exports both
-ss12_write('K')
-(_, pk), (_, sk), ack = ss12_read()
+target.send('K')
+(_, pk), (_, sk), ack = target.recv()
 print(ack, f"pk {len(pk)} B, sk {len(sk)} B")
 print(f"pk: {pk[:16].hex()}…")
 print(f"sk: {sk[:16].hex()}…")
@@ -267,8 +216,8 @@ assert (len(pk), len(sk)) == (CRYPTO_PUBLICKEYBYTES, CRYPTO_SECRETKEYBYTES)
 
 #+RESULTS:
 : ('e', b'\x00') pk 1312 B, sk 2560 B
-: pk: 49bfd560297f5c22edeffd1d24ee7f08…
-: sk: 49bfd560297f5c22edeffd1d24ee7f08…
+: pk: e1aed9fe3c2cb570d1825108123c3639…
+: sk: e1aed9fe3c2cb570d1825108123c3639…
 
 pk and sk start with the same bytes: both begin with the public seed ρ.
 
@@ -278,22 +227,22 @@ pk and sk start with the same bytes: both begin with the public seed ρ.
 #+begin_src python :results output replace :exports both
 for msg in (b"hello", os.urandom(1536)):
     t0 = time.time()
-    ss12_write('S', sk + msg)
-    (_, sig), ack = ss12_read()
+    target.send('S', sk + msg)
+    (_, sig), ack = target.recv()
     t1 = time.time()
     print(f"dauert {t1-t0}")
     print(ack, f"msg {len(msg)} B → sig {len(sig)} B, sig: {sig[:16].hex()}…")
     assert len(sig) == CRYPTO_BYTES
 
-ss12_write('S', sk[:100])
-print("data shorter than sk:", ss12_read())
+target.send('S', sk[:100])
+print("data shorter than sk:", target.recv())
 #+end_src
 
 #+RESULTS:
-: dauert 0.39543747901916504
-: ('e', b'\x00') msg 5 B → sig 2420 B, sig: fa752411fc09dbceca87d74dc20ff3cc…
-: dauert 0.42954516410827637
-: ('e', b'\x00') msg 1536 B → sig 2420 B, sig: ff37c98d44270bcf1412fb90a5fa6089…
+: dauert 0.5619251728057861
+: ('e', b'\x00') msg 5 B → sig 2420 B, sig: f36c33a2b17b9de2094b7c426f32e631…
+: dauert 0.4494922161102295
+: ('e', b'\x00') msg 1536 B → sig 2420 B, sig: c4b5eab1193cd921152830f9b95317ee…
 : data shorter than sk: [('e', b'\x04')]
 
 The firmware uses PQClean's =notrandombytes.c= (deterministic), so =K= gives the same key pair after every reset.

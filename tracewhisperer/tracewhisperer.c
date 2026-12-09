@@ -64,7 +64,7 @@ uint8_t getreg(uint8_t* x, uint32_t len)
         x[1] = (val >> 16) & 0xff;
         x[0] = (val >> 24) & 0xff;
 #if SS_VER==SS_VER_1_2
-	simpleserial_put('r', 4, x);
+	simpleserial_put('r', x, 4);
 #elif SS_VER==SS_VER_1_0
 	for (int i = 0; i < 4; i++)
 		printf("%02x", x[i]);
@@ -191,7 +191,7 @@ uint8_t set_pcsample_params(uint8_t* x, uint32_t len)
               | (1 << DWT_CTRL_SYNCTAP_Pos)
               | (1 << DWT_CTRL_CYCCNTENA_Pos);
 #if SS_VER==SS_VER_1_2
-    simpleserial_put('r', 4, x);
+    simpleserial_put('r', x, 4);
 #elif SS_VER==SS_VER_1_0
     for (int i = 0; i < 4; i++)
 	printf("%02x", x[i]);
