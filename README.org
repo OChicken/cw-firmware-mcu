@@ -11,34 +11,49 @@ Some function interfaces are heavily modified. Use it at your own risk.
 
 ** Improvements over pqm4 ([[https://github.com/mupq/pqm4][mupq/pqm4]])
 
-- *Familiar printf support*: use the standard =printf()= directly in your code, instead of the custom =hal_send_str()= required by pqm4.
-- *ChipWhisperer compatibility*: full ChipWhisperer integration, whereas pqm4 uses libopencm3, which is not suitable for porting ChipWhisperer functionality.
+- *Replies without a custom print routine*: with SimpleSerial 1.0 the firmware just calls the standard =printf()=, instead of pqm4's =hal_send_str()= (which is essentially a =printf= without the formatting). With SimpleSerial 1.2 it calls =simpleserial_put('r', buf, len)=, which packs the COBS frame and the CRC for you, like CW's SimpleSerial 2.1: more robust than printing, and no hand-made framing.
+- *ChipWhisperer compatibility*: full ChipWhisperer integration (scope, trigger, TraceWhisperer), whereas pqm4 uses libopencm3, which is not suitable for porting ChipWhisperer functionality.
 
 
 ** Improvements over ChipWhisperer
 
-- *Simplified SimpleSerial 1.0 interface*: an improved version of CW's SimpleSerial 1.1 and 2.1, with a familiar C function interface, just like the standard C functions you already know:
+- *Two SimpleSerial versions, one callback signature*: both use the plain C interface
   #+begin_src C
-  uint8_t func(uint8_t *in, uint32_t len)
+  uint8_t func(uint8_t *x, uint32_t len)
   #+end_src
-- *No transfer length limitation*: SimpleSerial 1.1 and 2.1 limit a transfer to 64 bytes. SimpleSerial 1.0[fn:1] has no such restriction: you can send 1000+ bytes to the device in one transaction, which is enough for most research purposes. (Extremely long transfers are not extensively tested, but are rarely needed in practice.)
+  - *SimpleSerial 1.0*: ASCII-hex requests, the callback replies with =printf=, of any length. Easy to read and debug by eye.
+  - *SimpleSerial 1.2*: binary frames with COBS and CRC-8 like CW's 2.1, but without =scmd= and with a 2-byte length field.
+  See [[file:simpleserial/README.org][simpleserial/README.org]].
+- *Long transfers*: up to 4096 bytes per request (SS 1.2: per frame, both directions), against 64 bytes in CW's SimpleSerial 1.1 and 249 in 2.1. Enough for e.g. an ML-DSA-44 secret key (2560 bytes) plus a message in one request, and for keys and signatures in the replies; see [[file:demo/ss1p0.org][demo/ss1p0.org]] / [[file:demo/ss1p2.org][demo/ss1p2.org]].
+- *Host side independent of ChipWhisperer*: [[file:simpleserial.py][simpleserial.py]] (=SimpleSerial_1p0=, =SimpleSerial_1p2=) talks to the target through the Husky's USB-CDC port with pyserial, instead of =cw.target(scope, …)=. The scope keeps only the board services (clock, power, reset, programming, trigger), and the same =target.send= / =target.recv= work for both versions. It also plugs into TraceWhisperer (=scope.trace.target = target=).
 - *Up-to-date, upstream vendor code*: =CMSIS_6= instead of ChipWhisperer's outdated CMSIS_4, and the =cmsis-device-*= and =stm32*xx-hal-driver= repositories of STMicroelectronics, all pinned as submodules instead of copied into the tree.
 - *Simplified Makefile*: an easier to use and understand build system.
-- *An "ura" reminder* [fn:2]: =hardware_setup()= in =setup_generic.py= plays =ura.mp3= when the target is successfully programmed, so you can look away during the lengthy flashing and still know when it is done.
+- *An "ura" reminder* [fn:1]: =hardware_setup()= in =setup_generic.py= plays =ura.mp3= when the target is successfully programmed, so you can look away during the lengthy flashing and still know when it is done.
 
-[fn:1] "1.0" is the top score in Bavaria system.
-
-[fn:2] From [[https://www.chiikawaofficial.com/characters/#usagi][Usagi]].
+[fn:1] From [[https://www.chiikawaofficial.com/characters/#usagi][Usagi]].
 
 
-** Three ways to run your code
+** Running your code
 
-1. *MPS2 support* (adapted from pqm4): debug on your PC first, without flashing the chip, which saves the lengthy programming step.
-2. *Standalone test with run.py*: =run.py script.py= tests the cycle usage on the chip, like running a "hello world" C program.
-3. *ChipWhisperer notebook*: talk to the chip interactively over SimpleSerial 1.0 from Python (org-babel or Jupyter).
+The usual way is an *interactive session* (org-babel or Jupyter): build with =make=, then =setup_generic.hardware_setup= programs the target and returns =scope, target=, and you call the firmware's commands with =target.send= / =target.recv= while the scope captures; see the =demo/*.org= notebooks.
+
+Two auxiliary ways, not intensively tested:
+
+- *MPS2 in QEMU* (adapted from pqm4): =TARGET=mps2=, run with =qemu.sh=. Debug on the PC first, without flashing the chip.
+- *Standalone run with =run.py=*: program the chip and print what it outputs, like running a "hello world" C program; e.g. for cycle counts. It needs firmware that runs its tests on its own, e.g. =demo/PQClean-test= built with =-DSTANDALONE=; then =run.py build-stm32f4/<file>.hex -s 1.0 -p True= (=-s= SimpleSerial version, =-f= clock in Hz, =-p= program first).
 
 
 * Repository layout
+
+| path                | what                                                                |
+|---------------------+---------------------------------------------------------------------|
+| =hal/=                | board support, per =TARGET=: =stm32f4= (tested), =stm32f3=, =stm32f0=, =mps2= |
+| =simpleserial/=       | SimpleSerial firmware, 1.0 and 1.2                                  |
+| =simpleserial.py=     | SimpleSerial host client                                            |
+| =tracewhisperer/=     | ETM / SWO trace setup on the target, for TraceWhisperer             |
+| =setup_generic.py=    | scope and target setup, capture helpers                             |
+| =config.mk=, =rules.mk= | the build system                                                    |
+| =demo/=               | board tests and experiments                                         |
 
 ** Submodules
 
@@ -86,9 +101,16 @@ git submodule update --init CMSIS_6 cmsis-device-f4 stm32f4xx-hal-driver
 #+end_src
 
 
-** Step 2: continue the build
+** Step 2: Python
 
-Read [[file:demo/README.org][demo/README.org]] for more details. A demo's Makefile sets =FIRMWAREPATH= to this repo (e.g. =demo/tches27_1_fpr_attack_pqclean/Makefile= uses =$(HOME)/sca/cw-firmware-mcu=); override it on the command line if you cloned elsewhere:
+The host side needs the ChipWhisperer software (for the scope), =pyserial= and =cobs=.
+
+=setup_generic.py= and =simpleserial.py= are imported by name, set them as symlink in =$HOME/.local/lib/python3.14/site-packages/= or CW's virtual env =.venv/lib/python3.14/site-packages/=.
+
+
+** Step 3: continue the build
+
+Start with the board tests [[file:demo/ss1p0.org][demo/ss1p0.org]] and [[file:demo/ss1p2.org][demo/ss1p2.org]]. A demo's Makefile sets =FIRMWAREPATH= to this repo (e.g. =demo/tches27_1_fpr_attack_pqclean/Makefile= uses =$(HOME)/sca/cw-firmware-mcu=); override it on the command line if you cloned elsewhere:
 
 #+begin_src shell
 make build FIRMWAREPATH=/path/to/cw-firmware-mcu

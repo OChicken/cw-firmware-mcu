@@ -1,240 +1,227 @@
-* Simpleserial Documentation
+#+TITLE: SimpleSerial
 
-** Simpleserial v1.1
+The command protocol between the host PC and the target, over the target's UART. It started as ChipWhisperer's SimpleSerial; this repo keeps two versions and drops the rest (1.1, 2.0, 2.1):
 
-All communication is initiated by the capture board. The capture board begins communication by sending a packet:
+- *SS 1.0*: ASCII-hex request lines, the reply is whatever the callback prints. Easy to read by eye, and replies can be of any length.
+- *SS 1.2*: this repo's own binary version. COBS frames with a CRC like CW's SS 2.1, but with the 1.x callback signature and a 2-byte length, so one frame carries up to 4096 bytes (SS 2.1: ≤ 249).
 
-=[cmd, data_0, data_1, ..., data_n, '\n']=
-
-where =cmd= is an ASCII character indicating the desired command and =data= is an ASCII representation of the data (i.e. =0xAA= will be ='A'=, ='A'=) The length of data is fixed by the firmware.
-
-If the target board needs to respond with data, it sends back:
-
-=['r', data_0, data_1, ..., data_n, '\n']=
-
-Again, =data_n= is an ASCII representation of the data.
-
-Whether or not the device sends back data, the device will send back an ack to tell the capture board that it is done its operation:
-
-=['z', status, '\n']=
-
-Where status is an 8-bit binary number indicating the result/status of the operation. For example, most functions use 0x00 to indicate success.
-
-The default baud rate is 38400bps.
-
-*** SimpleSerial v1.0
-
-The same as SimpleSerial v1.1, except the ack packet is not included.
+Both follow the same pattern: the host sends one request, the target answers with any number of replies, then always closes with an ack carrying the callback's return code. The version is chosen at build time with =SS_VER=, and the host uses the matching class from [[file:../simpleserial.py][simpleserial.py]]. Working examples: [[file:../demo/ss1p0.c][demo/ss1p0.c]] + [[file:../demo/ss1p0.org][demo/ss1p0.org]] and [[file:../demo/ss1p2.c][demo/ss1p2.c]] + [[file:../demo/ss1p2.org][demo/ss1p2.org]].
 
 
-*** Variable Length Commands
+* At a glance
 
-Variable length commands have been added, primarily to support masked AES. Variable length commands are decided by firmware. In the case of a variable length command, the send command will instead be:
+|                  | SS 1.0                                     | SS 1.2                                        |
+|------------------+--------------------------------------------+-----------------------------------------------|
+| request          | =cmd hex(data) \n=                         | =COBS(cmd ∣ lenL ∣ lenH ∣ data ∣ crc) 00=     |
+| reply            | lines printed by the callback (=printf=)   | ='r'= frames, =simpleserial_put('r', x, len)= |
+| ack              | =zXX\n=                                    | ='e'= frame, 1 byte                           |
+| integrity        | none                                       | CRC-8, poly 0x4D                              |
+| payload          | ≤ 4096 bytes per request, replies any size | ≤ 4096 bytes per frame, both directions       |
+| bad request      | *no reply at all* (not even =zXX=)         | ='e'= frame with an error code                |
+| baud at 7.37 MHz | 38400                                      | 230400                                        |
+| receive buffer   | on the stack, ≈ 12 KB                      | static, in CCM RAM on STM32F4                 |
+| host class       | =SimpleSerial_1p0=                         | =SimpleSerial_1p2=                            |
 
-=[cmd, len, data_0, data_1, ..., data_n, '\n']=
+The baud rate scales with the clock: the firmware derives it from 7.37 MHz, so at another =scope.clock.clkgen_freq= the host must scale it too (=setup_generic.clkgen_freq_setup= does).
 
 
-*** Reserved Commands
+* Firmware (C)
 
-The following commands are reserved by SimpleSerial v1:
+** Build
 
-- ='v'=: Get Simpleserial version (len=0)
-- ='y'=: Get the number of Simpleserial commands on the target
-- ='w'=: Get Simpleserial commands
-
-
-** SimpleSerial v2.1
-
-All communication is initiated by the capture board. The capture board begins communication by sending a packet:
-
-=[cmd, scmd, dlen, data_0, data_1, ..., data_n, CRC (poly=0x4D)]=
-
-cmd indicates the desired command, =scmd= indicates a sub-command, =dlen= is the length of the data, data is binary data, and the crc is a CRC of polynomial 0x4D of the entire packet (from =cmd= to =data_n=). All bytes in the packet may take any 8-bit binary value, except =dlen=, which is limited to less than 250. Therefore, only 249 bytes can be sent per packet.
-
-If the target board needs to respond with data, it sends back:
-
-=[cmd, dlen, data_0, data_1, ..., data_n, CRC (poly=0x4D)]=
-
-Whether or not the device sends back data, the device will send back an error packet to tell the capture board that it is done its operation:
-
-=['e', 0x01, error, CRC (poly=0x4D)]=
-
-Before being sent, all packets are [[https://en.wikipedia.org/wiki/Consistent_Overhead_Byte_Stuffing][Consistent Overhead Byte Stuffing (COBS)]] and null terminated:
-
-=[overhead_byte, [packet], 0x00]=.
-
-The following standard errors are used:
-
-#+begin_src text
-0x00 - OK
-0x01 - Invalid command
-0x02 - Bad CRC
-0x03 - Timeout
-0x04 - Invalid length
-0x05 - Unexpected frame byte (0x00)
-0x06 - Reserved
-...
-
-0x0F - Reserved
+#+begin_src makefile
+include $(FIRMWAREPATH)/simpleserial/simpleserial.mk
 #+end_src
 
-Commands may use additional error codes to indicate the result of an operation.
-
-The default baud rate is 230400bps.
-
-*NOTE:* Only the XMEGA and STM32* devices currently switch to this higher baud rate when building for SimpleSerial V2.1. Other devices will likely communicate at 38400bps instead.
-
-*** Reserved Commands
-
-The following commands are reserved by SimpleSerial v2:
-
-- ='v'=: Get simpleserial version (len=0, scmd=0)
-  - Full cmd: [0x02, 0x76, 0x01, 0x02, 0x79, 0x00]
-- ='w'=: Get simpleserial commands
-  - Full cmd: [0x02, 0x77, 0x01, 0x02, 0x7F, 0x00]
-
-
-*** SimpleSerial V2.0
-
-As of ChipWhisperer 5.6.1, this SimpleSerial version is deprecated because it used an incorrect constant for its CRC (0xA6 instead of 0x4D)
-
-** Usage from C
-
-You can use the C SimpleSerial library to listen to and send packets containing commands, data, etc.
-
-There are four exposed methods in the C library.
-
-*** =simpleserial_init=
-
-This sets up the SimpleSerial module and prepares any internal commands. It mostly there for future usage.
-
-Calling it is as simple as:
-
-#+begin_src C
-#include "simpleserial.h"
-
-// ..snip
-
-simpleserial_init();
+#+begin_src shell
+make TESTFILE=ss1p0 SS_VER=SS_VER_1_0 build
+make TESTFILE=ss1p2 SS_VER=SS_VER_1_2 build
 #+end_src
 
-*** =simpleserial_addcmd=
-
-Adds a listener on the target for a specific command. Depending on the version of SimpleSerial you are using, the arguments are different.
-
-#+begin_quote
-*Note:* the C implementation of the SimpleSerial can only hold a maximum of 16 active command.
-
-#+end_quote
-
-**** Arguments
-
-Depending on whether we are using V1.* or V2, it takes the following ordered arguments:
-
-***** SimpleSerial V1.*
-
-- =char= - the *command* the target needs to listen for.
-- =unsigned int= - the *amount of data bytes* expected. The maximum is 64 bytes.
-- =(uint8_t*, uint8_t) -> uint8_t= - the *handler* for the command taking the *data buffer* and the *actual data buffer length* in bytes and returning a status code.
-
-***** SimpleSerial V2
-
-- =char= - the *command* the target needs to listen for.
-- =unsigned int= - the *amount of data bytes* expected. The maximum is 192 bytes.
-- =(uint8_t, uint8_t, uint8_t, uint8_t*) -> uint8_t= - the *handler* for the command taking the arguments *command*, *sub-command*, *actual data buffer length* and the *data buffer* in bytes, in that order, and returning a status code.
-
-**** Return value
-
-Returns an =int= which is =1= if the maximum expected data buffer length is exceeded and if the maximum number of commands has been reached. Will return =0= otherwise.
-
-**** Notes
-
-The callbacks function return value will be returned to the capture board. In SimpleSerial V1.1 this will be through a ='z'= message, as described above.
-
-**** Example
-
-The following is a SimpleSerial V2 example.
+=simpleserial.mk= passes =-DSS_VER=…= to every file. A file that only works with one version can guard itself:
 
 #+begin_src C
-#include "simpleserial.h"
+#if SS_VER != SS_VER_1_2
+#error "this file needs SS_VER=SS_VER_1_2"
+#endif
+#+end_src
 
-uint8_t set_key(uint8_t cmd, uint8_t scmd, uint8_t dlen, uint8_t* data)
+
+** API
+
+| function                      | what                                                                   |
+|-------------------------------+------------------------------------------------------------------------|
+| =simpleserial_init()=         | registers the built-in commands =v=, =w=, =x=, =y=                     |
+| =simpleserial_addcmd(c, fp)=  | register callback =fp= for command char =c=; returns 1 if full, else 0 |
+| =simpleserial_get()=          | wait for one request, run its callback, send the ack                   |
+| =simpleserial_put(c, x, len)= | SS 1.2 only: send one frame =c= with =len= bytes of =x=                |
+
+The callback has the same signature in both versions:
+
+#+begin_src C
+uint8_t callback(uint8_t *x, uint32_t len);   /* x: the request data, len: its length */
+#+end_src
+
+Its return value is the ack: =zXX= in SS 1.0, the ='e'= frame in SS 1.2. By convention 0x00 is OK; in SS 1.2 avoid 0x01 … 0x05, which =simpleserial_get= uses for its own errors (see below).
+
+Limits: at most =MAX_SS_CMDS= = 95 commands (the printable ASCII chars), at most =MAX_SS_LEN= = 4096 data bytes per request (and per SS 1.2 frame), both in =simpleserial.c=.
+
+
+** Replying
+
+The reply is the only place where the versions differ for a callback:
+
+- *SS 1.0*: print it, any amount, any number of lines; =simpleserial_get= appends =zXX\n= after the callback returns. Don't print a line that is exactly =z= + 2 hex digits: the host would take it for the ack.
+- *SS 1.2*: send it with =simpleserial_put('r', buf, len)=, any number of frames; =simpleserial_get= appends the ='e'= frame. Never =printf=: any byte outside a frame corrupts the stream.
+
+A callback that works with both (from [[file:../demo/tches27_1_fpr_attack_pqclean/pqclean-clean.c][pqclean-clean.c]]):
+
+#+begin_src C
+uint8_t recv_sk(uint8_t *x, uint32_t len)
 {
-    // ...snip
-
-    return 0;
+	if (len > FALCON_N)
+		return SS_ERR_LEN;
+	memcpy(sk, x, len);
+#if SS_VER == SS_VER_1_2
+	uint8_t b[4] = {(uint8_t)sk[0], (uint8_t)sk[1], (uint8_t)sk[FALCON_N-2], (uint8_t)sk[FALCON_N-1]};
+	simpleserial_put('r', b, 4);
+#else
+	printf("[%2d, %2d, ..., %2d, %2d]\n", sk[0], sk[1], sk[FALCON_N-2], sk[FALCON_N-1]);
+#endif
+	return 0;
 }
 
-uint8_t encrypt_plaintext(uint8_t cmd, uint8_t scmd, uint8_t dlen, uint8_t* data)
+int main(void)
 {
-    // ...snip
-
-    return 0;
+	hal_setup();
+	simpleserial_init();
+	simpleserial_addcmd('k', recv_sk);
+	while (1)
+		simpleserial_get();
 }
-
-// ... snip
-
-simpleserial_addcmd('k', 16, set_key);
-simpleserial_addcmd('p', 16, encrypt_plaintext);
 #+end_src
 
-*** =simpleserial_put=
+=x= points into the receive buffer: copy what must survive the next request. Check =len= yourself; =simpleserial_get= only checks it against =MAX_SS_LEN=.
 
-Write some data to the serial port, which should send a packet from the target board to the capture board.
 
-**** Arguments
+** Built-in commands
 
-This function takes the following ordered arguments:
+Registered by =simpleserial_init()=; no data.
 
-- =char= - the *command* for the capture board (e.g. ='z'= for ack, or ='e'= for error).
-- =uint8_t= - the *size of the data buffer*.
-- =uint8_t*= - the *data buffer* of the packet send.
+| cmd | SS 1.0 reply      | SS 1.2 reply ='r'=  | host (both)               |
+|-----+-------------------+-------------------+---------------------------|
+| =v=   | =1.0=               | 1 byte, 0x12      | =target.version=            |
+| =w=   | the command chars | the command chars | =target.supported_commands= |
+| =x=   | ELF name          | ELF name          | =target.executable_name=    |
+| =y=   | board name        | board name        | =target.board_name=         |
 
-**** Example
 
-The following is a SimpleSerial V2 example (although this has no impact on the usage of the =simpleserial_put= function).
+* Wire format
 
-#+begin_src C
-#include "simpleserial.h"
+** SS 1.0
 
-uint8_t encrypt_plaintext(uint8_t cmd, uint8_t scmd, uint8_t dlen, uint8_t* data)
-{
-    // ...snip (do the actual encryption).
+#+begin_example
+host → target:  cmd  hex(data)  \n           e.g. '0' + b"OC" → 30 34 66 34 33 0a  ("04f43\n")
+target → host:  <printed lines>  zXX \n
+#+end_example
 
-    // Send the result back to the capture board.
-    simpleserial_put('r', 16, result_buffer);
+The firmware reads one line with =fgets= (=\r= and =\n= stripped), decodes the hex (upper or lower case) and calls the callback. An unknown command, or a non-hex digit, is dropped *silently*: no =zXX=, so the host can only time out.
 
-    return 0;
-}
 
-// ... snip
+** SS 1.2
 
-simpleserial_addcmd('p', 16, encrypt_plaintext);
+One frame per message, same layout in both directions:
+
+#+begin_example
+COBS( cmd | lenL | lenH | data[len] | crc ) 00
+
+crc = CRC-8, poly 0x4D, over cmd … data
+len = 0 … 4096, little-endian
+#+end_example
+
+[[https://en.wikipedia.org/wiki/Consistent_Overhead_Byte_Stuffing][COBS]] removes every 0x00 from the frame, so the trailing 0x00 marks the frame end unambiguously; blocks are at most 254 bytes. Examples:
+
+#+begin_example
+'v', no data         → 02 76 01 02 79 00
+reply 'r', 0x12      ← 03 72 01 03 12 59 00
+ack 'e', 0x00        ← 03 65 01 01 02 78 00
+#+end_example
+
+=simpleserial_get= answers every frame it can't use with an ='e'= frame:
+
+| err  | meaning                                                    |
+|------+------------------------------------------------------------|
+| 0x00 | OK (or whatever the callback returned)                     |
+| 0x01 | unknown command                                            |
+| 0x02 | bad CRC                                                    |
+| 0x04 | bad length: > 4096, length field ≠ data, or malformed COBS |
+
+The receiver decodes COBS in place after the whole frame has arrived; the sender stuffs while sending (=cobs_send= / =cobs_flush=), so neither side needs a second 4 KB buffer.
+
+
+* Host (Python)
+
+[[file:../simpleserial.py][simpleserial.py]] is independent of ChipWhisperer: it talks to any byte transport with =write= and =read_until=. The scope keeps only the board services (clock, power, reset, programming, trigger, TraceWhisperer).
+
+#+begin_example
+SimpleSerialBase        transport, deadlines, send / recv / query, built-ins, TraceWhisperer adapter
+ ├─ SimpleSerial_1p0    hex lines, printed replies, zXX
+ └─ SimpleSerial_1p2    COBS + CRC frames
+#+end_example
+
+** Setup
+
+=setup_generic.hardware_setup= programs the target, routes the UART to the Husky's USB-CDC port (=scope.io.cdc_enabled = 1=) and returns the matching class on that port:
+
+#+begin_src python
+from setup_generic import hardware_setup
+scope, target = hardware_setup(f"build-stm32f4/{TESTFILE}.hex", "stm32f4", "SS_VER_1_2", True)
 #+end_src
 
-*** =simpleserial_get=
+or by hand:
 
-Attempt to process a received command. If a packet from the capture board is found relevant callback function(s) are called.
-
-This is mostly used at the end of binaries to keep checking for commands being check.
-
-It might return without calling a callback for several reasons:
-
-- There are no handler listening to the command send.
-- The send packet is invalid. e.g. in SimpleSerial this could be due to data bytes not being in HexASCII format.
-- The data buffer has an unexpected length.
-
-**** Example
-
-#+begin_src C
-#include "simpleserial.h"
-
-// ...snip
-
-// Add a listener
-simpleserial_addcmd('p', 16, encrypt);
-
-// Keep check if a command was send fitting one of the listeners.
-while(1)
-    simpleserial_get();
+#+begin_src python
+from simpleserial import SimpleSerial_1p2, HuskyCDC
+target = SimpleSerial_1p2(HuskyCDC(baudrate=SimpleSerial_1p2.BAUD))
 #+end_src
+
+
+** Use
+
+The same for both versions:
+
+#+begin_src python
+target.send('k', key)          # one request
+target.recv()                  # → [('r', b'…'), …, ('e', b'\x00')]
+target.query('k', key)         # send + recv → the 'r' payloads; raises unless the ack is 0x00
+target.recv(timeout=5)         # per-frame timeout in s (default target.timeout = 2 s), for slow commands
+#+end_src
+
+In SS 1.0 each ='r'= is one printed line (=b'Hello OChicken'=), in SS 1.2 the bytes of one ='r'= frame. =send= takes the data as anything =simpleserial.to_bytes= accepts:
+
+| data           | bytes sent                                        |
+|----------------+---------------------------------------------------|
+| =bytes=        | as is                                             |
+| =str=          | UTF-8                                             |
+| =int=, =float= | =int(x)= as 4 bytes, big-endian, two's complement |
+| list, tuple    | one byte per int8 / uint8 value (=x & 0xff=)      |
+| numpy array    | as its =tolist()=                                 |
+
+=setup_generic.input2hex(x)= is =to_bytes(x).hex()=, kept for code that builds SS 1.0 lines by hand.
+
+When a reply may be the ack alone (an error), unpack only after checking =frames[0][0] == 'r'=, or use =query=, which raises with the code.
+
+
+** Husky USB-CDC quirks
+
+Found on hardware, handled by =simpleserial.HuskyCDC= and the classes:
+
+- The baud is applied only when it /changes/: opening the port at the value the driver had cached leaves the USART at =default_setup='s 38400. =HuskyCDC= forces a change after opening.
+- A single write of more than ≈ 2 KB loses bytes on the way to the target. Writes are paced at line rate, in 256-byte chunks.
+- Any port reconfiguration drops the bytes in flight, even a =timeout= change (pyserial applies it with =tcsetattr=). The port keeps a fixed 50 ms timeout; =recv= enforces its own deadlines and keeps a partial frame for the next call. Changing =baud= is fine (=clkgen_freq_setup=).
+- Programming needs =scope.io.cdc_enabled = 0=; =hardware_setup= programs first, then enables CDC.
+
+
+** TraceWhisperer
+
+=scope.trace.target = target= works with both classes: they also provide the =cw.targets.SimpleSerial= methods TraceWhisperer calls (=simpleserial_write=, =read=, =baud=, =is_done=). =read()= renders a reply as SS 1.x text, =r…= lines then =zXX=; TraceWhisperer parses its register reads as =int(line[1:], 16)=. The firmware side is [[file:../tracewhisperer/tracewhisperer.c][tracewhisperer.c]] (=setreg= =s=, =getreg= =g=, =set_pcsample_params= =c=), which replies =r= + 8 hex in SS 1.0 and a 4-byte ='r'= frame in SS 1.2.

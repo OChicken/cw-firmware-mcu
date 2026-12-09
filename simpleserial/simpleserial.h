@@ -68,7 +68,7 @@ void simpleserial_get(void);
 
 // Write some data to the serial port
 // Prepends the character c to the start of the line
-// Example: simpleserial_put('r', 16, ciphertext)
+// Example: simpleserial_put('r', ciphertext, 2420)
 void simpleserial_put(char c, uint8_t *x, uint32_t len);
 
 typedef enum ss_err_cmd {
