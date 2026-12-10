@@ -2,7 +2,7 @@
 
 CDEFS   += -DSTM32F405xx -DSTM32F4 -DSTM32 -DDEBUG
 CPPDEFS += -DSTM32F405xx -DSTM32F4 -DSTM32 -DDEBUG
-CFLAGS  += -I$(FIRMWAREPATH)/cmsis-device-f4/Include/
+CFLAGS  += -I$(FIRMWAREPATH)/hal/cmsis-device-f4/Include/
 
 # taken verbatim from ST
 SRC_ST := stm32f4xx_hal_rng.c \

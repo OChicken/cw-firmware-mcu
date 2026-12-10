@@ -57,23 +57,23 @@ Two auxiliary ways, not intensively tested:
 
 ** Submodules
 
-| path                 | upstream                                | version    |
-|----------------------+-----------------------------------------+------------|
-| =CMSIS_6=              | ARM-software/CMSIS_6                    | v6.4.0-15  |
-| =cmsis-device-f0=      | STMicroelectronics/cmsis-device-f0      | v2.3.8-1   |
-| =cmsis-device-f3=      | STMicroelectronics/cmsis-device-f3      | v2.3.9     |
-| =cmsis-device-f4=      | STMicroelectronics/cmsis-device-f4      | v2.6.12    |
-| =stm32f0xx-hal-driver= | STMicroelectronics/stm32f0xx-hal-driver | v1.7.9     |
-| =stm32f3xx-hal-driver= | STMicroelectronics/stm32f3xx-hal-driver | v1.5.9     |
-| =stm32f4xx-hal-driver= | STMicroelectronics/stm32f4xx-hal-driver | v1.8.6     |
-| =demo/PQClean=         | PQClean/PQClean                         | round3-240 |
+| path                     | upstream                                | version    |
+|--------------------------+-----------------------------------------+------------|
+| =hal/CMSIS_6=              | ARM-software/CMSIS_6                    | v6.4.0-15  |
+| =hal/cmsis-device-f0=      | STMicroelectronics/cmsis-device-f0      | v2.3.8-1   |
+| =hal/cmsis-device-f3=      | STMicroelectronics/cmsis-device-f3      | v2.3.9     |
+| =hal/cmsis-device-f4=      | STMicroelectronics/cmsis-device-f4      | v2.6.12    |
+| =hal/stm32f0xx-hal-driver= | STMicroelectronics/stm32f0xx-hal-driver | v1.7.9     |
+| =hal/stm32f3xx-hal-driver= | STMicroelectronics/stm32f3xx-hal-driver | v1.5.9     |
+| =hal/stm32f4xx-hal-driver= | STMicroelectronics/stm32f4xx-hal-driver | v1.8.6     |
+| =demo/PQClean=             | PQClean/PQClean                         | round3-240 |
 
 
 ** HAL drivers
 
 =hal/hal.mk= takes the driver of =TARGET= from two places:
 
-- =ST_DRV= = =stm32*xx-hal-driver/= (submodule): the ST files used verbatim (=SRC_ST= in =hal/<target>/<target>.mk=), and all ST headers.
+- =ST_DRV= = =hal/stm32*xx-hal-driver/= (submodule): the ST files used verbatim (=SRC_ST= in =hal/<target>/<target>.mk=), and all ST headers.
 - =CW_DRV= = =hal/driver/<target>/=: only what ChipWhisperer modified (=SRC_CW=), plus the project's =Inc/stm32*xx_hal_conf.h=.
 
 |         | =SRC_ST= (upstream)          | =SRC_CW= (=hal/driver/<target>/Src/=) |
@@ -92,12 +92,6 @@ Note: =HAL_GetTick()= in =hal/<target>/<target>_hal.c= is a fake tick, it counts
 #+begin_src shell
 git clone https://github.com/OChicken/cw-firmware-mcu.git
 git submodule update --init
-#+end_src
-
-=demo/PQClean= is large and only needed by the demos. For =stm32f4= alone, it is enough to init
-
-#+begin_src shell
-git submodule update --init CMSIS_6 cmsis-device-f4 stm32f4xx-hal-driver
 #+end_src
 
 

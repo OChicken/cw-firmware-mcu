@@ -2,7 +2,7 @@
 
 CDEFS   += -DSTM32F071xB -DSTM32F071RBTX -DSTM32F0 -DSTM32 -DDEBUG
 CPPDEFS += -DSTM32F071xB -DSTM32F071RBTX -DSTM32F0 -DSTM32 -DDEBUG
-CFLAGS  += -I$(FIRMWAREPATH)/cmsis-device-f0/Include/
+CFLAGS  += -I$(FIRMWAREPATH)/hal/cmsis-device-f0/Include/
 
 # taken verbatim from ST
 SRC_ST := stm32f0xx_hal_gpio.c \

@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: Apache-2.0 or CC0-1.0
 
-CFLAGS  += -I$(FIRMWAREPATH)/cmsis-device-f3/Include/
+CFLAGS  += -I$(FIRMWAREPATH)/hal/cmsis-device-f3/Include/
 
 # taken verbatim from ST
 SRC_ST := stm32f3xx_hal_cortex.c \
