@@ -122,8 +122,8 @@ uint8_t ss_get_board(uint8_t *x, uint32_t len)
 
 void simpleserial_get(void)
 {
-	char line_buf[2*MAX_SS_LEN + 2];  /* +2 for cmd and \n */
-	uint8_t data_buf[MAX_SS_LEN];
+	static char line_buf[2*MAX_SS_LEN + 2] INCCMRAM;  /* +2 for cmd and \n */
+	static uint8_t data_buf[MAX_SS_LEN] INCCMRAM;
 	char c;
 	unsigned int len;
 	int cmd;
