@@ -214,14 +214,15 @@ void platform_init(void)
 
 	/* LED Configuration *************************************************/
 	__HAL_RCC_GPIOC_CLK_ENABLE();
-	GPIO_InitTypeDef led = {
-		.Pin   = GPIO_PIN_13,
-		.Mode  = GPIO_MODE_OUTPUT_PP,
-		.Pull  = GPIO_NOPULL,
-		.Speed = GPIO_SPEED_FREQ_LOW,   /* PC13 (backup domain): ≤ 2 MHz, ≤ 3 mA sink, not a current source */
-        };
-	HAL_GPIO_Init(GPIOC, &led);
-	HAL_GPIO_WritePin(GPIOC, GPIO_PIN_13, GPIO_PIN_RESET);
+	GPIO_InitTypeDef GpioInit;
+	GpioInit.Pin	    = GPIO_PIN_13 | GPIO_PIN_14;
+	GpioInit.Mode	    = GPIO_MODE_OUTPUT_PP;
+	GpioInit.Pull	    = GPIO_NOPULL;
+	GpioInit.Speed	    = GPIO_SPEED_FREQ_HIGH;
+	HAL_GPIO_Init(GPIOC, &GpioInit);
+
+	HAL_GPIO_WritePin(GPIOC, GPIO_PIN_13, SET);
+	HAL_GPIO_WritePin(GPIOC, GPIO_PIN_14, SET);
 }
 
 void init_uart(void)
@@ -307,6 +308,22 @@ void putch(char c)
 {
 	uint8_t d  = c;
 	HAL_UART_Transmit(&UartHandle,  &d, 1, 5000);
+}
+
+void change_err_led(unsigned int x)
+{
+	if (x)
+		HAL_GPIO_WritePin(GPIOC, GPIO_PIN_13, RESET);
+	else
+		HAL_GPIO_WritePin(GPIOC, GPIO_PIN_13, SET);
+}
+
+void change_ok_led(unsigned int x)
+{
+	if (x)
+		HAL_GPIO_WritePin(GPIOC, GPIO_PIN_14, RESET);
+	else
+		HAL_GPIO_WritePin(GPIOC, GPIO_PIN_14, SET);
 }
 
 static int rng_recover(void) {

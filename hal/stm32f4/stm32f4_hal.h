@@ -16,6 +16,11 @@ void trigger_setup(void);
 void trigger_low(void);
 void trigger_high(void);
 
+void change_err_led(unsigned int x);
+void change_ok_led(unsigned int x);
+#define led_error(X) (change_err_led(X))
+#define led_ok(X) (change_ok_led(X))
+
 #ifdef STM32F415xx
 void HW_AES128_Init(void);
 void HW_AES128_LoadKey(uint8_t* key);

@@ -32,6 +32,8 @@ void trigger_low(void);  // Set I/O pin low
 void trigger_high(void);  // Set I/O pin high
 void putch(char c);  // Send single char, blocking
 char getch(void);  // Receive single char, blocking
+void change_err_led(unsigned int x);
+void change_ok_led(unsigned int x);
 
 //HAL_TYPE Define Types
 #define HAL_mps2     0
