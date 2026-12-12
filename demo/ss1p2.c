@@ -110,6 +110,18 @@ uint8_t test_echo(uint8_t *x, uint32_t len)
 	return SS_ERR_OK;
 }
 
+uint8_t test_led(uint8_t *x, uint32_t len)
+{
+	int a = (int)x[0];
+	switch (a) {
+	case 0: change_err_led(0); break;
+	case 1: change_err_led(1); break;
+	case 2: change_ok_led(0); break;
+	case 3: change_ok_led(1); break;
+	}
+	return SS_ERR_OK;
+}
+
 /* ML-DSA-44 *****************************************************************/
 
 /* static: kept off the stack, which ML-DSA itself needs */
@@ -153,6 +165,7 @@ int main(void)
 	simpleserial_addcmd('1', test_num);
 	simpleserial_addcmd('2', test_cycle);
 	simpleserial_addcmd('3', test_shake256);
+	simpleserial_addcmd('4', test_led);
 	simpleserial_addcmd('E', test_echo);
 	simpleserial_addcmd('K', mldsa_keygen);
 	simpleserial_addcmd('S', mldsa_sign);

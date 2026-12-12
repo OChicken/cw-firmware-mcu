@@ -189,6 +189,36 @@ print(ack)
 : ('e', b'\x00')
 
 
+** test_led
+
+One byte =op= (not an =int=: that would be sent as 4 bytes, big-endian, and =x[0]= would be its top byte). No ='r'= reply, only the ack.
+
+| =op= | LED        | pin        |
+|----+------------+------------|
+|  0 | error, on  | PC13 SET   |
+|  1 | error, off | PC13 RESET |
+|  2 | ok, on     | PC14 SET   |
+|  3 | ok, off    | PC14 RESET |
+
+Blink both, alternating:
+
+#+begin_src python
+for _ in range(10):
+    target.query('4', [0])  # error on
+    time.sleep(0.3)
+    target.query('4', [1])  # error off
+    time.sleep(0.3)
+#+end_src
+
+#+begin_src python
+for _ in range(10):
+    target.query('4', [2])  # ok on
+    time.sleep(0.3)
+    target.query('4', [3])  # ok off
+    time.sleep(0.3)
+#+end_src
+
+
 ** test_echo
 
 #+begin_src python :results output replace :exports both
