@@ -120,7 +120,9 @@ static uint8_t sig[PQCLEAN_MLDSA44_CLEAN_CRYPTO_BYTES];
 uint8_t mldsa_keygen(uint8_t *x, uint32_t len)
 {
 	(void)x; (void)len;
+	trigger_high();
 	PQCLEAN_MLDSA44_CLEAN_crypto_sign_keypair(pk, sk);
+	trigger_low();
 	simpleserial_put('r', pk, sizeof(pk));
 	simpleserial_put('r', sk, sizeof(sk));
 	return SS_ERR_OK;
@@ -132,9 +134,11 @@ uint8_t mldsa_sign(uint8_t *x, uint32_t len)
 	if (len < sizeof(sk))
 		return SS_ERR_LEN;
 	memcpy(sk, x, sizeof(sk));
+	trigger_high();
 	if (PQCLEAN_MLDSA44_CLEAN_crypto_sign_signature(sig, &siglen,
 			x + sizeof(sk), len - sizeof(sk), sk) != 0)
 		return 0x10;
+	trigger_low();
 	simpleserial_put('r', sig, siglen);
 	return SS_ERR_OK;
 }

@@ -35,11 +35,13 @@ target → host: any number of reply frames, then always ['e', 1, 0, err]
 
 #+begin_src python
 import os
+import sys
 import time
 import hashlib
 import chipwhisperer as cw
 import subprocess
 from setup_generic import hardware_setup, clkgen_freq_setup, scope_reset
+from setup_generic import cw_core_routine
 
 TARGET = 'stm32f4'
 SS_VER = 'SS_VER_1_2'
@@ -309,3 +311,67 @@ print("data shorter than sk:", target.recv())
 : data shorter than sk: [('e', b'\x04')]
 
 The firmware uses PQClean's =notrandombytes.c= (deterministic), so =K= gives the same key pair after every reset.
+
+
+* gain.db scan
+
+#+begin_src python
+def auto_gain(scope, target) -> float:
+    """Highest gain (40 … 11 dB) at which 1000 runs don't clip; sets it on the
+    scope and returns it."""
+    husky = "Husky" in scope.get_name()
+    print("Running automatic gain settings...", file=sys.stderr)
+    for gain in range(40, 10, -1):
+        scope.gain.db = gain
+        clipped = False
+        if husky:
+            scope.adc.clear_clip_errors()
+        # target.setup(None)
+        for _ in range(1000):
+            _, _ = cw_core_routine('K', "", scope, target)
+            (_, pk), (_, sk), ack = target.recv()
+            if husky:
+                clipped = scope.adc.errors and "ADC clipped" in scope.adc.errors.split(",")
+            else:  # (
+                clipped = np.any(np.max(np.abs(scope.get_last_trace())) >= 0.499)
+            if clipped:
+                print(f"  clipped at {gain}db...", file=sys.stderr)
+                break
+        if not clipped:
+            print(f"  no clipping at {gain}db.", file=sys.stderr)
+            break
+    print(gain)
+    return float(gain)
+#+end_src
+
+#+begin_src python :results output replace :exports both
+print(scope.get_name())
+auto_gain(scope, target)
+#+end_src
+
+#+RESULTS:
+#+begin_example
+ChipWhisperer Husky
+Running automatic gain settings...
+  clipped at 40db...
+  clipped at 39db...
+  clipped at 38db...
+  clipped at 37db...
+  clipped at 36db...
+  clipped at 35db...
+  clipped at 34db...
+  clipped at 33db...
+  clipped at 32db...
+  clipped at 31db...
+  clipped at 30db...
+  clipped at 29db...
+  clipped at 28db...
+  clipped at 27db...
+  clipped at 26db...
+  clipped at 25db...
+  clipped at 24db...
+  clipped at 23db...
+  clipped at 22db...
+  no clipping at 21db.
+21
+#+end_example
