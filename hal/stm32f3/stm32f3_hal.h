@@ -1,7 +1,7 @@
 #ifndef STM32F3_HAL_H
 #define STM32F3_HAL_H
 #include <stdint.h>
-//#include 
+//#include
 
 //You probably don't need this from rest of code
 #include "stm32f3xx_hal_conf.h"
@@ -30,12 +30,9 @@ void trigger_setup(void);
 void trigger_low(void);
 void trigger_high(void);
 
-
-#if (PLATFORM==CWLITEARM)
 void change_err_led(unsigned int x);
 void change_ok_led(unsigned int x);
 #define led_error(X) (change_err_led(X))
 #define led_ok(X) (change_ok_led(X))
-#endif
 
 #endif // STM32F3_HAL_H
