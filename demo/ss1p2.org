@@ -64,6 +64,7 @@ scope, target = hardware_setup(f"build-{TARGET}/{TESTFILE}.hex", TARGET, SS_VER,
 target.flush()
 scope_reset(scope, TARGET)
 clkgen_freq_setup(scope, target, MCU_FREQ)
+scope.gain.db = 18
 #+end_src
 
 =target= is a [[file:../simpleserial.py][simpleserial.SimpleSerial]] on the Husky's USB-CDC tty, not a =cw.targets= object: =hardware_setup= programs the target, routes the UART to CDC (=scope.io.cdc_enabled = 1=) and opens the tty (=simpleserial.HuskyCDC=). The scope is only used for clock, reset and programming.
@@ -72,11 +73,14 @@ clkgen_freq_setup(scope, target, MCU_FREQ)
 - =target.recv()= receives the reply frames up to and including the ='e'= ack, as =[(cmd, data), …]=.
 - =target.query(cmd, data)= does both and returns the ='r'= payloads, raising if the ack is not 0x00.
 
-#+begin_src python
+#+begin_src python :results output replace :exports both
 from cobs import cobs
 from simpleserial import ss_crc
 print(target.serial.port, target.baud)
 #+end_src
+
+#+RESULTS:
+: /dev/ttyACM0 782222
 
 
 * basic tests
@@ -89,7 +93,7 @@ for c in ('v', 'w', 'x', 'y'):
 
 #+RESULTS:
 : v [('r', b'\x12'), ('e', b'\x00')]
-: w [('r', b'vwxy0123EKS'), ('e', b'\x00')]
+: w [('r', b'vwxy01234EKS'), ('e', b'\x00')]
 : x [('r', b'ss1p2.elf'), ('e', b'\x00')]
 : y [('r', b'stm32f4'), ('e', b'\x00')]
 
@@ -104,7 +108,7 @@ print(f"dauert {time.time()-t0}")
 
 #+RESULTS:
 : 0: [('r', b'Hello OChicken'), ('e', b'\x00')]
-: dauert 0.0015904903411865234
+: dauert 0.0014488697052001953
 
 #+begin_src python :results output replace :exports both
 text = "." * 2000
@@ -117,7 +121,7 @@ print(f"dauert {time.time()-t0}")
 
 #+RESULTS:
 : True ('e', b'\x00') (2006 chars)
-: dauert 0.0875394344329834
+: dauert 0.0888364315032959
 
 
 ** test_num
@@ -132,13 +136,13 @@ for op in (0, 1, 2, 7):
 
 #+RESULTS:
 : 1 op=0: [('r', b'\x00\x00\x00*'), ('e', b'\x00')]
-: dauert 0.0011243820190429688
+: dauert 0.0011124610900878906
 : 1 op=1: [('r', b'\x00\x00\x00('), ('e', b'\x00')]
-: dauert 0.0013508796691894531
+: dauert 0.0011577606201171875
 : 1 op=2: [('r', b'\xff\xff\xff\xd7'), ('e', b'\x00')]
-: dauert 0.0012044906616210938
+: dauert 0.0011019706726074219
 : 1 op=7: [('e', b'\x01')]
-: dauert 0.0008671283721923828
+: dauert 0.0009012222290039062
 
 
 ** test_cycle
@@ -152,8 +156,28 @@ print("2:", int.from_bytes(r, 'big'), "cycles")
 #+end_src
 
 #+RESULTS:
-: dauert 0.0009655952453613281
+: dauert 0.0012476444244384766
 : 2: 9 cycles
+
+This gives 9 cycles:
+
+#+begin_src C
+	trigger_high();
+	t0 = HAL_CYCCNT();
+	a *= 2;
+	t1 = HAL_CYCCNT();
+	trigger_low();
+#+end_src
+
+This gives 34 cycles:
+
+#+begin_src C
+	t0 = HAL_CYCCNT();
+	trigger_high();
+	a *= 2;
+	trigger_low();
+	t1 = HAL_CYCCNT();
+#+end_src
 
 
 ** test_shake256
@@ -169,7 +193,7 @@ print(ack)
 #+end_src
 
 #+RESULTS:
-: dauert 0.005250692367553711
+: dauert 0.0057294368743896484
 : 3 128 B == hashlib.shake_256: True
 : ('e', b'\x00')
 
@@ -184,7 +208,7 @@ print(ack)
 #+end_src
 
 #+RESULTS:
-: dauert 0.07476377487182617
+: dauert 0.07847881317138672
 : 3 3000 B == hashlib.shake_256: True
 : ('e', b'\x00')
 
@@ -309,7 +333,7 @@ assert (len(pk), len(sk)) == (CRYPTO_PUBLICKEYBYTES, CRYPTO_SECRETKEYBYTES)
 #+end_src
 
 #+RESULTS:
-: dauert 0.20539164543151855
+: dauert 0.20215964317321777
 : ('e', b'\x00') pk 1312 B, sk 2560 B
 : pk: e1aed9fe3c2cb570d1825108123c3639…
 : sk: e1aed9fe3c2cb570d1825108123c3639…
@@ -430,3 +454,59 @@ Running automatic gain settings...
   no clipping at 28db.
 28
 #+end_example
+
+
+* samples, cycles, realtime
+
+#+begin_src python
+def auto_samples(cmd, text, scope, target):
+    MAX = {
+        "ChipWhisperer Husky": 131070,
+        "ChipWhisperer Husky Plus": 327800,
+        "ChipWhisperer Pro": 96000,
+        "ChipWhisperer Lite": 24400,
+    }
+    max_samples = MAX[scope.get_name()]
+    scope.adc.samples = max_samples
+    print("Running automatic sample count detection... ", file=sys.stderr, flush=True)
+    _, _ = cw_core_routine(cmd, text, scope, target)
+    (_, r), ack = target.recv()
+    samples = scope.adc.trig_count - scope.adc.offset
+    cycles = samples / scope.clock.adc_mul
+    realtime = samples / scope.clock.adc_freq
+    print(f"Trigger was active for {samples} samples ({realtime * 1000:0.3f}ms).", file=sys.stderr)
+    print(f"scope max samples: {max_samples}")
+    print(f"experiment samples: {samples}")
+    print(f"experiment cycles: {cycles}")
+    scope.adc.samples = min(max_samples, samples)
+    return samples
+#+end_src
+
+#+begin_src python :results output replace :exports both
+print(scope.get_name())
+auto_samples('2', "", scope, target)
+#+end_src
+
+#+RESULTS:
+: ChipWhisperer Husky
+: Running automatic sample count detection...
+: Trigger was active for 120 samples (0.001ms).
+: scope max samples: 131070
+: experiment samples: 120
+: experiment cycles: 30.0
+
+#+begin_src python :results output replace :exports both
+print(scope.get_name())
+msg = os.urandom(128)
+auto_samples('3', msg, scope, target)
+#+end_src
+
+#+RESULTS:
+: ChipWhisperer Husky
+: Running automatic sample count detection...
+: Trigger was active for 98488 samples (0.985ms).
+: scope max samples: 131070
+: experiment samples: 98488
+: experiment cycles: 24622.0
+
+PS: shake256 to a 128 byte msg needs more than (* 1481 11) = 16291 cycles.

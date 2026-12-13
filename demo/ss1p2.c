@@ -98,7 +98,9 @@ uint8_t test_cycle(uint8_t *x, uint32_t len)
 uint8_t test_shake256(uint8_t *x, uint32_t len)
 {
 	uint8_t out[64];
+	trigger_high();
 	shake256(out, sizeof(out), x, len);
+	trigger_low();
 	simpleserial_put('r', out, sizeof(out));
 	return SS_ERR_OK;
 }

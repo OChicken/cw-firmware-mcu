@@ -5,7 +5,7 @@
 #
 # See ss1p0.org and ss1p2.org for the host side.
 
-OPT?=-O3
+OPT?=-Os
 TARGET?=stm32f4
 
 SRC += $(TESTFILE).c
