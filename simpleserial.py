@@ -33,6 +33,7 @@ import time
 
 import serial
 from serial.tools import list_ports
+from setup_generic import ring_yaha
 
 
 def ss_crc(data: bytes, poly: int = 0x4D) -> int:
@@ -227,7 +228,9 @@ class SimpleSerialBase():
             raise ResponseException(SS_ERR, err)
         return [d for c, d in frames[:-1] if c == 'r']
 
-    def check_response(self, exp_rsp:int=SS_ERR, exp_data:Optional[bytes]=SS_ERR_OK) -> Tuple[int, bytes]:
+    def check_response(self,
+                       exp_rsp:int = SS_ERR,
+                       exp_data:Optional[bytes] = SS_ERR_OK) -> Tuple[int, bytes]:
         rsp, data = self.recv_frame()
         if rsp != exp_rsp or (exp_data is not None and data != exp_data):
             raise ResponseException(rsp, data)
@@ -341,6 +344,7 @@ class SimpleSerialBase():
         return True
 
     def dis(self):
+        ring_yaha()
         self.serial.close()
 
     def close(self):

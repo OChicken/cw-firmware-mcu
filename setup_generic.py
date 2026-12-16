@@ -91,14 +91,30 @@ def hardware_setup(filename, platform, ss_ver, program):
     scope.io.cdc_enabled = 1  # route the UART to the Husky's CDC tty
     target = target_set(ss_ver, sn=scope.sn)
     scope_reset(scope, platform)
-    ring_bell()
+    ring_ura()
 
     return scope, target
 
 
-def ring_bell():
+def ring_ura():
     """Play the notification sound; warn (don't crash) if it fails."""
-    bell_file = Path(__file__).resolve().with_name("ura.mp3")
+    bell_file = Path(__file__).resolve().with_name("ura235.mp3")
+    if not bell_file.exists():
+        print(f"🔔 bell: file not found: {bell_file}")
+        return
+    try:
+        r = subprocess.run(["paplay", str(bell_file)],
+                           capture_output=True, text=True)
+    except FileNotFoundError as e:
+        print(f"🔔 bell: player not found: {e}")
+        return
+    if r.returncode != 0:
+        print(f"🔔 bell: paplay exited {r.returncode}: {r.stderr.strip()}")
+
+
+def ring_yaha():
+    """Play the notification sound; warn (don't crash) if it fails."""
+    bell_file = Path(__file__).resolve().with_name("yaha235.mp3")
     if not bell_file.exists():
         print(f"🔔 bell: file not found: {bell_file}")
         return
