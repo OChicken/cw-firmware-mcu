@@ -367,6 +367,99 @@ print("data shorter than sk:", target.recv())
 The firmware uses PQClean's =notrandombytes.c= (deterministic), so =K= gives the same key pair after every reset.
 
 
+* Scope Info
+
+** Maximum samples
+
+*** Know from =capture/scopes/OpenADC.py=
+
+#+begin_src python
+        if samples == 'max':
+            if self._is_husky_plus:
+                samples = 327828
+            else:
+                samples = 131070
+#+end_src
+
+
+*** Know from connected Husky
+
+#+begin_src python :results output replace :exports both
+print(scope.adc.oa.hwMaxSamples)
+print(scope.adc.oa.hwMaxSamples_12b)  # scope.adc.bits_per_sample = 12
+print(scope.adc.oa.hwMaxSamples_8b)   # scope.adc.bits_per_sample = 8
+#+end_src
+
+#+RESULTS:
+: 137209
+: 137209
+: 204796
+
+#+begin_src python :results output replace :exports both
+print(scope.adc.oa.hwMaxPresamples_12b, scope.adc.oa.hwMaxPresamples_8b)
+print(scope.adc.oa.hwTotalSegmentBytes)  # FIFO size in bytes, the budget behind segmented captures
+#+end_src
+
+#+RESULTS:
+: 26605 38890
+: 165888
+
+#+begin_src python :results output replace :exports both
+scope.adc.samples = 137209
+msg = os.urandom(128)
+trace, _ = cw_core_routine('3', msg, scope, target)
+(_, r), ack = target.recv()
+assert r == hashlib.shake_256(msg).digest(64) and ack == ('e', b'\x00')
+print(len(trace))
+#+end_src
+
+#+RESULTS:
+: 137209
+
+
+** Maximum Segments
+
+: max_segments ≈ 165888 / (1.5·samples + 17)
+
+#+begin_src python :results output replace :exports both
+print(scope.get_name())
+
+for s in (1000, 2000, 5000, 6000, 8000, 10000, 20000, 131070):
+    scope.adc.samples=s
+    print(f"{s:6} {scope.adc.max_segments:3}")
+#+end_src
+
+#+RESULTS:
+: ChipWhisperer Husky
+:   1000 109
+:   2000  54
+:   5000  22
+:   6000  18
+:   8000  13
+:  10000  11
+:  20000   5
+: 131070   0
+
+#+begin_src python :results output replace :exports both
+print(scope.get_name())
+
+for s in (1000, 2000, 5000, 6000, 8000, 10000, 20000, 131070):
+    scope.adc.samples=s
+    print(f"{s:6} {scope.adc.max_segments:3}")
+#+end_src
+
+#+RESULTS:
+: ChipWhisperer Husky Plus
+:   1000 290
+:   2000 146
+:   5000  58
+:   6000  49
+:   8000  36
+:  10000  29
+:  20000  14
+: 131070   2
+
+
 * gain.db scan
 
 #+begin_src python
