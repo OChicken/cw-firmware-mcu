@@ -6,6 +6,7 @@ import chipwhisperer as cw
 import time
 import subprocess
 from pathlib import Path
+from chipwhisperer.capture.scopes.OpenADC import OpenADC
 
 ###############################################################################
 #                                ChipWhisperer                                #
@@ -43,7 +44,7 @@ def prog_set(platform):
 
 def scope_reset(scope, platform="stm32f4"):
     """Reset target."""
-    if platform in ("CW303" "CWLITEXMEGA"):
+    if platform in ("CW303", "CWLITEXMEGA"):
         scope.io.pdic = 'low'
         time.sleep(0.1)
         scope.io.pdic = 'high_z'  # XMEGA doesn't like pdic driven high
@@ -51,7 +52,7 @@ def scope_reset(scope, platform="stm32f4"):
     elif "neorv32" in platform.lower():
         raise IOError("Default iCE40 neorv32 build does not have external "
                       "reset - reprogram device to reset")
-    elif platform in ("CW312_SAM4S" "CWHUSKY"):
+    elif platform == "CW312_SAM4S":
         scope.io.nrst = 'low'
         time.sleep(0.25)
         scope.io.nrst = 'high_z'
@@ -61,6 +62,8 @@ def scope_reset(scope, platform="stm32f4"):
         time.sleep(0.05)
         scope.io.nrst = 'high_z'
         time.sleep(0.05)
+
+OpenADC.reset = scope_reset
 
 
 def hardware_setup(filename, platform, ss_ver, program):
