@@ -133,13 +133,13 @@ def ring_yaha():
 
 def clkgen_freq_setup(scope, target, mcu_freq):
     """Set clkgen_freq to mcu_freq and adjust target.baud accordingly."""
-    clkgen_freq0 = scope.clock.clkgen_freq
+    DEFAULT_CLKGEN = 7363636.363636363
     scope.clock.clkgen_freq = mcu_freq
-    print(f"scope.clock.clkgen_freq changed from {clkgen_freq0} "
+    print(f"scope.clock.clkgen_freq changed from {DEFAULT_CLKGEN} "
           f"to {scope.clock.clkgen_freq}")
     target_baud0 = target.baud
     target.baud = int(target_baud0 *
-                      (scope.clock.clkgen_freq / clkgen_freq0))
+                      (scope.clock.clkgen_freq / DEFAULT_CLKGEN))
     print(f"target.baud changed from {target_baud0} to {target.baud}")
 
 
