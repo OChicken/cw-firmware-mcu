@@ -443,21 +443,26 @@ for s in (1000, 2000, 5000, 6000, 8000, 10000, 20000, 131070):
 #+begin_src python :results output replace :exports both
 print(scope.get_name())
 
-for s in (1000, 2000, 5000, 6000, 8000, 10000, 20000, 131070):
+for s in (800, 900, 1000, 2000, 5000, 6000, 8000, 10000, 20000, 131070, 346246):
     scope.adc.samples=s
     print(f"{s:6} {scope.adc.max_segments:3}")
 #+end_src
 
 #+RESULTS:
-: ChipWhisperer Husky Plus
-:   1000 290
-:   2000 146
-:   5000  58
-:   6000  49
-:   8000  36
-:  10000  29
-:  20000  14
-: 131070   2
+#+begin_example
+ChipWhisperer Husky Plus
+   800 361
+   900 323
+  1000 290
+  2000 146
+  5000  58
+  6000  49
+  8000  36
+ 10000  29
+ 20000  14
+131070   2
+346246   0
+#+end_example
 
 
 * gain.db scan
